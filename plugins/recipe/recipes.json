@@ -5381,5 +5381,198 @@
    ]
   },
   "match": "/release/[\\w\\-]+"
+ },
+ {
+  "name": "sexuria.net",
+  "class": "SxrNt",
+  "hosts": [
+   "sexuria.net",
+   "sexuria.org"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "target=\"_blank\" href=\"(https?://[^\"]+)\" class=\"btn vertab\"|target=\"_blank\" href=\"(http[^\"]+)\"[^>]*>\\d+",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://sexuria.net/12-some-title.html",
+   "pages": {
+    "/12-some-title.html": "<a target=\"_blank\" href=\"https://hoster.example/f/1\" class=\"btn vertab\">1</a>"
+   },
+   "links": [
+    "https://hoster.example/f/1"
+   ]
+  },
+  "match": "/\\d+-[a-z0-9\\-]+\\.html"
+ },
+ {
+  "name": "fsiblog",
+  "class": "Fsiblog2ComCrawler",
+  "kind": "decrypter",
+  "hosts": [
+   "fsiblogx.com",
+   "fsiblog.club",
+   "fsiblog2.com",
+   "fsiblog3.club"
+  ],
+  "match": "/([a-z0-9\\-]+)/([a-z0-9\\-]+)/?$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "package",
+    "value": "{id2}"
+   },
+   {
+    "op": "re",
+    "re": "\"(https?://[^\"]+\\.mp4)",
+    "var": "video",
+    "optional": true
+   },
+   {
+    "op": "re",
+    "re": "class=\"e-gallery-item elementor-gallery-item elementor-animated-content\" href=\"(https?://[^\"]+)\"",
+    "var": "photos",
+    "all": true,
+    "optional": true
+   },
+   {
+    "op": "file",
+    "url": "{video}",
+    "name": "{id2}.mp4",
+    "optional": true
+   },
+   {
+    "op": "file",
+    "var": "photos"
+   }
+  ],
+  "test": {
+   "url": "https://fsiblog2.com/cat/some-story/",
+   "pages": {
+    "/cat/some-story/": "<video src=\"https://cdn.fsi.com/v.mp4\">"
+   },
+   "file": "https://cdn.fsi.com/v.mp4",
+   "name": "some-story.mp4"
+  }
+ },
+ {
+  "name": "perverzija",
+  "class": "TubePerverzijaCom",
+  "hosts": [
+   "tube.perverzija.com",
+   "pervtube.net"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "property\\s*=\\s*\"og:title\" content\\s*=\\s*\"([^\"]+)",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "<iframe[^>]*src=\"(https?://[^\"]+)",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://tube.perverzija.com/some-video/",
+   "pages": {
+    "/some-video/": "<iframe src=\"https://embed.example/e/1\"></iframe>"
+   },
+   "links": [
+    "https://embed.example/e/1"
+   ]
+  }
+ },
+ {
+  "name": "jumploads.com-folder",
+  "class": "JumploadsComFolder",
+  "hosts": [
+   "jumploads.com",
+   "goloady.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<h2 class=\"name[^\"]*\">([^<]+)</h2>",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "/folder/"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://jumploads.com/folder/Ab12",
+   "pages": {
+    "/folder/Ab12": "<h2 class=\"name x\">Stuff</h2><a href=\"https://jumploads.com/Zz9a\">f</a>"
+   },
+   "links": [
+    "https://jumploads.com/Zz9a"
+   ]
+  },
+  "match": "/folder/[A-Za-z0-9]+"
  }
 ]
