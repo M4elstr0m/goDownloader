@@ -6,6 +6,11 @@ prefix="${PREFIX:-$HOME/.local}"
 bindir="$prefix/bin"
 mkdir -p "$bindir"
 install -m 0755 "$here/godl" "$bindir/godl"
+has_ui=0
+if [ -f "$here/godownloader" ]; then
+  install -m 0755 "$here/godownloader" "$bindir/godownloader"
+  has_ui=1
+fi
 
 if [ "$(uname -s)" = Linux ]; then
   icondir="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
@@ -17,9 +22,9 @@ if [ "$(uname -s)" = Linux ]; then
 Type=Application
 Name=goDownloader
 Comment=Download manager
-Exec=$bindir/godl
+Exec=$([ "$has_ui" = 1 ] && echo "$bindir/godownloader" || echo "$bindir/godl")
 Icon=godownloader
-Terminal=true
+Terminal=$([ "$has_ui" = 1 ] && echo false || echo true)
 Categories=Network;FileTransfer;
 StartupWMClass=godownloader
 DESK

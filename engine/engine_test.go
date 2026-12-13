@@ -520,3 +520,46 @@ func TestPermanentErrorsAreNotRetried(t *testing.T) {
 		t.Fatalf("a 403 must not be retried by the engine, saw %d hits", hits.Load())
 	}
 }
+
+func TestPerHostLimit(t *testing.T) {
+	var cur, peak atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Range") == "bytes=0-0" {
+			w.Header().Set("Content-Range", "bytes 0-0/10")
+			w.WriteHeader(http.StatusPartialContent)
+			w.Write([]byte("x"))
+			return
+		}
+		n := cur.Add(1)
+		defer cur.Add(-1)
+		for {
+			p := peak.Load()
+			if n <= p || peak.CompareAndSwap(p, n) {
+				break
+			}
+		}
+		time.Sleep(150 * time.Millisecond)
+		w.Header().Set("Content-Range", "bytes 0-9/10")
+		w.WriteHeader(http.StatusPartialContent)
+		w.Write([]byte("0123456789"))
+	}))
+	defer srv.Close()
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir(), MaxParallel: 4, Chunks: 1, MaxPerHostOn: true, MaxPerHost: 1}, Registry: directRegistry()})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	for _, n := range []string{"a", "b", "c"} {
+		if _, err := e.Add(ctx, srv.URL+"/"+n, engine.Options{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	waitIdle(t, e)
+	if peak.Load() != 1 {
+		t.Fatalf("per host limit 1 but %d downloads ran at once", peak.Load())
+	}
+	for _, l := range e.Links() {
+		if l.State != engine.Finished {
+			t.Fatalf("%+v", l)
+		}
+	}
+}

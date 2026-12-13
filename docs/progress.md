@@ -1,32 +1,33 @@
 # Progress
 
-Last updated: 2026-12-13 (end of first autonomous session).
+Last updated: 2026-12-13, end of the second autonomous session.
 
 ## Done
-- Upstream mapped from the installed binaries at `~/.jd` (`upstream-map.md`), brief stored read-only in `PROMPT.md`, ADRs 0001-0007, docs skeleton.
-- `transfer/`: chunked, resumable HTTP download (`.part` plus JSON sidecar, ETag/If-Range validation, retries, SHA-256 check). Offline tests with failure injection, race clean.
-- `plugin/` interface and registry, `plugins/directhttp` (redirects, Content-Disposition, size).
-- `engine/`: queue, parallel scheduler, pause/resume/remove, persistence, event stream, unique file names. Tested end to end.
-- `cmd/godl`: `godl get [-d dir] [-n chunks] [-j parallel] [-sha256 hex] url...`. Verified against a local server.
-- `cmd/godownloader` plus `app/`: Wails v3 window with the Downloads view (add links, progress, pause, resume, remove, About with disclaimer). Theme isolated in `app/frontend/theme.css`.
-- `justfile` (build, run, dev, test, lint, fmt, clean, release), `scripts/release.sh` (dry run default, `--draft`, `--publish`), `scripts/changelog.sh`, install scripts for Linux/macOS/Windows. Dry run tested, `install.sh` tested in a scratch prefix.
+- Docs, ADRs 0001-0011, frozen brief, upstream map with measured line counts. Upstream source checked out in `upstream/trunk`, reference screenshots in `upstream/refs` (both gitignored).
+- Engine (`engine`, `transfer`): chunked resumable HTTP, rate limiter (speed limit, "pause" = 10 KiB/s like upstream), packages, LinkGrabber stage (grab, offline entries, commit), start/stop/pause, per-host limit, settings with revisions and persistence, retries with backoff for temporary errors, queue persistence, event stream, link extraction from text.
+- Plugins: DirectHTTP (+ directory index crawler, basic auth, HTML rejection), Pixeldrain, Dropbox, archive.org, MediaFire, Google Drive (files). See `plugins.md`.
+- Captcha broker and in-app dialog (image and text challenges), accounts in the OS keychain with Account Manager page, basic auth from stored accounts.
+- UI (Wails window and `-web` mode share `app/frontend`): menu bar, toolbar, tabs, Downloads and LinkGrabber tables with packages, selection (ctrl, shift, Ctrl+A), Delete key, sorting, search, filters, context menus, overview panels, Add New Links dialog, Settings tab (General, Account Manager), About with disclaimer, captcha dialog. Theme only in `theme.css`.
+- Tests: see `testing.md`. All pass with `go test -race ./...`, plus `scripts/smoke-desktop.sh`.
+- Release tooling: `just release <tag>` dry run default, `--draft`, `--publish`; Linux package includes the UI; installers for Linux/macOS/Windows.
 
-## Not done / skipped (details in `blocked.md`)
-- B1 upstream source unavailable (no svn client). Behavior parity tests against upstream not possible yet.
-- B2 approval gate of step 9.1 skipped on purpose (ADR 0002).
-- B3 transitive license audit, B4 UI not clicked through.
-- Windows install script untested. macOS/Windows UI builds untested (need native toolchains).
-- Plugins beyond DirectHTTP, LinkGrabber, link crawler, packagizer, accounts and keychain, proxies, settings UI, captcha window, tray, log view.
+## Known gaps (deliberate, see ADR 0010)
+- Controls without backend are rendered disabled with a tooltip: clipboard observer, auto reconnect, premium toggle, update check, Load Linkcontainer, Backup, Restart, Exit, Extract Files, online help, and the Settings categories other than General and Account Manager.
+- No Browse button in the Add Links dialog and Settings (a native folder picker needs a Wails dialog call and web mode has none).
+- Not implemented: Contribute tab and ad banner (omitted on purpose), My.JDownloader, tray icon, notifications, log view, packagizer, link filters, proxies, extraction, reconnect, scripter, HLS/DASH, ffmpeg muxing.
+- reCAPTCHA/hCaptcha challenge types (image and text work).
+- Plugins still to port, by fame: YouTube, Mega, Imgur, Reddit, Twitter/X, Vimeo, Twitch, SoundCloud, TikTok, Instagram, Facebook, GoFile, 1fichier, Rapidgator, Turbobit, Nitroflare, Katfile, WeTransfer, OneDrive, Box, FTP.
+- Windows and macOS: only the CLI is packaged, UI builds untested. Windows install script untested.
+- Upstream comparison tests: behavior was read from source (`upstream/trunk`), no automated diff against the Java app yet.
 
 ## Next
-1. Maintainer: review `upstream-map.md` port order, answer B1 (install `subversion`, or approve an alternative).
-2. Run `just dev` and click through the UI (B4).
-3. Engine: crawler and linkgrabber flow, accounts with OS keychain, per-host limits, speed limit, proxies, config store.
-4. Plugins by fame (see `plugins.md`), starting with Imgur/Reddit/Dropbox/MediaFire style direct-link hosters, then YouTube (needs HLS/DASH and ffmpeg muxing).
-5. In-app captcha window (ADR 0004).
+1. Maintainer: review `upstream-map.md` port order and ADRs 0008 to 0011.
+2. Engine: packagizer and link filters, proxies, log view, tray, autostart on launch, folder picker.
+3. More plugins by fame (list above). Each one: read `upstream/trunk/src/jd/plugins/hoster/<Name>.java`, port the URL patterns and API flow, offline `httptest` test, row in `plugins.md`.
+4. reCAPTCHA in the captcha window (embedded page), then YouTube with HLS/DASH and ffmpeg.
 
 ## Resume here
-Read `CLAUDE.md`, `blocked.md`, then item 3 above. Branch state is described in `git log`; see "Git state" below.
+Read `CLAUDE.md`, `blocked.md`, then item 2 or 3 above. Everything is merged to `main` except what `git status` and `gh pr list` show. Before UI work run `just test-ui` to see that the harness works on this machine (needs chromium).
 
 ## Git state
-All work is merged into `main` through PRs 1 to 4 (rebase merges, so history is linear). Nothing is tagged or released. The local branches `docs/initial-mapping`, `feat/engine-core`, `feat/release-tooling`, `feat/ui-shell` are stale copies from before the rebase merge and can be deleted by the maintainer.
+Work is done on feature branches and merged by PR (rebase merge keeps Conventional Commit history). Old local branches from session 1 are stale and can be deleted.
