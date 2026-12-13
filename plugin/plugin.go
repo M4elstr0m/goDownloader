@@ -1,0 +1,61 @@
+package plugin
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+)
+
+var ErrNoHoster = errors.New("no plugin matches this url")
+
+type Resolved struct {
+	Name   string
+	Size   int64
+	URL    string
+	Header http.Header
+}
+
+type Hoster interface {
+	Name() string
+	Matches(u *url.URL) bool
+	Resolve(ctx context.Context, c *http.Client, u *url.URL) (*Resolved, error)
+}
+
+type Registry struct {
+	mu       sync.RWMutex
+	specific []Hoster
+	fallback Hoster
+}
+
+func (r *Registry) Register(h Hoster) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.specific = append(r.specific, h)
+}
+
+func (r *Registry) SetFallback(h Hoster) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.fallback = h
+}
+
+func (r *Registry) Find(rawURL string) (Hoster, *url.URL, error) {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return nil, nil, err
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, h := range r.specific {
+		if h.Matches(u) {
+			return h, u, nil
+		}
+	}
+	if r.fallback != nil && r.fallback.Matches(u) {
+		return r.fallback, u, nil
+	}
+	return nil, u, ErrNoHoster
+}
