@@ -1,6 +1,11 @@
 # Progress
 
-Last updated: 2026-12-13, end of the second autonomous session.
+Last updated: 2026-12-13, end of the second autonomous session (about one hour of work).
+
+## Session summary (end of session 2, 2026-12-13)
+- Done: everything under "Done" below. Roughly 100 commits-worth of work in ~1 hour: UI rebuilt to match the original, grabber flow, 7 plugins, captcha, accounts, hardening, 100+ automated tests including a headless browser suite and a desktop smoke test.
+- Skipped on purpose: GoFile (B7, anti-bot token), Imgur and other key-based plugins (B8), encrypted HLS, reCAPTCHA, tray, My.JDownloader, updater, ad banner and Contribute tab.
+- Needed from the maintainer: review of ADRs 0008 to 0012; decision on B7 (GoFile via official API with a user token?); a macOS and a Windows machine or runner for UI builds (B6); say which plugins matter most next; supply the theme file when ready (`app/frontend/theme.css` or a file in `<config>/themes/`).
 
 ## Done
 - Docs, ADRs 0001-0011, frozen brief, upstream map with measured line counts. Upstream source checked out in `upstream/trunk`, reference screenshots in `upstream/refs` (both gitignored).
