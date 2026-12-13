@@ -74,6 +74,8 @@ type Service struct {
 	schedMu   sync.Mutex
 	schedLast map[int]string
 	opener    func(string) error
+	quitter   func()
+	quitOnce  sync.Once
 	clipMu    sync.Mutex
 	lastClip  string
 	cnlMu     sync.Mutex
@@ -200,6 +202,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 					s.emit(ev)
 				}
 				s.trackCompletions(ev)
+				s.checkAfterDownloads(ev)
 				s.broadcast(ev)
 			}
 		}
