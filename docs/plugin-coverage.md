@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 436 | 700 |
-| decrypter | 660 | 124 | 536 |
-| **total** | **1796** | **560** | **1236** |
+| hoster | 1136 | 446 | 690 |
+| decrypter | 660 | 129 | 531 |
+| **total** | **1796** | **575** | **1221** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -85,7 +85,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | BilibiliCom | bilibili.com |  |  |
 | hoster | BippuploadCom | bippupload.com | yetishare |  |
 | hoster | BiqleRu | biqle.ru |  |  |
-| hoster | BitchuteCom | bitchute.com |  |  |
+| hoster | BitchuteCom | bitchute.com | recipes |  |
 | hoster | BlockfilestoreCom |  |  |  |
 | hoster | BooruOrg |  |  |  |
 | hoster | BoundhubCom | boundhub.com | kvs |  |
@@ -180,7 +180,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | DevdriveCloud | devdrive.cloud | yetishare |  |
 | hoster | DeviantArtCom | deviantart.com |  |  |
 | hoster | DigitalcomicmuseumCom | digitalcomicmuseum.com |  |  |
-| hoster | DirectHTTP |  |  |  |
+| hoster | DirectHTTP |  | directhttp |  |
 | hoster | DirectUploadNet | directupload.eu, directupload.net |  |  |
 | hoster | DirtyshipCom | dirtyship.com | recipes |  |
 | hoster | DiskYandexNet | disk.yandex.com, disk.yandex.net, disk.yandex.ru |  | blocked (B9) |
@@ -362,7 +362,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | FromsmashCom | fromsmash.com |  |  |
 | hoster | FstoreBiz | 2speed.net, fstore.biz, uploadfree.info |  |  |
 | hoster | FsvidLol | fsvid.lol | xfilesharing |  |
-| hoster | Ftp |  |  |  |
+| hoster | Ftp |  | ftp |  |
 | hoster | FuckingfastCo | fuckingfast.co |  |  |
 | hoster | FuqerCom | fuqer.com | recipes |  |
 | hoster | FuraffinityNet | furaffinity.net |  |  |
@@ -377,7 +377,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | GelbooruCom | gelbooru.com |  |  |
 | hoster | GenericF4M |  |  |  |
 | hoster | GenericImgShot | acidimg.cc, imgadult.com, imgdrive.net, imgtaxi.com ... |  |  |
-| hoster | GenericM3u8 |  |  |  |
+| hoster | GenericM3u8 |  | hls |  |
 | hoster | GenericUseNet |  | nzb (generic Usenet provider) |  |
 | hoster | GetsharedCom | getshared.com |  |  |
 | hoster | GettrCom | gettr.com |  |  |
@@ -796,7 +796,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | RtveEs | rtve.es |  |  |
 | hoster | RuTubeRu | rutube.ru |  |  |
 | hoster | RufoxRu | rufox.ru |  |  |
-| hoster | Rule34Us | rule34.us |  |  |
+| hoster | Rule34Us | rule34.us | recipes |  |
 | hoster | Rule34videoCom | rule34gen.com, rule34video.com, rule34video.party | kvs |  |
 | hoster | SafedockIo | safedock.io | xfilesharing |  |
 | hoster | SaintTo | saint.to, saint2.cr, saint2.su, turbo.cr ... |  |  |
@@ -821,7 +821,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | Sex3Com | sex3.com | kvs |  |
 | hoster | SexCakeCom | bluevideos.net, filmexnxx.net, pornoxnxx.video, pretoporno.com ... |  |  |
 | hoster | SexalarabCom | sexalarab.com | kvs |  |
-| hoster | SexbotCom | sexbot.com |  |  |
+| hoster | SexbotCom | sexbot.com | recipes |  |
 | hoster | Sextube6Com | sextube-6.com |  |  |
 | hoster | SextvxCom | sextvx.com |  | blocked (B9) |
 | hoster | SexuCom | sexu.com, sexu.site |  |  |
@@ -875,7 +875,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | SuicidegirlsCom | suicidegirls.com |  |  |
 | hoster | SunPornoCom | sunporno.com | kvs |  |
 | hoster | SunnyUsenetCom | sunnyusenet.com | nzb (generic Usenet provider) |  |
-| hoster | SunoCom | suno.ai, suno.com |  |  |
+| hoster | SunoCom | suno.ai, suno.com | recipes |  |
 | hoster | SuperpornCom | superporn.com |  |  |
 | hoster | SupervideoTv | supervideo.cc, supervideo.tv | xfilesharing |  |
 | hoster | SvtSe | svt.se |  |  |
@@ -956,7 +956,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | UnknownPornScript1 |  |  |  |
 | hoster | UnknownPornScript4 | homemoviestube.com, luxuretv.com |  |  |
 | hoster | UnknownPornScript5 | ashemaletube.com, bigcamtube.com, boyfriendtv.com, pornoxo.com ... |  | blocked (B9) |
-| hoster | UnknownPornScript8 | pornziz.com, xnhub.com |  |  |
+| hoster | UnknownPornScript8 | pornziz.com, xnhub.com | recipes |  |
 | hoster | UnknownPornScript9 | hd21.com, iceporn.com, nuvid.com, proporn.com ... |  |  |
 | hoster | Up2shaRe | up2sha.re |  |  |
 | hoster | Up4everCom | up-4.net, up-4ever.com, up-4ever.net, up-4ever.org ... | xfilesharing |  |
@@ -998,7 +998,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | UptomegaMe | uptomega.com, uptomega.me, uptomega.net | xfilesharing |  |
 | hoster | UpzurCom | upzur.com | xfilesharing |  |
 | hoster | UqloadCom | uqload.bz, uqload.cc, uqload.co, uqload.com ... | xfilesharing |  |
-| hoster | UseNet |  |  |  |
+| hoster | UseNet |  | nzb |  |
 | hoster | UseNetEwekaNl | eweka.nl | nzb (generic Usenet provider) |  |
 | hoster | UseNetFarm | usenet.farm | nzb (generic Usenet provider) |  |
 | hoster | UsenetBucketCom | usenetbucket.com | nzb (generic Usenet provider) |  |
@@ -1099,7 +1099,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | XenuploadCom | xenupload.com | yetishare |  |
 | hoster | XeroticaCom | xerotica.com | kvs |  |
 | hoster | XfilesharingCom | xfilesharing.com | xfilesharing |  |
-| hoster | XfreeCom | xfree.com |  |  |
+| hoster | XfreeCom | xfree.com | recipes |  |
 | hoster | XfreehdCom | xfreehd.com | kvs |  |
 | hoster | XiaoshenkeNet | xiaoshenke.net |  |  |
 | hoster | XimagesharingCom | ximagesharing.com | xfilesharing |  |
@@ -1281,7 +1281,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | DownmagazNet | downmagaz.net |  |  |
 | decrypter | DramaCoolVideo | asianc.sh, asianctv.com, asianctv.net, dramacool.bz ... |  |  |
 | decrypter | DropBoxComCrawler | dropbox.com | dropbox |  |
-| decrypter | DropdenCom | dropden.com |  |  |
+| decrypter | DropdenCom | dropden.com | recipes |  |
 | decrypter | DropmbComFolder | dropmb.com |  |  |
 | decrypter | DropmeafileCom | dropmeafile.com |  |  |
 | decrypter | DummyCNL | dummycnl.jdownloader.org |  |  |
@@ -1346,7 +1346,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | FromsmashComFolder | fromsmash.com |  |  |
 | decrypter | FrstrlD | firsturl.de |  |  |
 | decrypter | Fsiblog2ComCrawler | fsiblog.club, fsiblog2.com, fsiblog3.club, fsiblogx.com | recipes |  |
-| decrypter | Ftp |  |  |  |
+| decrypter | Ftp |  | ftp |  |
 | decrypter | FullpornerCom | fullporner.com | web (iframe crawler) |  |
 | decrypter | FuraffinityNetCrawler | furaffinity.net |  |  |
 | decrypter | FuskatorCom | fuskator.com |  |  |
@@ -1359,11 +1359,11 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | GenericAutoContainer |  |  |  |
 | decrypter | GenericBase64Decrypter | bookgn.com, ctvout.buzz, hbrowse.com, hovatek.com ... |  |  |
 | decrypter | GenericF4MDecrypter |  |  |  |
-| decrypter | GenericHTTPDirectoryIndexCrawler |  |  |  |
+| decrypter | GenericHTTPDirectoryIndexCrawler |  | directhttp (directory index) |  |
 | decrypter | GenericImgShotCrawler |  |  |  |
 | decrypter | GenericKalturaVideoPlatformCrawler | kaltura.com |  |  |
-| decrypter | GenericM3u8Decrypter |  |  |  |
-| decrypter | GenericNZBDecrypter |  |  |  |
+| decrypter | GenericM3u8Decrypter |  | hls |  |
+| decrypter | GenericNZBDecrypter |  | nzb |  |
 | decrypter | GenericRAMDecrypter |  |  |  |
 | decrypter | GenericRedirectors | 2li.ru, 4shared.com, 8trx.com, a-s.re ... | dailymotion |  |
 | decrypter | GenericXFileShareProFolder |  |  |  |
