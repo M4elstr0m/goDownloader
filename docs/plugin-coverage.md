@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 262 | 874 |
-| decrypter | 660 | 16 | 644 |
-| **total** | **1796** | **278** | **1518** |
+| hoster | 1136 | 348 | 788 |
+| decrypter | 660 | 46 | 614 |
+| **total** | **1796** | **394** | **1402** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -18,7 +18,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | AbstractPastebinHoster |  |  |  |
 | hoster | AbstreamTo | abstream.to | xfilesharing |  |
 | hoster | AdriveCom | adrive.com |  |  |
-| hoster | AdultdeepfakesCom | adultdeepfakes.com |  |  |
+| hoster | AdultdeepfakesCom | adultdeepfakes.com | kvs |  |
 | hoster | AdultempireCom |  |  |  |
 | hoster | AflamWatch | fs.aflam.watch | yetishare |  |
 | hoster | AkiHCom | aki-h.com |  |  |
@@ -42,8 +42,8 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | AnonzipCom | anonzip.com | yetishare |  |
 | hoster | AnotepadCom |  |  |  |
 | hoster | AnyhentaiCom | anyhentai.com |  |  |
-| hoster | AnypornCom | anyporn.com |  |  |
-| hoster | AnysexCom | anysex.com |  | blocked (B9) |
+| hoster | AnypornCom | anyporn.com | kvs |  |
+| hoster | AnysexCom | anysex.com | kvs |  |
 | hoster | ApkadminCom | apkadmin.com | xfilesharing |  |
 | hoster | ApkmirrorCom | apkmirror.com |  |  |
 | hoster | AporntvCom | aporntv.com |  |  |
@@ -88,7 +88,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | BitchuteCom | bitchute.com |  |  |
 | hoster | BlockfilestoreCom |  |  |  |
 | hoster | BooruOrg |  |  |  |
-| hoster | BoundhubCom | boundhub.com |  |  |
+| hoster | BoundhubCom | boundhub.com | kvs |  |
 | hoster | BowfileCom | bowfile.com | yetishare |  |
 | hoster | BoxCaCom | boxca.com |  |  |
 | hoster | BoxCom | box.com |  | blocked (B9) |
@@ -97,7 +97,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | BoyzTubeCom | boyztube.com |  |  |
 | hoster | BrUploadNet | brupload.net | xfilesharing |  |
 | hoster | BrainzapsTv | brainzaps.tv | xfilesharing |  |
-| hoster | BravopornCom | bravoporn.com |  |  |
+| hoster | BravopornCom | bravoporn.com | kvs |  |
 | hoster | BrfilesCom | brfiles.com | yetishare |  |
 | hoster | BrighteonCom | brighteon.com |  |  |
 | hoster | BtafileCom | btafile.com | xfilesharing |  |
@@ -105,12 +105,12 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | Bunkr |  |  |  |
 | hoster | BuzzheavierCom |  |  |  |
 | hoster | BysejikuarCom |  |  |  |
-| hoster | CamVideosOrg | camvideos.org |  |  |
+| hoster | CamVideosOrg | camvideos.org | kvs |  |
 | hoster | CamvaultXyz |  |  |  |
 | hoster | CamwhoresTv |  |  |  |
-| hoster | CamwhoresbayCom | camwhoresbay.com |  |  |
-| hoster | CamwhoreshdCom | camwhoreshd.com, cwtvembeds.com |  |  |
-| hoster | CartoontubeXxx | cartoontube.xxx |  |  |
+| hoster | CamwhoresbayCom | camwhoresbay.com | kvs |  |
+| hoster | CamwhoreshdCom | camwhoreshd.com, cwtvembeds.com | kvs |  |
+| hoster | CartoontubeXxx | cartoontube.xxx | kvs |  |
 | hoster | CboxeraCom | cboxera.com |  |  |
 | hoster | CdnplusOrg | cdnplus.org | xfilesharing |  |
 | hoster | CehennempassPw | cehennempass.pw |  |  |
@@ -144,7 +144,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | CoubCom | coub.com |  |  |
 | hoster | CrackedCom | cracked.com |  |  |
 | hoster | CrazyShitCom | crazyshit.com |  |  |
-| hoster | CrazypornXxx | crazyporn.xxx |  |  |
+| hoster | CrazypornXxx | crazyporn.xxx | kvs |  |
 | hoster | CrockDownCom | crockdown.com | xfilesharing |  |
 | hoster | CtDiskCom |  |  |  |
 | hoster | CumSt |  |  |  |
@@ -219,7 +219,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | DzenRu | dzen.ru, zen.yandex.ru |  |  |
 | hoster | EHentaiOrg | e-hentai.org |  |  |
 | hoster | EPornerCom | eporner.com |  |  |
-| hoster | EachpornCom | eachporn.com |  |  |
+| hoster | EachpornCom | eachporn.com | kvs |  |
 | hoster | EarnvidsCom | earnvids.com | xfilesharing |  |
 | hoster | EasybytezOrg | easybytez.org | xfilesharing |  |
 | hoster | EasyuploadUs | easyupload.us |  |  |
@@ -267,7 +267,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | FakirdebridNet | fakirdebrid.net |  |  |
 | hoster | FakkuNet | fakku.net |  |  |
 | hoster | FantasymassageCom |  |  |  |
-| hoster | FapalityCom | fapality.com |  |  |
+| hoster | FapalityCom | fapality.com | kvs |  |
 | hoster | FappicCom | fappic.com | xfilesharing |  |
 | hoster | Fast2shareCom | f2s.im, fast2share.com |  |  |
 | hoster | FastPicRu | fastpic.org, fastpic.ru |  |  |
@@ -408,7 +408,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | HdPussyXxx | hdpussy.xxx |  |  |
 | hoster | HdVkCom | hd-vk.com | xfilesharing |  |
 | hoster | HdsexOrg | hdsex.org, hdsex2.com |  |  |
-| hoster | HdtubePorn | hdtube.porn |  |  |
+| hoster | HdtubePorn | hdtube.porn | kvs |  |
 | hoster | HdvidTv | hdbestvd.online, hdthevid.online, hdvid.fun, hdvid.tv | xfilesharing |  |
 | hoster | HearthisAt | hearthis.at |  |  |
 | hoster | HeavyRCom | heavy-r.com |  |  |
@@ -473,8 +473,8 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | IwaraTv |  |  |  |
 | hoster | IwaraZip | iwara.zip | yetishare |  |
 | hoster | JamendoCom | jamen.do, jamendo.com |  |  |
-| hoster | JapanWhoresCom | japan-whores.com |  |  |
-| hoster | JavbangersCom | javbangers.com, javwhores.com |  |  |
+| hoster | JapanWhoresCom | japan-whores.com | kvs |  |
+| hoster | JavbangersCom | javbangers.com, javwhores.com | kvs |  |
 | hoster | JavhdCom | javhd.com |  |  |
 | hoster | JavynowCom | javynow.com |  |  |
 | hoster | JdLog |  |  |  |
@@ -493,39 +493,39 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | Keep2ShareCc |  |  |  |
 | hoster | KemonoParty |  |  |  |
 | hoster | KenfilesCom | kenfiles.com, kfs.space | xfilesharing |  |
-| hoster | KernelVideoSharingComBabestubeCom | babestube.com, foxytube.com, moviesand.com, submityourflicks.com |  |  |
-| hoster | KernelVideoSharingComCamhubCc | camhub.cc, camhub.one, camhub.tv, camhub.world ... |  |  |
-| hoster | KernelVideoSharingComCamstreamsTv | camstreams.tv |  |  |
-| hoster | KernelVideoSharingComHomoXxx | homo.xxx |  |  |
-| hoster | KernelVideoSharingComThepornbangCom | porngrey.net, thepornbang.com |  |  |
+| hoster | KernelVideoSharingComBabestubeCom | babestube.com, foxytube.com, moviesand.com, submityourflicks.com | kvs |  |
+| hoster | KernelVideoSharingComCamhubCc | camhub.cc, camhub.one, camhub.tv, camhub.world ... | kvs |  |
+| hoster | KernelVideoSharingComCamstreamsTv | camstreams.tv | kvs |  |
+| hoster | KernelVideoSharingComHomoXxx | homo.xxx | kvs |  |
+| hoster | KernelVideoSharingComThepornbangCom | porngrey.net, thepornbang.com | kvs |  |
 | hoster | KernelVideoSharingComV2 |  |  |  |
-| hoster | KernelVideoSharingComV2AbxxxCom | abxxx.com |  | blocked (B9) |
-| hoster | KernelVideoSharingComV2FapnadoXxx | fapnado.com, fapnado.xxx |  |  |
-| hoster | KernelVideoSharingComV2HclipsCom | hclips.com, privatehomeclips.com, videohclips.com |  |  |
-| hoster | KernelVideoSharingComV2HostsDefault | 3movs.com, 4kporn.xxx, ah-me.com, alphaporno.com ... |  | blocked (B9) |
-| hoster | KernelVideoSharingComV2HostsDefault2 | alotporn.com, camvideos.tv |  |  |
-| hoster | KernelVideoSharingComV2HostsDefault3 | pisshamster.com |  |  |
-| hoster | KernelVideoSharingComV2HostsDefault4 | pimpbunny.com, watcherotic.com |  |  |
-| hoster | KernelVideoSharingComV2NudeyogaNet | nudeyoga.net |  |  |
-| hoster | KernelVideoSharingComV2TabootubeXxx | tabootube.xxx |  |  |
-| hoster | KernelVideoSharingComV2TheclassicpornCom | theclassicporn.com |  |  |
-| hoster | KernelVideoSharingComWatchpornTo | watchporn.to |  |  |
-| hoster | KernelVideoSharingFapnowXxx | fapnow.xxx |  |  |
-| hoster | KernelVideoSharingHdzogCom | hdzog.com, hdzog.tube, videohdzog.com |  |  |
-| hoster | KernelVideoSharingLove4pornCom | love4porn.com |  |  |
-| hoster | KernelVideoSharingMypornhereCom | mypornhere.com |  |  |
-| hoster | KernelVideoSharingNudogramCom | nudogram.com |  |  |
-| hoster | KernelVideoSharingPornadoXxx | anon-v.com, anon-v.lol, anon-v.net, anon-v.org ... |  |  |
-| hoster | KernelVideoSharingPorntnCom | porntn.com |  |  |
-| hoster | KernelVideoSharingSexwebvideoCom | sexwebvideo.com, sexwebvideo.net, videowebcam.tv |  |  |
-| hoster | KernelVideoSharingShooshtimeCom | shooshtime.com |  |  |
+| hoster | KernelVideoSharingComV2AbxxxCom | abxxx.com | kvs |  |
+| hoster | KernelVideoSharingComV2FapnadoXxx | fapnado.com, fapnado.xxx | kvs |  |
+| hoster | KernelVideoSharingComV2HclipsCom | hclips.com, privatehomeclips.com, videohclips.com | kvs |  |
+| hoster | KernelVideoSharingComV2HostsDefault | 3movs.com, 4kporn.xxx, ah-me.com, alphaporno.com ... | kvs |  |
+| hoster | KernelVideoSharingComV2HostsDefault2 | alotporn.com, camvideos.tv | kvs |  |
+| hoster | KernelVideoSharingComV2HostsDefault3 | pisshamster.com | kvs |  |
+| hoster | KernelVideoSharingComV2HostsDefault4 | pimpbunny.com, watcherotic.com | kvs |  |
+| hoster | KernelVideoSharingComV2NudeyogaNet | nudeyoga.net | kvs |  |
+| hoster | KernelVideoSharingComV2TabootubeXxx | tabootube.xxx | kvs |  |
+| hoster | KernelVideoSharingComV2TheclassicpornCom | theclassicporn.com | kvs |  |
+| hoster | KernelVideoSharingComWatchpornTo | watchporn.to | kvs |  |
+| hoster | KernelVideoSharingFapnowXxx | fapnow.xxx | kvs |  |
+| hoster | KernelVideoSharingHdzogCom | hdzog.com, hdzog.tube, videohdzog.com | kvs |  |
+| hoster | KernelVideoSharingLove4pornCom | love4porn.com | kvs |  |
+| hoster | KernelVideoSharingMypornhereCom | mypornhere.com | kvs |  |
+| hoster | KernelVideoSharingNudogramCom | nudogram.com | kvs |  |
+| hoster | KernelVideoSharingPornadoXxx | anon-v.com, anon-v.lol, anon-v.net, anon-v.org ... | kvs |  |
+| hoster | KernelVideoSharingPorntnCom | porntn.com | kvs |  |
+| hoster | KernelVideoSharingSexwebvideoCom | sexwebvideo.com, sexwebvideo.net, videowebcam.tv | kvs |  |
+| hoster | KernelVideoSharingShooshtimeCom | shooshtime.com | kvs |  |
 | hoster | KhinsiderCom |  |  |  |
 | hoster | KinkCom | kink.com |  |  |
 | hoster | KoofrNet |  |  |  |
 | hoster | KoramaupCom | koramaup.com | yetishare |  |
 | hoster | KrakenfilesCom | krakenfiles.com |  |  |
 | hoster | KsharedCom | kshared.com |  |  |
-| hoster | KvsDemoCom | kvs-demo.com |  |  |
+| hoster | KvsDemoCom | kvs-demo.com | kvs |  |
 | hoster | KwikCx | kwik.cx, kwik.si |  |  |
 | hoster | LZString |  |  |  |
 | hoster | LarhuCom | larhu.com, larhu.website | xfilesharing |  |
@@ -552,7 +552,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | MaisUolComBr | mais.uol.com.br |  |  |
 | hoster | MajorgeeksCom |  |  |  |
 | hoster | MakinaManiaCom | makinamania.net |  |  |
-| hoster | MambahuyambaCom | caramba.huyamba.mobi, deep.mambahuyamba.com, huyamba.info, lx.mambahuyamba.com ... |  |  |
+| hoster | MambahuyambaCom | caramba.huyamba.mobi, deep.mambahuyamba.com, huyamba.info, lx.mambahuyamba.com ... | kvs |  |
 | hoster | ManHubCom | manhub.com |  |  |
 | hoster | Mangafox | fanfox.net, mangahome.com |  |  |
 | hoster | MangatownCom | mangatown.com |  |  |
@@ -577,7 +577,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | MetArtCom | alsscan.com, domai.com, eroticbeauty.com, errotica-archives.com ... |  | blocked (B9) |
 | hoster | MexashareCom | mexa.sh, mexashare.com, mx-sh.net | xfilesharing |  |
 | hoster | MicrosoftCom | microsoft.com |  |  |
-| hoster | MilffoxCom | milffox.com |  | blocked (B9) |
+| hoster | MilffoxCom | milffox.com | kvs |  |
 | hoster | MilfzrCom | milfzr.com |  |  |
 | hoster | MiravdCom | miravd.com, miravid.club | xfilesharing |  |
 | hoster | MissavCom |  |  |  |
@@ -602,7 +602,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | Mp4UploadCom | mp4upload.com | xfilesharing |  |
 | hoster | Mp4plusOrg | mp4plus.org | xfilesharing |  |
 | hoster | MuchohentaiCom | muchohentai.com |  |  |
-| hoster | MulherespeladasvipCom | mulherespeladasvip.com |  |  |
+| hoster | MulherespeladasvipCom | mulherespeladasvip.com | kvs |  |
 | hoster | MultCloudCom | multcloud.com |  |  |
 | hoster | MultiVipNet | multivip.net |  |  |
 | hoster | MultiupOrg | multiup.io |  |  |
@@ -652,7 +652,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | OffCloudCom | offcloud.com |  |  |
 | hoster | Offline | 01files.me, 10gb.vn, 126disk.com, 126xiazai.com ... | xfilesharing |  |
 | hoster | OkRu | ok.ru |  |  |
-| hoster | OkXxx | ok.xxx |  |  |
+| hoster | OkXxx | ok.xxx | kvs |  |
 | hoster | OkprimeSite | okprime.site | xfilesharing |  |
 | hoster | OkstreamIm | okstream.im | xfilesharing |  |
 | hoster | OldGamesCom | old-games.com |  |  |
@@ -686,9 +686,9 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | PdfdriveCom | pdfdrive.com |  |  |
 | hoster | PeekVidsCom | peekvids.com |  |  |
 | hoster | PeestreamCom | peeplayer.com, peestream.com |  |  |
-| hoster | PerfectgirlsXxx | perfectgirls.net, perfectgirls.xxx, perfektdamen.co |  |  |
+| hoster | PerfectgirlsXxx | perfectgirls.net, perfectgirls.xxx, perfektdamen.co | kvs |  |
 | hoster | PervcityCom | analoverdose.com, bangingbeauties.com, chocolatebjs.com, oraloverdose.com ... |  |  |
-| hoster | PervclipsCom | pervclips.com |  |  |
+| hoster | PervclipsCom | pervclips.com | kvs |  |
 | hoster | PhotobucketCom |  |  |  |
 | hoster | PhotobucketComDirectImages | directimages.photobucket.com |  |  |
 | hoster | PicbaronCom | picbaron.com | xfilesharing |  |
@@ -717,32 +717,32 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | PluralsightCom | pluralsight.com |  |  |
 | hoster | PobierzBiz | pobierz.biz |  |  |
 | hoster | PoopeegirlsCom | poopeegirls.com |  |  |
-| hoster | Porn00Org | porn00.org |  |  |
+| hoster | Porn00Org | porn00.org | kvs |  |
 | hoster | PornCom | porn.com |  |  |
 | hoster | PornHostCom | pornhost.com |  |  |
 | hoster | PornHubCom |  |  |  |
 | hoster | PornSe | porn.se, sexfilmer.nu |  |  |
-| hoster | PornalinCom | pornalin.com |  |  |
-| hoster | PornbimboCom | pornbimbo.com |  |  |
+| hoster | PornalinCom | pornalin.com | kvs |  |
+| hoster | PornbimboCom | pornbimbo.com | kvs |  |
 | hoster | PornboxCom | pornbox.com |  | blocked (B9) |
 | hoster | PorncideOnline | porncide.online |  |  |
 | hoster | PorndigCom | porndig.com |  |  |
 | hoster | PorndoeCom | porndoe.com |  |  |
 | hoster | PornflipCom | playvids.com, pornflip.com |  |  |
-| hoster | PorngemCom | porngem.com |  |  |
-| hoster | PorngoCom | porngo.com |  |  |
-| hoster | PornhatCom | pornhat.com |  |  |
+| hoster | PorngemCom | porngem.com | kvs |  |
+| hoster | PorngoCom | porngo.com | kvs |  |
+| hoster | PornhatCom | pornhat.com | kvs |  |
 | hoster | PornhdCom | pornhd.com |  |  |
 | hoster | PornhexCom | pornhex.com |  | blocked (B9) |
-| hoster | PornhitsCom | pornhits.com |  |  |
-| hoster | PornktuBe | pornktu.be, pornktube.club, pornktube.com, pornktube.tv ... |  |  |
+| hoster | PornhitsCom | pornhits.com | kvs |  |
+| hoster | PornktuBe | pornktu.be, pornktube.club, pornktube.com, pornktube.tv ... | kvs |  |
 | hoster | PornlibCom | pornlib.com |  |  |
 | hoster | PornoneCom | pornone.com |  |  |
 | hoster | PornosCc | omapornos.com, porno-austria.at, pornos.cc, sexmovieporn.com |  |  |
 | hoster | PornozavrNet |  |  |  |
 | hoster | PornportalCom | 8thstreetlatinas.com, adultmobile.com, babes.com, bangbros.com ... |  | blocked (B9) |
-| hoster | PorntrexCom | porntrex.com |  | blocked (B9) |
-| hoster | PorntryCom | porntry.com |  |  |
+| hoster | PorntrexCom | porntrex.com | kvs |  |
+| hoster | PorntryCom | porntry.com | kvs |  |
 | hoster | PornxpNet | pornxp.cc, pornxp.com, pornxp.net, pornxp.org ... |  |  |
 | hoster | PorrfilmerBiz | porrfilmer.biz |  |  |
 | hoster | PostimagesOrg | postimages.org, postimg.cc, postlmg.cc |  |  |
@@ -797,7 +797,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | RuTubeRu | rutube.ru |  |  |
 | hoster | RufoxRu | rufox.ru |  |  |
 | hoster | Rule34Us | rule34.us |  |  |
-| hoster | Rule34videoCom | rule34gen.com, rule34video.com, rule34video.party |  |  |
+| hoster | Rule34videoCom | rule34gen.com, rule34video.com, rule34video.party | kvs |  |
 | hoster | SafedockIo | safedock.io | xfilesharing |  |
 | hoster | SaintTo | saint.to, saint2.cr, saint2.su, turbo.cr ... |  |  |
 | hoster | SakurafileCom | sakurafile.com | xfilesharing |  |
@@ -818,14 +818,14 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | ServusCom | pm-wissen.com, servus.com, servustv.com |  |  |
 | hoster | SevenTwoDjCom | 72dj.com |  |  |
 | hoster | SeventySevenFileCom | 77disk.com, 77file.com |  |  |
-| hoster | Sex3Com | sex3.com |  |  |
+| hoster | Sex3Com | sex3.com | kvs |  |
 | hoster | SexCakeCom | bluevideos.net, filmexnxx.net, pornoxnxx.video, pretoporno.com ... |  |  |
-| hoster | SexalarabCom | sexalarab.com |  |  |
+| hoster | SexalarabCom | sexalarab.com | kvs |  |
 | hoster | SexbotCom | sexbot.com |  |  |
 | hoster | Sextube6Com | sextube-6.com |  |  |
 | hoster | SextvxCom | sextvx.com |  | blocked (B9) |
 | hoster | SexuCom | sexu.com, sexu.site |  |  |
-| hoster | SexvidXxx | pornid.xxx, sexvid.xxx |  |  |
+| hoster | SexvidXxx | pornid.xxx, sexvid.xxx | kvs |  |
 | hoster | SexyAndFunnyCom | sexyandfunny.com |  |  |
 | hoster | SfileMobi | sfile.mobi |  |  |
 | hoster | ShaHidMbcNet | shahid.mbc.net |  |  |
@@ -873,7 +873,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | SubyShareCom | subyshare.com | xfilesharing |  |
 | hoster | SugarSyncCom | sugarsync.com |  |  |
 | hoster | SuicidegirlsCom | suicidegirls.com |  |  |
-| hoster | SunPornoCom | sunporno.com |  |  |
+| hoster | SunPornoCom | sunporno.com | kvs |  |
 | hoster | SunnyUsenetCom | sunnyusenet.com |  |  |
 | hoster | SunoCom | suno.ai, suno.com |  |  |
 | hoster | SuperpornCom | superporn.com |  |  |
@@ -898,16 +898,16 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | TheTube | the.tube, they.tube | xfilesharing |  |
 | hoster | ThefileslockerCom | thefileslocker.com | xfilesharing |  |
 | hoster | TheuserCloud | theuser.cloud | xfilesharing |  |
-| hoster | TheyarehugeCom | theyarehuge.com, tryboobs.com |  |  |
-| hoster | ThisvidCom | thisvid.com |  |  |
-| hoster | ThothubOrg | thothub.org, thothub.to |  |  |
+| hoster | TheyarehugeCom | theyarehuge.com, tryboobs.com | kvs |  |
+| hoster | ThisvidCom | thisvid.com | kvs |  |
+| hoster | ThothubOrg | thothub.org, thothub.to | kvs |  |
 | hoster | ThotpornTv | thotporn.tv |  |  |
 | hoster | ThreeADiskCom | 3adisk.com |  |  |
 | hoster | ThunderNewsCom | thundernews.com |  |  |
 | hoster | Ti1caCom | ti1ca.com |  |  |
 | hoster | TiktokCom | tiktok.com |  | blocked (B9) |
 | hoster | TitulkyCom | titulky.com |  |  |
-| hoster | TktubeCom | tktube.com |  |  |
+| hoster | TktubeCom | tktube.com | kvs |  |
 | hoster | TmzCom | tmz.com |  |  |
 | hoster | TnaFlixCom | tnaflix.com |  | blocked (B9) |
 | hoster | TokyomotionNet | osakamotion.net, tokyomotion.net |  |  |
@@ -930,7 +930,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | TruefileCc | truefile.cc | yetishare |  |
 | hoster | TstorageInfo | tstorage.info | xfilesharing |  |
 | hoster | Tube8Com | tube8.com, tube8.es, tube8.fr |  |  |
-| hoster | TubewolfCom | tubewolf.com |  |  |
+| hoster | TubewolfCom | tubewolf.com | kvs |  |
 | hoster | TumblrCom | tumblr.com |  |  |
 | hoster | TurboBitNet |  |  |  |
 | hoster | TurbovidMe | turbovid.me | xfilesharing |  |
@@ -943,14 +943,14 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | TwobayOrg | 2bay.org, byt.su, fil.su |  |  |
 | hoster | TwojLimitPl | twojlimit.pl |  |  |
 | hoster | TwojplikPl | plik.to, pobieraj.io, pobieraj.net, pobieraj.to ... |  |  |
-| hoster | TxxxCom | tubecup.com, txxx.com, txxx.me, txxx.tube ... |  | blocked (B9) |
+| hoster | TxxxCom | tubecup.com, txxx.com, txxx.me, txxx.tube ... | kvs |  |
 | hoster | UaFileCom | uafile.com |  |  |
 | hoster | UbiqfileCom | ubiqfile.com | xfilesharing |  |
 | hoster | UdemyCom | udemy.com |  |  |
 | hoster | UdropCom | udrop.com | yetishare |  |
 | hoster | UfileIo | ufile.io, uploadfiles.io |  |  |
 | hoster | UflashTv | uflash.tv |  |  |
-| hoster | UipornCom | uiporn.com |  |  |
+| hoster | UipornCom | uiporn.com | kvs |  |
 | hoster | UlozTo | uloz.to, ulozto.cz, ulozto.net, ulozto.sk ... |  |  |
 | hoster | UltimboxOrg | ultimbox.com, ultimbox.org | yetishare |  |
 | hoster | UnknownPornScript1 |  |  |  |
@@ -1011,7 +1011,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | VdiskWeiboCom | vdisk.weibo.com |  |  |
 | hoster | VeeosyncCom | veeosync.com | yetishare |  |
 | hoster | VeevTo | doods.to, veev.to | xfilesharing |  |
-| hoster | VeryfreepornCom | veryfreeporn.com |  |  |
+| hoster | VeryfreepornCom | veryfreeporn.com | kvs |  |
 | hoster | VexfileCom | vexfile.com |  |  |
 | hoster | VidaraTo | czzbgnw.com, gasobni.com, oisauh.co, stmix.io ... |  |  |
 | hoster | VidbleCom | vidble.com |  |  |
@@ -1023,7 +1023,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | VideoGoogle | video.google.com |  |  |
 | hoster | VideoHaberturkCom | video.haberturk.com |  |  |
 | hoster | VideoLaxdCom | video.laxd.com |  |  |
-| hoster | VideocelebsNet | videocelebs.net |  |  |
+| hoster | VideocelebsNet | videocelebs.net | kvs |  |
 | hoster | VideopressCom | videopress.com |  |  |
 | hoster | VideosSapo | videos.sapo.pt |  |  |
 | hoster | VideosectionCom | videosection.com |  |  |
@@ -1050,27 +1050,27 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | VixeoIo | vixeo.io |  |  |
 | hoster | VizCom | viz.com |  |  |
 | hoster | VizeyCo | vizey.co |  |  |
-| hoster | VjavCom | vjav.com |  |  |
+| hoster | VjavCom | vjav.com | kvs |  |
 | hoster | VocarooCom | vocaroo.com |  |  |
 | hoster | VoeSx |  |  |  |
 | hoster | VscoCo |  |  |  |
 | hoster | VtubeTo | vtbe.to, vtplayer.net, vtube.network, vtube.to | xfilesharing |  |
 | hoster | VudeoWs | vudeo.ws | xfilesharing |  |
-| hoster | VxxxCom | vxxx.com |  | blocked (B9) |
+| hoster | VxxxCom | vxxx.com | kvs |  |
 | hoster | WallhavenCc | wallhaven.cc, whvn.cc |  |  |
-| hoster | WatchMdhTo | fyxporn.co, fyxstream.cc, fyxxr.to, mdhporn.co ... |  |  |
+| hoster | WatchMdhTo | fyxporn.co, fyxstream.cc, fyxxr.to, mdhporn.co ... | kvs |  |
 | hoster | WavehdCom | bigwings.io, tenstream.net, wavehd.com | xfilesharing |  |
 | hoster | WayshareCc | wayshare.cc | xfilesharing |  |
 | hoster | WeTransferCom | wetransfer.com |  |  |
 | hoster | WebDe | web.de |  |  |
 | hoster | WebShareCz | webshare.cz |  |  |
-| hoster | WebcamsbabeCom | privat-zapisi.biz, private-records.com, privaterecords.life, sexcams-24.com ... |  |  |
+| hoster | WebcamsbabeCom | privat-zapisi.biz, private-records.com, privaterecords.life, sexcams-24.com ... | kvs |  |
 | hoster | WebmshareCom | webmshare.com |  |  |
 | hoster | WeltDeMediathek | welt.de |  |  |
 | hoster | WesenditCom |  |  |  |
 | hoster | WetafilesCom | wetafiles.com | xfilesharing |  |
 | hoster | WhatBoysWantCom | whatboyswant.com |  |  |
-| hoster | WhoreshubCom | whoreshub.com |  |  |
+| hoster | WhoreshubCom | whoreshub.com | kvs |  |
 | hoster | WickedsickTv | wickedsick.tv |  |  |
 | hoster | WikiFortioCom | wikifortio.com |  |  |
 | hoster | WindfilesCom | windfiles.com |  |  |
@@ -1091,16 +1091,16 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | XChinaCo |  |  |  |
 | hoster | XHamsterCom |  |  |  |
 | hoster | XSUseNetCom | xsusenet.com |  |  |
-| hoster | XbabeCom | xbabe.com |  |  |
+| hoster | XbabeCom | xbabe.com | kvs |  |
 | hoster | XbooruCom | xbooru.com |  |  |
-| hoster | XcafeCom | xcafe.com |  |  |
-| hoster | XcumCom | xcum.com |  |  |
+| hoster | XcafeCom | xcafe.com | kvs |  |
+| hoster | XcumCom | xcum.com | kvs |  |
 | hoster | XdiskSite | xdisk.site | xfilesharing |  |
 | hoster | XenuploadCom | xenupload.com | yetishare |  |
-| hoster | XeroticaCom | xerotica.com |  |  |
+| hoster | XeroticaCom | xerotica.com | kvs |  |
 | hoster | XfilesharingCom | xfilesharing.com | xfilesharing |  |
 | hoster | XfreeCom | xfree.com |  |  |
-| hoster | XfreehdCom | xfreehd.com |  |  |
+| hoster | XfreehdCom | xfreehd.com | kvs |  |
 | hoster | XiaoshenkeNet | xiaoshenke.net |  |  |
 | hoster | XimagesharingCom | ximagesharing.com | xfilesharing |  |
 | hoster | XkcdCom | xkcd.com |  |  |
@@ -1109,7 +1109,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | XporniumNet | xpornium.net |  |  |
 | hoster | XsNewsNl | xsnews.nl |  |  |
 | hoster | Xt7Pl | xt7.pl |  |  |
-| hoster | XtitsCom | xtits.com, xtits.xxx |  |  |
+| hoster | XtitsCom | xtits.com, xtits.xxx | kvs |  |
 | hoster | XtremestreamCo | xtremestream.co, xtremestream.xyz |  |  |
 | hoster | XubsterCom | xubster.com | xfilesharing |  |
 | hoster | XupIn | xup.in, xup.to |  |  |
@@ -1117,13 +1117,13 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | XvideosCore |  |  |  |
 | hoster | XvideosharingCom | vidspeed.net, vidspeed.org, vidspeed.space, vidspeeds.com ... | xfilesharing |  |
 | hoster | XxxBunkerCom |  |  |  |
-| hoster | XxxTube | x-x-x.tube |  |  |
-| hoster | XxxsexzooCom | xxxsexzoo.com |  |  |
+| hoster | XxxTube | x-x-x.tube | kvs |  |
+| hoster | XxxsexzooCom | xxxsexzoo.com | kvs |  |
 | hoster | YandeRe | yande.re |  |  |
 | hoster | YandexAlbum | yadi.sk |  |  |
 | hoster | YapfilesRu | yapfiles.com, yapfiles.ru |  |  |
 | hoster | YetifileCom | ninefile.com, yetifile.com | yetishare |  |
-| hoster | YogapornNet | yogaporn.net |  |  |
+| hoster | YogapornNet | yogaporn.net | kvs |  |
 | hoster | YouJizzCom | youjizz.com |  |  |
 | hoster | YouPornCom | youporn.com, youporngay.com, youpornru.com, yourporn.sexy |  |  |
 | hoster | YoukuCom | youku.com |  |  |
@@ -1132,7 +1132,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | YourUploadCom | yourupload.com, yucache.net |  |  |
 | hoster | YouramateurpornCom | youramateurporn.com |  |  |
 | hoster | YourfilestoreCom | yourfilestore.com |  |  |
-| hoster | YourlustCom | yourlust.com |  |  |
+| hoster | YourlustCom | yourlust.com | kvs |  |
 | hoster | YourporntubeCom | yourporntube.com |  |  |
 | hoster | YoutubeDashV2 | youtube.com |  | blocked (B9) |
 | hoster | YoutvDe | youtv.de |  |  |
@@ -1161,7 +1161,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | AdshortCo | adshort.co, adshort.im, adshort.me, adsrt.com ... |  |  |
 | decrypter | AdultdbIo | adultdb.io |  |  |
 | decrypter | AdultempireComCrawler | adultempire.com |  |  |
-| decrypter | AhMeComGallery | ah-me.com |  |  |
+| decrypter | AhMeComGallery | ah-me.com | kvs |  |
 | decrypter | AkwamCcCrawler |  |  |  |
 | decrypter | AlfafileNetFolder |  |  |  |
 | decrypter | AlldebridComFolder | alldebrid.com, alldebrid.de, alldebrid.es, alldebrid.fr ... |  |  |
@@ -1169,7 +1169,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | AllySh | ally.sh |  |  |
 | decrypter | AlphatvGr | alphatv.gr |  |  |
 | decrypter | AmateurGaloreNet | amateurgalore.net |  |  |
-| decrypter | AmateurMasturbationsCom | amateurmasturbations.com |  |  |
+| decrypter | AmateurMasturbationsCom | amateurmasturbations.com | web (iframe crawler) |  |
 | decrypter | AmazonCloudDecrypter | amazon.com |  |  |
 | decrypter | AnimeFrenzy | animefrenzy.cc, animefrenzy.net, animefrenzy.org, animefrenzy.vip |  |  |
 | decrypter | AnimeUltimeNetCrawler |  |  |  |
@@ -1190,7 +1190,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | AvThNet | av-th.co, av-th.net |  |  |
 | decrypter | AventertainmentsComCrawler | aventertainments.com |  |  |
 | decrypter | AvxHmeWCrawler | avaxhm.com, avaxho.me, avaxhome.bz, avaxhome.cc ... |  |  |
-| decrypter | BadJoJoComDecrypter | amateurgaymovies.com, badjojo.com, bisexualmantube.com, chickswithdicks.video ... |  |  |
+| decrypter | BadJoJoComDecrypter | amateurgaymovies.com, badjojo.com, bisexualmantube.com, chickswithdicks.video ... | web (iframe crawler) |  |
 | decrypter | BandCampComDecrypter |  |  |  |
 | decrypter | BangComCrawler |  |  |  |
 | decrypter | BatoToCrawlerV2 |  |  |  |
@@ -1208,7 +1208,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | BlockfilestoreComFolder | blockfilestore.com |  |  |
 | decrypter | BooruOrgCrawler | booru.org, safebooru.org, tbib.org |  |  |
 | decrypter | BoxComCrawler | box.com |  | blocked (B9) |
-| decrypter | BoysfoodComCrawler | boysfood.com |  |  |
+| decrypter | BoysfoodComCrawler | boysfood.com | web (iframe crawler) |  |
 | decrypter | BrDeMediathekCrawler | br.de |  |  |
 | decrypter | Brds4Chnrg | boards.4chan.org |  |  |
 | decrypter | BrightcoveDecrypter | brightcove.com |  |  |
@@ -1219,12 +1219,12 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | BuzzheavierComFolder | buzzheavier.com, bzzhr.co, bzzhr.to, fuckingfast.net |  |  |
 | decrypter | CNL |  |  |  |
 | decrypter | CadoozVoucherCrawler | cadooz.com |  |  |
-| decrypter | CamVideosOrgCrawler | camvideos.org |  |  |
-| decrypter | CamhubCc | camhub.cc |  |  |
-| decrypter | CaminspectorNet | caminspector.net |  |  |
+| decrypter | CamVideosOrgCrawler | camvideos.org | kvs |  |
+| decrypter | CamhubCc | camhub.cc | kvs |  |
+| decrypter | CaminspectorNet | caminspector.net | web (iframe crawler) |  |
 | decrypter | CamshowdownloadCom | camshowdownload.com |  |  |
 | decrypter | CamvaultXyzCrawler | camvault.to, camvault.xyz |  |  |
-| decrypter | CamwhoresTvCrawler | cam-recorder.net, camlovers.tv, camwhores.adult, camwhores.agency ... |  |  |
+| decrypter | CamwhoresTvCrawler | cam-recorder.net, camlovers.tv, camwhores.adult, camwhores.agency ... | web (iframe crawler) |  |
 | decrypter | CdVsCom | cd-vs.com |  |  |
 | decrypter | CeskaTelevize | ceskatelevize.cz |  |  |
 | decrypter | ChThnhInfoCrawler | chauthanh.info |  |  |
@@ -1246,7 +1246,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | CoreNewsMe | corenews.me |  |  |
 | decrypter | CoubComDecrypter | coub.com |  |  |
 | decrypter | CrackedCom | cracked.com |  |  |
-| decrypter | CrazypornXxxCrawler | crazyporn.xxx |  |  |
+| decrypter | CrazypornXxxCrawler | crazyporn.xxx | kvs |  |
 | decrypter | CriptTo | cript.to |  |  |
 | decrypter | CtDiskComFolder | 089u.com, 400gb.com, 474b.com, 545c.com ... |  |  |
 | decrypter | CumStCrawler | cum.st |  |  |
@@ -1260,7 +1260,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | DanbooruDonmaiUsCrawler | danbooru.donmai.us |  |  |
 | decrypter | DataHuFolder | data.hu |  |  |
 | decrypter | DatoidCzFolder |  |  |  |
-| decrypter | DefinebabeComDecrypter |  |  |  |
+| decrypter | DefinebabeComDecrypter |  | web (iframe crawler) |  |
 | decrypter | DegooCom | degoo.com |  |  |
 | decrypter | DeluxemusicTvPlaylist | deluxemusic.de, deluxemusic.tv |  |  |
 | decrypter | DepositfilesComFolder |  |  |  |
@@ -1273,7 +1273,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | DlcryptNet | dlcrypt.net |  |  |
 | decrypter | DncHllArCom | dancehallarena.com |  |  |
 | decrypter | DociPlCrawler | doci.pl |  |  |
-| decrypter | DonkPartyComCrawler | donkparty.com |  |  |
+| decrypter | DonkPartyComCrawler | donkparty.com | kvs |  |
 | decrypter | DoodstreamComFolder |  |  |  |
 | decrypter | DouyinComCrawler |  |  |  |
 | decrypter | DownlInk | downl.ink |  |  |
@@ -1301,7 +1301,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | EpubbooksComCrawler | epubbooks.com |  |  |
 | decrypter | EroProfileComGallery | eroprofile.com |  |  |
 | decrypter | EroScriptsComCrawler | discuss.eroscripts.com |  |  |
-| decrypter | EroVideoNet | ero-video.net |  |  |
+| decrypter | EroVideoNet | ero-video.net | web (iframe crawler) |  |
 | decrypter | EromeComCrawler | erome.com |  |  |
 | decrypter | ErtkiOg | erotelki.org |  |  |
 | decrypter | Etsy | etsy.com |  |  |
@@ -1313,7 +1313,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | FacebookVideoShortURLs | fb.watch |  | blocked (B9) |
 | decrypter | FakkuNet | fakku.net |  |  |
 | decrypter | FantasymassageCom | fantasymassage.com |  |  |
-| decrypter | FapboxComCrawler | fapbox.com |  | blocked (B9) |
+| decrypter | FapboxComCrawler | fapbox.com | kvs |  |
 | decrypter | FcLc | fc-lc.com, fc-lc.xyz, fc.lc, fcc.lc ... |  | blocked (B9) |
 | decrypter | FestivalOhneBandsDe | festivalohnebands.de |  |  |
 | decrypter | FexNetCrawler | fex.net |  |  |
@@ -1347,7 +1347,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | FrstrlD | firsturl.de |  |  |
 | decrypter | Fsiblog2ComCrawler | fsiblog.club, fsiblog2.com, fsiblog3.club, fsiblogx.com |  | blocked (B9) |
 | decrypter | Ftp |  |  |  |
-| decrypter | FullpornerCom | fullporner.com |  |  |
+| decrypter | FullpornerCom | fullporner.com | web (iframe crawler) |  |
 | decrypter | FuraffinityNetCrawler | furaffinity.net |  |  |
 | decrypter | FuskatorCom | fuskator.com |  |  |
 | decrypter | GameBananaCom | gamebanana.com |  |  |
@@ -1412,7 +1412,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | HotpicCcGallery |  |  |  |
 | decrypter | HotpornfileOrg | hotpornfile.org |  |  |
 | decrypter | HqMatureTubeCom | hqmaturetube.com |  |  |
-| decrypter | HqpornerCom | hqporner.com, hqpornerpro.com |  |  |
+| decrypter | HqpornerCom | hqporner.com, hqpornerpro.com | web (iframe crawler) |  |
 | decrypter | HuabanComDecrypter | huaban.com |  |  |
 | decrypter | HubcloudFoo | hubcloud.foo |  |  |
 | decrypter | HulkShareComFolder | hulkshare.com |  |  |
@@ -1454,7 +1454,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | JumploadsComFolder | goloady.com, jumploads.com |  |  |
 | decrypter | JumpshareComCrawler | jumpshare.com |  |  |
 | decrypter | JustPasteIt | jpst.it, justpaste.it | paste |  |
-| decrypter | KamababaComCrawler | kamababa.com, kamababa.desi, kamababa2.com, kamababax.com |  | blocked (B9) |
+| decrypter | KamababaComCrawler | kamababa.com, kamababa.desi, kamababa2.com, kamababax.com | web (iframe crawler) |  |
 | decrypter | KatholischDe | katholisch.de |  |  |
 | decrypter | Keep2ShareCcDecrypter |  |  |  |
 | decrypter | KeepLinksMe | keeplinks.org, kprotector.com |  |  |
@@ -1592,19 +1592,19 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | PornHubComGallery | pornhub.com |  |  |
 | decrypter | PornHubComVideoCrawler | pornhub.com, pornhub.org, pornhubpremium.com, pornhubpremium.org |  |  |
 | decrypter | PornRoleplayOrg | pornroleplay.org |  |  |
-| decrypter | PornadoCo | pornado.co, tubesafari.com |  |  |
+| decrypter | PornadoCo | pornado.co, tubesafari.com | web (iframe crawler) |  |
 | decrypter | PornboxComCrawler |  |  |  |
 | decrypter | PorncomixinfoNet | binalbro.com, gedecomix.com, porncomixinfo.com, porncomixinfo.net |  | blocked (B9) |
 | decrypter | PornflipComCrawler | playvids.com, pornflip.com |  |  |
-| decrypter | PornozavrNetCrawler | pornozavr.net |  |  |
+| decrypter | PornozavrNetCrawler | pornozavr.net | web (iframe crawler) |  |
 | decrypter | PornpicsCom | pornpics.com, pornpics.de |  |  |
 | decrypter | PornportalComCrawler |  |  |  |
 | decrypter | PorntrexComCrawler |  |  |  |
-| decrypter | PornzogCom | pornzog.com |  |  |
+| decrypter | PornzogCom | pornzog.com | web (iframe crawler) |  |
 | decrypter | PostimagesOrgGallery |  |  |  |
 | decrypter | PremiumizeMeZeveraFolder | premiumize.me, zevera.com |  |  |
 | decrypter | PrimewireTf | primewire.mov, primewire.nexus, primewire.si, primewire.tf ... |  |  |
-| decrypter | PrivateRecordsCom | privat-zapisi.biz, private-records.com, privaterecords.life, webcamvau.com |  |  |
+| decrypter | PrivateRecordsCom | privat-zapisi.biz, private-records.com, privaterecords.life, webcamvau.com | kvs |  |
 | decrypter | PrlPstCm | anonymizer.link, prialepaste.com |  |  |
 | decrypter | PrnHstComFldr |  |  |  |
 | decrypter | PrntSc | prnt.sc |  |  |
@@ -1619,7 +1619,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | RaiplayItCrawler | rai.it, rai.tv, rainews.it, raiplay.it ... |  |  |
 | decrypter | RapidGatorNetFolder |  |  |  |
 | decrypter | RappersIn | rappers.in |  |  |
-| decrypter | RashaPornoCom | rasha-porno.cc, rasha-porno.com, rasha-porno.top |  |  |
+| decrypter | RashaPornoCom | rasha-porno.cc, rasha-porno.com, rasha-porno.top | web (iframe crawler) |  |
 | decrypter | ReadAllComics | readallcomics.com |  |  |
 | decrypter | ReadComicsOnlineRu | readcomicsonline.ru |  |  |
 | decrypter | RecordbateComProfile |  |  |  |
@@ -1654,13 +1654,13 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | SendgbComFolder |  |  |  |
 | decrypter | SendspaceComFolder | sendspace.com |  |  |
 | decrypter | SerienStreamTo | aniworld.info, aniworld.to, s.to, serien.domains ... |  |  |
-| decrypter | Sex3ComCrawler | sex3.com |  |  |
-| decrypter | SexComCrawler | sex.com |  | blocked (B9) |
+| decrypter | Sex3ComCrawler | sex3.com | kvs |  |
+| decrypter | SexComCrawler | sex.com | web (iframe crawler) |  |
 | decrypter | SexComShortsCrawler | shorts.sex.com |  | blocked (B9) |
 | decrypter | SexhdPics | sexhd.pics |  |  |
 | decrypter | SextbNet | sextb.net |  |  |
 | decrypter | ShaHidMbcNetDecrypter | bluefishtv.com, shahid.mbc.net |  |  |
-| decrypter | ShooshtimeComCrawler | shooshtime.com |  |  |
+| decrypter | ShooshtimeComCrawler | shooshtime.com | kvs |  |
 | decrypter | ShortAm | short.am |  |  |
 | decrypter | ShortEs | short.es |  |  |
 | decrypter | ShortJamboInk | crizyman.online, fawzy.xyz, short-jambo.ink, university.jargonbuzz.online |  |  |
@@ -1692,7 +1692,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | StaShDecrypter | sta.sh |  |  |
 | decrypter | StackstorageComCrawler | stackstorage.com |  |  |
 | decrypter | StayonlinePro | stayonline.pro |  |  |
-| decrypter | StileProjectComDecrypter | pornrabbit.com, stileproject.com |  |  |
+| decrypter | StileProjectComDecrypter | pornrabbit.com, stileproject.com | web (iframe crawler) |  |
 | decrypter | StreamMdh | stream-mdh.co |  |  |
 | decrypter | StreamrecorderIoCrawler |  |  |  |
 | decrypter | SubsourceNetCrawler | subsource.net |  |  |
@@ -1714,7 +1714,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | TextupFr | textup.fr |  |  |
 | decrypter | ThinfiCom | thinfi.com |  |  |
 | decrypter | ThingiverseCom | thingiverse.com |  |  |
-| decrypter | ThisvidComAlbums | thisvid.com |  |  |
+| decrypter | ThisvidComAlbums | thisvid.com | kvs |  |
 | decrypter | ThreeCatCat | 3cat.cat |  |  |
 | decrypter | ThreeQVideo | playout.3qsdn.com |  |  |
 | decrypter | Ti1caComDecrypter | ti1ca.com |  |  |
@@ -1745,8 +1745,8 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | UfileIoFolder |  |  |  |
 | decrypter | UiiIo | passgen.icu, pwrpa.cc, szs.pw, uii.io ... |  |  |
 | decrypter | UlozToFolder | uloz.to, ulozto.cz, ulozto.net, ulozto.sk ... |  |  |
-| decrypter | UnknownPornScript1Crawler | pornsteep.com, vidxporn.com |  |  |
-| decrypter | UnknownPornScript8Crawler | pornziz.com, xnhub.com |  |  |
+| decrypter | UnknownPornScript1Crawler | pornsteep.com, vidxporn.com | web (iframe crawler) |  |
+| decrypter | UnknownPornScript8Crawler | pornziz.com, xnhub.com | web (iframe crawler) |  |
 | decrypter | UpfilesIoFolder |  |  |  |
 | decrypter | UploaderJpFolder | uploader.jp |  |  |
 | decrypter | UploadgComFolder |  |  |  |
@@ -1781,7 +1781,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | WesenditComCrawler | w-si.link, wesendit.com |  |  |
 | decrypter | WiadomosciPlessPl | wiadomosci.pless.pl |  |  |
 | decrypter | WikifeetCom | wikifeet.com, wikifeetx.com |  | blocked (B9) |
-| decrypter | WildPornstarsComCrawler | wild-pornstars.com |  |  |
+| decrypter | WildPornstarsComCrawler | wild-pornstars.com | kvs |  |
 | decrypter | WorkuploadComFolder | workupload.com |  |  |
 | decrypter | WorldStarHipHopComDecrypter | worldstar.com, worldstarhiphop.com |  |  |
 | decrypter | Wrdprss | cgpersia.com, hi10anime.com, hoerbuch.in, scene-rls.com |  |  |
@@ -1796,7 +1796,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | XiaoshenkeNetCrawler | xiaoshenke.net |  |  |
 | decrypter | XpnFldr | xup.in |  |  |
 | decrypter | XvideosComProfile | haysex.biz, xvideos.com, xvideos.es, xvideos.red ... |  |  |
-| decrypter | XxxBunkerCom | xxxbunker.com |  |  |
+| decrypter | XxxBunkerCom | xxxbunker.com | web (iframe crawler) |  |
 | decrypter | YandeRe | yande.re |  |  |
 | decrypter | YoukuCom | tudou.com, video.tudou.com, youku.com |  |  |
 | decrypter | YounowComChannel | younow.com |  |  |

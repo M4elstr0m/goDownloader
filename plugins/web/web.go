@@ -67,10 +67,34 @@ func (h Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin
 		return nil, err
 	}
 	title, links := Extract(resp.Request.URL, string(body))
-	if len(links) == 0 {
+	embeds := Embeds(resp.Request.URL, string(body))
+	if len(links) == 0 && len(embeds) == 0 {
 		return nil, fmt.Errorf("%w: no media found on this page", directhttp.ErrNotAFile)
 	}
-	return &plugin.Expansion{Package: plugin.Sanitize(title), Links: links}, nil
+	return &plugin.Expansion{Package: plugin.Sanitize(title), Links: links, Optional: embeds}, nil
+}
+
+var iframeTag = regexp.MustCompile(`(?is)<iframe\b[^>]*>`)
+
+func Embeds(base *url.URL, page string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, tag := range iframeTag.FindAllString(page, -1) {
+		a := attrs(tag)
+		src := a["src"]
+		if src == "" {
+			src = a["data-src"]
+		}
+		ref, err := base.Parse(strings.TrimSpace(src))
+		if err != nil || (ref.Scheme != "http" && ref.Scheme != "https") || ref.Hostname() == "" || ref.Host == base.Host {
+			continue
+		}
+		if s := ref.String(); !seen[s] && len(out) < 20 {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 func attrs(tag string) map[string]string {

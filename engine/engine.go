@@ -573,6 +573,28 @@ func (e *Engine) resolveOne(ctx context.Context, raw string, depth int) grabOutc
 					o.items = append(o.items, e.resolveOne(ctx, link, depth+1).items...)
 				}
 			}
+			if depth < maxCrawlDepth {
+				for _, link := range exp.Optional {
+					if link == raw {
+						continue
+					}
+					for _, it := range e.resolveOne(ctx, link, depth+1).items {
+						if it.err == nil {
+							o.items = append(o.items, it)
+						}
+					}
+				}
+			}
+			var unique []grabItem
+			seenRaw := map[string]bool{}
+			for _, it := range o.items {
+				if seenRaw[it.raw] {
+					continue
+				}
+				seenRaw[it.raw] = true
+				unique = append(unique, it)
+			}
+			o.items = unique
 			if len(o.items) == 0 {
 				o.items = []grabItem{{raw: raw, h: h, err: errors.New("nothing downloadable found")}}
 			}

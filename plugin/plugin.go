@@ -27,9 +27,10 @@ type Resolved struct {
 }
 
 type Expansion struct {
-	Package string
-	Items   []*Resolved
-	Links   []string
+	Package  string
+	Items    []*Resolved
+	Links    []string
+	Optional []string
 }
 
 type Expander interface {

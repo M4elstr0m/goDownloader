@@ -103,3 +103,11 @@ func FuzzExtractNeverPanics(f *testing.F) {
 		}
 	})
 }
+
+func TestEmbeddedPlayersAreOfferedAsOptionalLinks(t *testing.T) {
+	base, _ := url.Parse("https://site.example/post/1")
+	got := Embeds(base, `<iframe src="https://player.other.example/embed/abc"></iframe><iframe src="/local/frame"></iframe><IFRAME data-src='//cdn.third.example/v/9' width=1></IFRAME><iframe src="javascript:alert(1)"></iframe><iframe src="https://player.other.example/embed/abc"></iframe>`)
+	if strings.Join(got, ",") != "https://player.other.example/embed/abc,https://cdn.third.example/v/9" {
+		t.Fatalf("%v", got)
+	}
+}

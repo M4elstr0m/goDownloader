@@ -11,6 +11,7 @@ import (
 	"godownloader/plugins/googledrive"
 	"godownloader/plugins/hls"
 	"godownloader/plugins/imgur"
+	"godownloader/plugins/kvs"
 	"godownloader/plugins/mediafire"
 	"godownloader/plugins/mega"
 	"godownloader/plugins/paste"
@@ -38,6 +39,7 @@ func Registry() *plugin.Registry {
 	r.Register(archiveorg.New())
 	r.Register(&imgur.Hoster{})
 	r.Register(paste.New())
+	r.Register(kvs.New())
 	r.Register(xfs.New())
 	r.Register(xfs.NewYeti())
 	r.SetFallback(web.Hoster{})
