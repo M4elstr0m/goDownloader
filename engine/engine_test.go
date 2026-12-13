@@ -1152,3 +1152,35 @@ func TestNoReconnectWhenTheModeIsOffAndCooldownIsHonoured(t *testing.T) {
 		t.Fatal("errors are reported")
 	}
 }
+
+func TestOptionalLinksKeepOnlyWhatResolves(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/page", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprintf(w, `<html><title>Embed page</title><iframe src="http://%s/media/ok.mp4"></iframe><iframe src="http://%s/ads/banner.html"></iframe></html>`, "embed.invalid", "embed.invalid")
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	real := rangeServer(randomBytes(20))
+	defer real.Close()
+	// the embeds live on another host, so route them through a tiny plugin that maps to the real server
+	reg := &plugin.Registry{}
+	reg.Register(embedHost{real.URL})
+	reg.SetFallback(web.Hoster{})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir()}, Registry: reg})
+	got := e.Grab(context.Background(), []string{srv.URL + "/page"}, engine.Options{})
+	if len(got) != 1 || !got[0].Online || got[0].Name != "ok.mp4" {
+		t.Fatalf("failing embeds (ads) must be dropped silently: %+v", got)
+	}
+}
+
+type embedHost struct{ real string }
+
+func (embedHost) Name() string            { return "embedhost" }
+func (embedHost) Matches(u *url.URL) bool { return u.Host == "embed.invalid" }
+func (h embedHost) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Resolved, error) {
+	if strings.Contains(u.Path, "ads") {
+		return nil, errors.New("not a media file")
+	}
+	return &plugin.Resolved{Name: "ok.mp4", Size: 20, URL: h.real + "/f"}, nil
+}
