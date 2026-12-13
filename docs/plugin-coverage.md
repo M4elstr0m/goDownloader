@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 414 | 722 |
-| decrypter | 660 | 101 | 559 |
-| **total** | **1796** | **515** | **1281** |
+| hoster | 1136 | 415 | 721 |
+| decrypter | 660 | 102 | 558 |
+| **total** | **1796** | **517** | **1279** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -156,7 +156,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | DailyMotionComV2 | dailymotion.com | dailymotion |  |
 | hoster | DailyleechCom | dailyleech.com |  |  |
 | hoster | DailyuploadsNet | dailyuploads.cc, dailyuploads.im, dailyuploads.in, dailyuploads.io ... | xfilesharing |  |
-| hoster | DanbooruDonmaiUs | danbooru.donmai.us |  |  |
+| hoster | DanbooruDonmaiUs | danbooru.donmai.us | recipes |  |
 | hoster | DaofileCom | daofile.com, dsht.link | xfilesharing |  |
 | hoster | DasanCo | dasan.co | yetishare |  |
 | hoster | DashfileNet | dashfile.net | xfilesharing |  |
@@ -1257,7 +1257,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | DaddyScriptsDaddysLinkProtector | lnk.snahp.eu |  |  |
 | decrypter | DailyMotionComDecrypter | dailymotion.com | dailymotion |  |
 | decrypter | DailyMotionComDecrypterV2 | dailymotion.com | dailymotion |  |
-| decrypter | DanbooruDonmaiUsCrawler | danbooru.donmai.us |  |  |
+| decrypter | DanbooruDonmaiUsCrawler | danbooru.donmai.us | recipes |  |
 | decrypter | DataHuFolder | data.hu |  |  |
 | decrypter | DatoidCzFolder |  |  |  |
 | decrypter | DefinebabeComDecrypter |  | web (iframe crawler) |  |

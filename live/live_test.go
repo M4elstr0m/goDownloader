@@ -421,3 +421,36 @@ func TestLiveDanbooruRecipe(t *testing.T) {
 		t.Fatalf("%+v %v", one, err)
 	}
 }
+
+func TestLiveWallhavenRecipe(t *testing.T) {
+	var feed struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	raw := fetch(t, "https://wallhaven.cc/api/v1/search?sorting=toplist&purity=100&page=1")
+	if err := json.Unmarshal(raw, &feed); err != nil || len(feed.Data) == 0 {
+		t.Skipf("no list: %v", err)
+	}
+	h, u, err := all.Registry().Find("https://wallhaven.cc/w/" + feed.Data[0].ID)
+	if err != nil || h.Name() != "recipes" {
+		t.Fatalf("%v %v", h, err)
+	}
+	exp, err := h.(interface {
+		Expand(context.Context, *http.Client, *url.URL) (*plugin.Expansion, error)
+	}).Expand(context.Background(), http.DefaultClient, u)
+	if err != nil || exp == nil || len(exp.Items) != 1 || !strings.HasSuffix(exp.Items[0].Name, ".jpg") && !strings.HasSuffix(exp.Items[0].Name, ".png") {
+		t.Fatalf("%+v %v", exp, err)
+	}
+	req, _ := http.NewRequest("GET", exp.Items[0].URL, nil)
+	req.Header.Set("Range", "bytes=0-15")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	head, _ := io.ReadAll(io.LimitReader(resp.Body, 16))
+	if !(bytes.HasPrefix(head, []byte{0xff, 0xd8}) || bytes.HasPrefix(head, []byte("\x89PNG"))) {
+		t.Fatalf("not an image: %x", head)
+	}
+}
