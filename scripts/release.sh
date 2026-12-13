@@ -25,6 +25,13 @@ for t in "${targets[@]}"; do
   bin=godl; [ "$os" = windows ] && bin=godl.exe
   CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
     -ldflags "-s -w -X main.version=$version" -o "$stage/$bin" ./cmd/godl
+  if [ "$os" = linux ] && [ "$arch" = "$(go env GOHOSTARCH)" ] && [ "$(go env GOHOSTOS)" = linux ]; then
+    if CGO_ENABLED=1 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=$version" -o "$stage/godownloader" ./cmd/godownloader 2>/dev/null; then
+      echo "  with desktop UI ($name)"
+    else
+      echo "  desktop UI not built for $name (needs GTK and WebKitGTK dev packages)"
+    fi
+  fi
   cp README.md DISCLAIMER.md LICENSE "$stage/"
   cp assets/godownloader.svg "$stage/"
   if [ "$os" = windows ]; then
@@ -44,7 +51,7 @@ rm -rf "$dist/stage"
 {
   echo "# goDownloader $version"
   echo
-  echo "Unofficial, not affiliated with AppWork or JDownloader. Command line preview of the engine, the desktop UI is not shipped yet."
+  echo "Unofficial, not affiliated with AppWork or JDownloader. The Linux amd64 package includes the desktop UI; other platforms ship the command line tool until native UI builds are set up."
   echo
   echo "## Highlights"
   echo

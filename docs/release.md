@@ -10,4 +10,4 @@ just release v0.1.0 --publish    # public release; only run with the maintainer'
 
 Install scripts: `install.sh` (Linux and macOS: binary into `~/.local/bin`, Linux desktop entry and icon, PATH hint, honors `PREFIX` and `XDG_DATA_HOME`), `install.ps1` (Windows: `%LOCALAPPDATA%\goDownloader`, user PATH, Start menu shortcut). The desktop entry currently launches the CLI in a terminal; it switches to the Wails app when the UI ships. The Windows script has not been run on Windows yet.
 
-GUI builds with Wails need native toolchains per OS, so they will need a per-OS build step added here once the UI exists.
+The desktop UI (`godownloader`, Wails, needs CGO plus GTK and WebKitGTK dev packages on Linux) is built into the Linux package when the release runs on a matching Linux host. macOS and Windows UI builds need their own native toolchains and are not part of the script yet; those packages ship the CLI only. On Linux the installer registers a desktop entry that starts the UI (or the CLI in a terminal when the UI is absent).

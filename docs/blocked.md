@@ -22,3 +22,14 @@
 - What: the Wails window starts and serves its assets (checked from logs), but nobody clicked through it, so JS behavior (bindings by name, event rendering) is unverified in a live window.
 - Why skipped: no display automation was set up for the native window.
 - Recommendation: run `just dev`, add a URL, confirm it downloads, pause and resume work, and the About dialog shows the disclaimer.
+
+## B5. Native folder picker (Browse button)
+- What: JDownloader's Add Links dialog and download-folder setting have a Browse button. Not implemented.
+- Why: needs a Wails dialog API call in the desktop shell, and web mode has no equivalent, so it cannot be tested through the browser harness (ADR 0009).
+- Options: add `Service.PickFolder` that uses `application.Get().Dialog.OpenFile()` in the Wails shell and returns an error in web mode; test only the Go side plus the smoke script.
+- Recommendation: do it with the desktop smoke script extended to click Browse.
+
+## B6. macOS and Windows UI builds
+- What: Wails UI needs native toolchains per OS. Only the Linux host build is covered.
+- Options: build on a macOS/Windows machine or runner; or use `wails3 build` tasks with cross toolchains (Docker image).
+- Recommendation: decide when the maintainer has a runner. No CI exists by design (brief section 5).

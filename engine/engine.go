@@ -86,6 +86,8 @@ type Event struct {
 type Settings struct {
 	DownloadDir    string `json:"downloadDir"`
 	MaxParallel    int    `json:"maxParallel"`
+	MaxPerHostOn   bool   `json:"maxPerHostOn"`
+	MaxPerHost     int    `json:"maxPerHost"`
 	Chunks         int    `json:"chunks"`
 	SpeedLimitOn   bool   `json:"speedLimitOn"`
 	SpeedLimit     int64  `json:"speedLimit"`
@@ -101,6 +103,12 @@ func (s *Settings) normalize() {
 	}
 	if s.MaxParallel > workerPool {
 		s.MaxParallel = workerPool
+	}
+	if s.MaxPerHost < 1 {
+		s.MaxPerHost = 1
+	}
+	if s.MaxPerHost > workerPool {
+		s.MaxPerHost = workerPool
 	}
 	if s.Chunks < 1 {
 		s.Chunks = 1
@@ -616,10 +624,22 @@ func (e *Engine) worker(ctx context.Context) {
 
 func (e *Engine) nextQueuedLocked() *Link {
 	now := time.Now()
-	for _, l := range e.links {
-		if l.State == Queued && !now.Before(e.notBefore[l.ID]) {
-			return l
+	perHost := map[string]int{}
+	if e.settings.MaxPerHostOn {
+		for _, l := range e.links {
+			if l.State == Downloading {
+				perHost[l.Host]++
+			}
 		}
+	}
+	for _, l := range e.links {
+		if l.State != Queued || now.Before(e.notBefore[l.ID]) {
+			continue
+		}
+		if e.settings.MaxPerHostOn && perHost[l.Host] >= e.settings.MaxPerHost {
+			continue
+		}
+		return l
 	}
 	return nil
 }

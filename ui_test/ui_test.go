@@ -395,3 +395,25 @@ func TestAccountManagerPage(t *testing.T) {
 		t.Fatal("unavailable categories must not navigate")
 	}
 }
+
+func TestPerHostAndSpeedLimitSettings(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.waitJS(`document.querySelector('[data-testid=set-perhost]')`)
+	var disabledLooking bool
+	p.eval(`document.querySelector('[data-testid=set-perhost-on]').checked`, &disabledLooking)
+	if disabledLooking {
+		t.Fatal("per host limit is off by default")
+	}
+	p.click("set-perhost-on")
+	p.waitJS(`window.__godl.store.settings.maxPerHostOn === true`)
+	p.setValue("set-perhost", "2")
+	p.waitJS(`window.__godl.store.settings.maxPerHost === 2`)
+	p.click("set-limit-on")
+	p.setValue("set-limit", "256")
+	p.waitJS(`window.__godl.store.settings.speedLimit === 262144 && window.__godl.store.settings.speedLimitOn`)
+	if s := p.svc.Settings(); !s.MaxPerHostOn || s.MaxPerHost != 2 || !s.SpeedLimitOn || s.SpeedLimit != 262144 {
+		t.Fatalf("%+v", s)
+	}
+}
