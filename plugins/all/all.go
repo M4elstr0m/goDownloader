@@ -3,6 +3,7 @@ package all
 import (
 	"godownloader/plugin"
 	"godownloader/plugins/archiveorg"
+	"godownloader/plugins/bandcamp"
 	"godownloader/plugins/dropbox"
 	"godownloader/plugins/ftp"
 	"godownloader/plugins/gofile"
@@ -22,6 +23,7 @@ func Registry() *plugin.Registry {
 	r.Register(hls.Hoster{})
 	r.Register(gofile.New())
 	r.Register(ftp.Hoster{})
+	r.Register(bandcamp.Hoster{})
 	r.Register(archiveorg.New())
 	r.SetFallback(web.Hoster{})
 	return r
