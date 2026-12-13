@@ -47,35 +47,78 @@ function restoreForm(root, snap) {
   }
 }
 
-let themeNames = [];
+let themeList = [];
+let themeError = "";
+let themeEditor = { id: "", css: "" };
+let customCss = "";
 
 function uiBody() {
   const s = store.settings;
-  const opts = ['<option value="">Default</option>', ...themeNames.map((n) => `<option value="${esc(n)}" ${s.theme === n ? "selected" : ""}>${esc(n)}</option>`)].join("");
+  const opts = themeList.map((t) => `<option value="${esc(t.id)}" ${(s.theme || "") === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+  const rows = themeList
+    .map((t) => `<tr data-testid="theme-row-${esc(t.id || "dark")}"><td>${esc(t.name)}${t.builtin ? " (built in)" : ""}</td><td>${esc(t.author)}</td><td>${esc(t.description)}</td><td>${t.builtin ? "" : `<button data-theme-edit="${esc(t.id)}" data-testid="theme-edit-${esc(t.id)}">Edit</button> <button data-theme-delete="${esc(t.id)}" data-testid="theme-delete-${esc(t.id)}">Delete</button>`}</td></tr>`)
+    .join("");
   return `<div class="settings-body" data-testid="settings-ui">
     <h2>${icon("settings")}User Interface</h2>
-    <p class="hint">Themes are CSS files in the <code>themes</code> folder of the configuration directory. A theme only overrides the variables from <code>theme.css</code>.</p>
+    <p class="hint">A theme is one CSS file. It can override the variables of the default theme and any other CSS rule. Themes may not load anything from the internet.</p>
     <div class="srow"><span>Theme</span><select data-testid="set-theme" data-key="theme">${opts}</select></div>
-    <p class="hint" data-testid="theme-count">${themeNames.length} custom theme${themeNames.length === 1 ? "" : "s"} found.</p>
+    <table class="plain" data-testid="themes-table"><thead><tr><th>Name</th><th>Author</th><th>Description</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <h2>Add or edit a theme</h2>
+    <p class="hint">Start from the template to see every variable. Saving with an existing name replaces that theme.</p>
+    <div class="srow"><span>Theme id</span><input type="text" data-testid="theme-id" placeholder="my-theme" value="${esc(themeEditor.id)}"></div>
+    <textarea class="css-editor" data-testid="theme-css" spellcheck="false" placeholder="/* name: My theme */\n:root { --color-window: #101418; }">${esc(themeEditor.css)}</textarea>
+    <div class="srow"><span class="error" data-testid="theme-error">${esc(themeError)}</span><span class="with-browse"><button data-testid="theme-template">Start from template</button><label class="button-like">Load file...<input type="file" accept=".css,text/css" data-testid="theme-file" hidden></label><button data-testid="theme-save">Save theme</button><button data-testid="theme-save-use">Save and use</button></span></div>
+    <h2>Custom CSS</h2>
+    <p class="hint">Applied on top of the selected theme, for small personal tweaks.</p>
+    <textarea class="css-editor short" data-testid="custom-css" spellcheck="false">${esc(customCss)}</textarea>
+    <div class="srow"><span></span><button data-testid="custom-save">Apply custom CSS</button></div>
   </div>`;
+}
+
+function styleEl(id) {
+  let el = document.getElementById(id);
+  if (!el) {
+    el = document.createElement("style");
+    el.id = id;
+    document.head.append(el);
+  }
+  return el;
 }
 
 export async function applyTheme(name) {
   let css = "";
-  if (name) {
-    try {
-      css = await call("ThemeCSS", name);
-    } catch {
-      css = "";
-    }
+  try {
+    css = name ? await call("ThemeCSS", name) : "";
+  } catch {
+    css = "";
   }
-  let el = document.getElementById("userTheme");
-  if (!el) {
-    el = document.createElement("style");
-    el.id = "userTheme";
-    document.head.append(el);
+  let custom = "";
+  try {
+    custom = await call("CustomCSS");
+  } catch {
+    custom = "";
   }
-  el.textContent = css;
+  styleEl("userTheme").textContent = css;
+  styleEl("userCustom").textContent = custom;
+  document.documentElement.dataset.theme = name || "dark";
+}
+
+async function loadThemes() {
+  themeList = (await call("Themes")) || [];
+  customCss = (await call("CustomCSS")) || "";
+}
+
+async function themeAction(root, fn) {
+  themeError = "";
+  const snap = { id: root.querySelector("[data-testid=theme-id]")?.value ?? "", css: root.querySelector("[data-testid=theme-css]")?.value ?? "" };
+  themeEditor = snap;
+  try {
+    await fn();
+  } catch (err) {
+    themeError = err.message || String(err);
+  }
+  await loadThemes();
+  render(root);
 }
 
 let filterError = "";
@@ -194,8 +237,46 @@ export function initSettings() {
     if (cat && cat.dataset.cat) {
       current = cat.dataset.cat;
       accountError = "";
-      if (current === "User Interface") themeNames = (await call("Themes")) || [];
+      if (current === "User Interface") await loadThemes();
       return current === "Account Manager" ? refreshAccounts(root) : render(root);
+    }
+    if (current === "User Interface") {
+      const q = (id) => root.querySelector(`[data-testid=${id}]`);
+      const t = e.target.closest("[data-testid]")?.dataset.testid || "";
+      const del = e.target.closest("[data-theme-delete]");
+      const edit = e.target.closest("[data-theme-edit]");
+      if (del) {
+        return themeAction(root, async () => {
+          await call("DeleteTheme", del.dataset.themeDelete);
+          await applyTheme((await call("Settings")).theme);
+          store.settings = await call("Settings");
+        });
+      }
+      if (edit) {
+        return themeAction(root, async () => {
+          themeEditor = { id: edit.dataset.themeEdit, css: await call("ThemeCSS", edit.dataset.themeEdit) };
+        });
+      }
+      if (t === "theme-template") return themeAction(root, async () => { themeEditor = { id: q("theme-id").value, css: await call("ThemeTemplate") }; });
+      if (t === "theme-save" || t === "theme-save-use") {
+        return themeAction(root, async () => {
+          const id = q("theme-id").value.trim();
+          await call("InstallTheme", id, q("theme-css").value);
+          themeEditor = { id, css: q("theme-css").value };
+          if (t === "theme-save-use") {
+            await saveSettings({ theme: id });
+            await applyTheme(id);
+          } else if ((store.settings.theme || "") === id) {
+            await applyTheme(id);
+          }
+        });
+      }
+      if (t === "custom-save") {
+        return themeAction(root, async () => {
+          await call("SetCustomCSS", q("custom-css").value);
+          await applyTheme(store.settings.theme);
+        });
+      }
     }
     const pt = e.target.closest("[data-pack-toggle]");
     if (pt) return savePackagizer(root, (store.settings.packagizer || []).map((r, i) => (i === Number(pt.dataset.packToggle) ? { ...r, enabled: pt.checked } : r)));
@@ -255,6 +336,18 @@ export function initSettings() {
         return restoreForm(root, snap);
       }
       return refreshAccounts(root);
+    }
+  });
+  root.addEventListener("change", (e) => {
+    if (e.target.dataset?.testid === "theme-file" && e.target.files[0]) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = () => {
+        const id = file.name.replace(/\.css$/i, "").replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[^A-Za-z0-9]+/, "");
+        themeEditor = { id, css: String(reader.result) };
+        render(root);
+      };
+      reader.readAsText(file);
     }
   });
   root.addEventListener("input", (e) => {

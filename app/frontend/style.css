@@ -25,7 +25,7 @@ input:disabled, select:disabled { background: var(--color-window); color: var(--
 .menu-title.open, .menu-title:hover { background: var(--color-menu-hover); }
 .menu {
   position: absolute; z-index: 50; min-width: 220px; background: var(--color-menu-bg); border: 1px solid var(--color-border-strong);
-  box-shadow: 2px 3px 6px rgba(0,0,0,.25); padding: var(--space-2) 0;
+  box-shadow: var(--shadow-menu); padding: var(--space-2) 0;
 }
 .menu[hidden] { display: none; }
 .menu-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); cursor: default; white-space: nowrap; }
@@ -115,7 +115,7 @@ tr.link td.name { padding-left: 28px; }
 .srow input[type="number"], .srow select, .srow input[type="text"] { width: 100%; }
 .srow .with-check { display: flex; align-items: center; gap: var(--space-3); }
 
-dialog { background: var(--color-window); color: var(--color-text); border: 1px solid var(--color-border-strong); padding: var(--space-4); width: 640px; box-shadow: 3px 4px 10px rgba(0,0,0,.35); }
+dialog { background: var(--color-window); color: var(--color-text); border: 1px solid var(--color-border-strong); padding: var(--space-4); width: 640px; box-shadow: var(--shadow-dialog); }
 dialog::backdrop { background: var(--color-overlay); }
 dialog textarea { width: 100%; height: 120px; resize: vertical; font-family: var(--font-mono); }
 dialog .field { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
@@ -136,3 +136,6 @@ table.plain td { border-bottom: 1px solid var(--color-border); }
 .settings-nav .cat:not(.unavailable) { cursor: pointer; }
 .menu-item .mi { display: inline-block; width: 16px; height: 16px; } .menu-item .mi svg { width: 16px; height: 16px; }
 .with-browse { display: flex; gap: var(--space-3); } .with-browse input { flex: 1; } button[hidden] { display: none; }
+.css-editor { width: 100%; height: 180px; font-family: var(--font-mono); margin: var(--space-3) 0; resize: vertical; }
+.css-editor.short { height: 80px; }
+.button-like { display: inline-block; background: var(--color-button); border: 1px solid var(--color-border); border-radius: var(--radius-2); padding: var(--space-2) var(--space-4); cursor: pointer; }

@@ -42,7 +42,7 @@ xdotool key ctrl+l
 sleep 1
 import -window root "$work/dialog.png"
 if compare -metric AE -fuzz 5% "$work/before.png" "$work/dialog.png" null: 2>"$work/diff.txt"; then :; fi
-changed="$(cut -d' ' -f1 "$work/diff.txt")"
+changed="$(cut -d' ' -f1 "$work/diff.txt" | awk '{printf "%d", $1}')"
 [ "${changed:-0}" -gt 20000 ] || { echo "FAIL: Ctrl+L did not open the Add Links dialog ($changed px changed)"; exit 1; }
 
 xdotool type --delay 20 "http://127.0.0.1:18991/smoke.bin"
