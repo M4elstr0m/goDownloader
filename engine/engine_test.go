@@ -563,3 +563,28 @@ func TestPerHostLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestSkipExistingFile(t *testing.T) {
+	srv := rangeServer(randomBytes(100))
+	defer srv.Close()
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "same.bin"), []byte("mine"), 0o644)
+	e := newEngine(t, dir)
+	s := e.Settings()
+	s.IfExists = engine.IfExistsSkip
+	e.SetSettings(s)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	if _, err := e.Add(ctx, srv.URL+"/same.bin", engine.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, e)
+	l := e.Links()[0]
+	if l.State != engine.Finished || !strings.Contains(l.Error, "skipped") {
+		t.Fatalf("%+v", l)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "same.bin")); string(b) != "mine" {
+		t.Fatal("existing file must be left alone")
+	}
+}

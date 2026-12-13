@@ -116,6 +116,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 	s.emit = emit
 	events, unsub := s.eng.Subscribe()
 	s.eng.Spawn(ctx)
+	s.eng.Autostart()
 	go func() {
 		defer unsub()
 		for {

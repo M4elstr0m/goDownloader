@@ -413,7 +413,11 @@ func TestPerHostAndSpeedLimitSettings(t *testing.T) {
 	p.click("set-limit-on")
 	p.setValue("set-limit", "256")
 	p.waitJS(`window.__godl.store.settings.speedLimit === 262144 && window.__godl.store.settings.speedLimitOn`)
-	if s := p.svc.Settings(); !s.MaxPerHostOn || s.MaxPerHost != 2 || !s.SpeedLimitOn || s.SpeedLimit != 262144 {
+	p.setValue("set-autostart", "never")
+	p.waitJS(`window.__godl.store.settings.autostart === 'never'`)
+	p.setValue("set-exists", "skip")
+	p.waitJS(`window.__godl.store.settings.ifExists === 'skip'`)
+	if s := p.svc.Settings(); !s.MaxPerHostOn || s.MaxPerHost != 2 || !s.SpeedLimitOn || s.SpeedLimit != 262144 || s.Autostart != "never" || s.IfExists != "skip" {
 		t.Fatalf("%+v", s)
 	}
 }
