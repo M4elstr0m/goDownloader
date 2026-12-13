@@ -35,6 +35,9 @@ test-desktop:
 shots dir="build/shots":
     GODL_SHOTS={{dir}} go test -count=1 -run Screenshots ./ui_test
 
+ref-shots dir="build/ref":
+    scripts/ref-screenshots.sh {{dir}}
+
 lint:
     go vet ./...
     @test -z "$(gofmt -l .)" || (gofmt -l . && echo "run: just fmt" && exit 1)

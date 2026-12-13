@@ -10,3 +10,5 @@
 Rules: a UI element is only added together with a test that exercises it (ADR 0009). Controls without a backend are rendered disabled with an explanatory tooltip and a test checks that they are disabled.
 
 Reference for parity: a clean copy of the installed upstream app was run in an isolated virtual display without network and without user data, and screenshotted. Reproducing that is described in ADR 0010.
+
+`just ref-shots` (`scripts/ref-screenshots.sh`) re-captures the real upstream window from an installed copy (`JD_HOME`, default `~/.jd`) in a throwaway directory, without user config and without network access (user namespace), inside a virtual display. The window is 1024 by 728 at offset 188,86 of the 1400 by 900 screen. Compare with `just shots`.
