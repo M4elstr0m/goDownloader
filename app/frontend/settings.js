@@ -5,7 +5,7 @@ import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
   ["General", "home", true], ["Reconnect", "reconnect"], ["Connection Manager", "download"], ["Account Manager", "premium", true],
-  ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings"], ["Notifications", "help"], ["Linkgrabber Filter", "grabber", true],
+  ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings"], ["Notifications", "help"], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
 ];
 
 export async function saveSettings(patch) {
@@ -32,7 +32,54 @@ function accountsBody() {
   </div>`;
 }
 
+function formSnapshot(root) {
+  const snap = new Map();
+  for (const el of root.querySelectorAll("input[data-testid], select[data-testid]")) {
+    if (el.type !== "checkbox" && /^(pack|filter|acc)-/.test(el.dataset.testid)) snap.set(el.dataset.testid, el.value);
+  }
+  return snap;
+}
+
+function restoreForm(root, snap) {
+  for (const [id, v] of snap) {
+    const el = root.querySelector(`[data-testid="${id}"]`);
+    if (el) el.value = v;
+  }
+}
+
 let filterError = "";
+let packError = "";
+
+function packagizerBody() {
+  const rules = store.settings.packagizer || [];
+  const rows = rules.length
+    ? rules.map((r, i) => `<tr data-testid="pack-row-${i}"><td><input type="checkbox" data-pack-toggle="${i}" data-testid="pack-enabled-${i}" ${r.enabled ? "checked" : ""}></td><td>${esc(r.field)}</td><td><code>${esc(r.pattern)}</code></td><td>${esc(r.package)}</td><td>${esc(r.folder)}</td><td><button data-pack-remove="${i}" data-testid="pack-remove-${i}">Remove</button></td></tr>`).join("")
+    : '<tr><td colspan="6" class="empty" data-testid="pack-empty">No rules yet.</td></tr>';
+  return `<div class="settings-body" data-testid="settings-packagizer">
+    <h2>${icon("package")}Packagizer</h2>
+    <p class="hint">The first enabled rule that matches a new link sets its package name and/or download folder (relative to the download folder, or absolute).</p>
+    <table class="plain" data-testid="pack-table"><thead><tr><th>On</th><th>Match</th><th>Pattern</th><th>Package</th><th>Folder</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <h2>Add rule</h2>
+    <div class="srow"><span>Match against</span><select data-testid="pack-field"><option value="name">File name</option><option value="url">URL</option><option value="host">Hoster</option></select></div>
+    <div class="srow"><span>Regular expression</span><input type="text" data-testid="pack-pattern"></div>
+    <div class="srow"><span>Package name (optional)</span><input type="text" data-testid="pack-package"></div>
+    <div class="srow"><span>Download folder (optional)</span><input type="text" data-testid="pack-folder"></div>
+    <div class="srow"><span class="error" data-testid="pack-error">${esc(packError)}</span><button data-testid="pack-add">Add rule</button></div>
+  </div>`;
+}
+
+async function savePackagizer(root, rules) {
+  const snap = formSnapshot(root);
+  try {
+    await saveSettings({ packagizer: rules });
+    packError = "";
+  } catch (err) {
+    packError = err.message || String(err);
+    render(root);
+    return restoreForm(root, snap);
+  }
+  render(root);
+}
 
 function filtersBody() {
   const rules = store.settings.filters || [];
@@ -51,11 +98,14 @@ function filtersBody() {
 }
 
 async function saveFilters(root, rules) {
+  const snap = formSnapshot(root);
   try {
     await saveSettings({ filters: rules });
     filterError = "";
   } catch (err) {
     filterError = err.message || String(err);
+    render(root);
+    return restoreForm(root, snap);
   }
   render(root);
 }
@@ -70,7 +120,7 @@ function render(root) {
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
     <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    ${current === "Account Manager" ? accountsBody() : current === "Linkgrabber Filter" ? filtersBody() : `<div class="settings-body" data-testid="settings-general">
+    ${current === "Account Manager" ? accountsBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>
@@ -115,6 +165,18 @@ export function initSettings() {
       accountError = "";
       return current === "Account Manager" ? refreshAccounts(root) : render(root);
     }
+    const pt = e.target.closest("[data-pack-toggle]");
+    if (pt) return savePackagizer(root, (store.settings.packagizer || []).map((r, i) => (i === Number(pt.dataset.packToggle) ? { ...r, enabled: pt.checked } : r)));
+    const pr = e.target.closest("[data-pack-remove]");
+    if (pr) return savePackagizer(root, (store.settings.packagizer || []).filter((_, i) => i !== Number(pr.dataset.packRemove)));
+    if (e.target.closest("[data-testid=pack-add]")) {
+      const v = (id) => root.querySelector(`[data-testid=${id}]`).value.trim();
+      if (!v("pack-pattern")) {
+        packError = "Enter a regular expression.";
+        return render(root);
+      }
+      return savePackagizer(root, [...(store.settings.packagizer || []), { enabled: true, field: v("pack-field"), pattern: v("pack-pattern"), package: v("pack-package"), folder: v("pack-folder") }]);
+    }
     const ft = e.target.closest("[data-filter-toggle]");
     if (ft) {
       const rules = (store.settings.filters || []).map((r, i) => (i === Number(ft.dataset.filterToggle) ? { ...r, enabled: ft.checked } : r));
@@ -156,6 +218,9 @@ export function initSettings() {
         accountError = "";
       } catch (err) {
         accountError = err.message || String(err);
+        const snap = formSnapshot(root);
+        await refreshAccounts(root);
+        return restoreForm(root, snap);
       }
       return refreshAccounts(root);
     }

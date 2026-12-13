@@ -673,3 +673,39 @@ func TestRemoveWithFilesDeletesPartialDownload(t *testing.T) {
 		t.Fatal("link must be gone")
 	}
 }
+
+func TestPackagizerRules(t *testing.T) {
+	srv := rangeServer(randomBytes(10))
+	defer srv.Close()
+	dir := t.TempDir()
+	e := newEngine(t, dir)
+	s := e.Settings()
+	s.Packagizer = []engine.PackagizerRule{
+		{Enabled: true, Field: "name", Pattern: `\.(mkv|mp4)$`, Package: "Movies", Folder: "video"},
+		{Enabled: false, Field: "name", Pattern: `\.zip$`, Package: "Disabled"},
+		{Enabled: true, Field: "name", Pattern: `\.zip$`, Folder: "archives/new"},
+		{Enabled: true, Field: "name", Pattern: `.*`, Package: "Everything"},
+	}
+	e.SetSettings(s)
+	got := e.Grab(context.Background(), []string{srv.URL + "/a.mkv", srv.URL + "/b.zip", srv.URL + "/c.txt"}, engine.Options{Package: ""})
+	want := map[string][2]string{
+		"a.mkv": {"Movies", filepath.Join(dir, "video", "a.mkv")},
+		"b.zip": {"Various Package", filepath.Join(dir, "archives/new", "b.zip")},
+		"c.txt": {"Everything", filepath.Join(dir, "c.txt")},
+	}
+	for _, l := range got {
+		w := want[l.Name]
+		if l.Package != w[0] || l.Dest != w[1] {
+			t.Errorf("%s: package %q dest %q, want %q %q", l.Name, l.Package, l.Dest, w[0], w[1])
+		}
+	}
+	for _, bad := range [][]engine.PackagizerRule{
+		{{Enabled: true, Field: "name", Pattern: "x", Folder: "../escape"}},
+		{{Enabled: true, Field: "name", Pattern: "x"}},
+		{{Enabled: true, Field: "name", Pattern: "(", Package: "p"}},
+	} {
+		if engine.ValidatePackagizer(bad) == nil {
+			t.Errorf("must reject %+v", bad)
+		}
+	}
+}

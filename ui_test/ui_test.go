@@ -523,3 +523,34 @@ func TestDeleteFromListAndDisk(t *testing.T) {
 		t.Fatal("other files must stay")
 	}
 }
+
+func TestPackagizerPage(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-Packagizer")
+	p.waitJS(`document.querySelector('[data-testid=pack-empty]')`)
+	p.setValue("pack-pattern", `\.iso$`)
+	p.click("pack-add")
+	p.waitJS(`document.querySelector('[data-testid=pack-error]').innerText.includes('package name or a folder')`)
+	p.setValue("pack-package", "Images")
+	p.setValue("pack-folder", "isos")
+	p.click("pack-add")
+	p.waitJS(`document.querySelector('[data-testid=pack-row-0]')`)
+
+	p.addLinks(p.fileURL("/files/disc.iso") + "\n" + p.fileURL("/files/other.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 2`)
+	pk := p.texts("#panel-grabber tr.package td.name")
+	if len(pk) != 2 || !strings.Contains(strings.Join(pk, ","), "Images [1]") || !strings.Contains(strings.Join(pk, ","), "Various Package [1]") {
+		t.Fatalf("packages: %v", pk)
+	}
+	dirs := p.texts("#panel-grabber tr.link td[data-col=dest]")
+	if !strings.HasSuffix(dirs[0], "/isos") && !strings.HasSuffix(dirs[1], "/isos") {
+		t.Fatalf("folders: %v", dirs)
+	}
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-Packagizer")
+	p.click("pack-remove-0")
+	p.waitJS(`document.querySelector('[data-testid=pack-empty]')`)
+}
