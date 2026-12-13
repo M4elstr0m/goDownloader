@@ -16,6 +16,7 @@ import (
 	"godownloader/plugins/mega"
 	"godownloader/plugins/nzb"
 	"godownloader/plugins/paste"
+	"godownloader/plugins/recipe"
 	"godownloader/plugins/pixeldrain"
 	"godownloader/plugins/soundcloud"
 	"godownloader/plugins/vimeo"
@@ -49,6 +50,7 @@ func RegistryWith(usenet func() nzb.Server) *plugin.Registry {
 	r.Register(kvs.New())
 	r.Register(xfs.New())
 	r.Register(xfs.NewYeti())
+	r.Register(recipe.New())
 	r.SetFallback(web.Hoster{})
 	return r
 }
