@@ -3985,5 +3985,106 @@
     "https://framatube.org/w/bbb"
    ]
   }
+ },
+ {
+  "name": "danbooru-crawl",
+  "class": "DanbooruDonmaiUsCrawler",
+  "kind": "decrypter",
+  "hosts": [
+   "danbooru.donmai.us"
+  ],
+  "match": "danbooru\\.donmai\\.us/posts\\?(?:page=\\d+&)?tags=([^<>\\\"&=?/]+)",
+  "steps": [
+   {
+    "op": "package",
+    "value": "{id1}"
+   },
+   {
+    "op": "loop",
+    "max": 20,
+    "steps": [
+     {
+      "op": "get",
+      "url": "https://danbooru.donmai.us/posts.json?tags={id1}&limit=200&page={page}",
+      "header": {
+       "Accept": "application/json"
+      }
+     },
+     {
+      "op": "json",
+      "path": "*.id",
+      "var": "ids",
+      "all": true
+     },
+     {
+      "op": "link",
+      "var": "ids",
+      "url": "https://danbooru.donmai.us/posts/{_}"
+     }
+    ]
+   }
+  ],
+  "test": {
+   "url": "https://danbooru.donmai.us/posts?tags=cat",
+   "pages": {
+    "/posts.json?tags=cat&limit=200&page=1": "[{\"id\": 11, \"file_url\": \"https://cdn.donmai.us/original/11.jpg\", \"file_ext\": \"jpg\"}, {\"id\": 12, \"file_url\": \"https://cdn.donmai.us/original/12.jpg\", \"file_ext\": \"jpg\"}]",
+    "/posts.json?tags=cat&limit=200&page=2": "[{\"id\": 13, \"file_url\": \"https://cdn.donmai.us/original/13.jpg\", \"file_ext\": \"jpg\"}]",
+    "/posts.json?tags=cat&limit=200&page=3": "[]"
+   },
+   "links": [
+    "https://danbooru.donmai.us/posts/11",
+    "https://danbooru.donmai.us/posts/12",
+    "https://danbooru.donmai.us/posts/13"
+   ]
+  }
+ },
+ {
+  "name": "danbooru-post",
+  "class": "DanbooruDonmaiUs",
+  "kind": "hoster",
+  "hosts": [
+   "danbooru.donmai.us"
+  ],
+  "match": "danbooru\\.donmai\\.us/posts/(\\d+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://danbooru.donmai.us/posts/{id1}.json",
+    "header": {
+     "Accept": "application/json"
+    }
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "json",
+    "path": "file_url",
+    "alt": [
+     "large_file_url"
+    ],
+    "var": "dl"
+   },
+   {
+    "op": "json",
+    "path": "file_ext",
+    "var": "ext",
+    "optional": true
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{id1}.{ext}"
+   }
+  ],
+  "test": {
+   "url": "https://danbooru.donmai.us/posts/77",
+   "pages": {
+    "/posts/77.json": "{\"id\": 77, \"file_url\": \"https://cdn.donmai.us/original/77.png\", \"file_ext\": \"png\"}"
+   },
+   "file": "https://cdn.donmai.us/original/77.png",
+   "name": "77.png"
+  }
  }
 ]

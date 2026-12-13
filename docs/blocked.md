@@ -56,3 +56,8 @@ Old note (before the live test):
 - Twitter/X, Twitch, TikTok, YouTube: upstream gets its access by lifting tokens and keys out of the sites' own web clients (guest tokens, bearer strings in scripts, player signatures). Running that against the live sites was refused by the safety classifier of this environment (the same happened for SoundCloud's client id, and GoFile's client identity), so these were not implemented or verified live. The SoundCloud plugin exists but was only tested against a fake site.
 - Instagram, Facebook: login required.
 - Options: the maintainer decides per site whether to accept that risk and run the live tests themselves, or to use accounts and official APIs (Account Manager can hold the credentials).
+
+## B10. Sites that answer plain HTTP clients with a bot challenge
+- Danbooru (`danbooru.donmai.us`) answers the API with a Cloudflare "Just a moment" page (HTTP 403, 2026-12-13). The recipes are written from the upstream flow and tested against fixtures only; the live test skips when the challenge appears.
+- Not worked around: solving or evading a bot check is out of scope (brief section 2 treats captchas the same way). Check other Cloudflare-fronted sites the same way before spending time on a recipe.
+- Options: accept fixture-only coverage, or let the maintainer supply a cookie header through a future per-host setting.

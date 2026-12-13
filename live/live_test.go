@@ -396,3 +396,28 @@ func TestLivePeerTubeRecipe(t *testing.T) {
 		t.Fatalf("not a media file: %d %q", resp.StatusCode, head[:min(40, len(head))])
 	}
 }
+
+func TestLiveDanbooruRecipe(t *testing.T) {
+	reg := all.Registry()
+	page := "https://danbooru.donmai.us/posts?tags=rating%3Ag"
+	h, u, err := reg.Find(page)
+	if err != nil || h.Name() != "recipes" {
+		t.Fatalf("%v %v", h, err)
+	}
+	exp, err := h.(interface {
+		Expand(context.Context, *http.Client, *url.URL) (*plugin.Expansion, error)
+	}).Expand(context.Background(), http.DefaultClient, u)
+	if err != nil || exp == nil || len(exp.Links) < 20 {
+		t.Skipf("site refused or changed: %v", err)
+	}
+	h2, u2, err := reg.Find(exp.Links[0])
+	if err != nil || h2.Name() != "recipes" {
+		t.Fatalf("%v %v", h2, err)
+	}
+	one, err := h2.(interface {
+		Expand(context.Context, *http.Client, *url.URL) (*plugin.Expansion, error)
+	}).Expand(context.Background(), http.DefaultClient, u2)
+	if err != nil || len(one.Items) != 1 || !strings.Contains(one.Items[0].URL, "donmai.us") {
+		t.Fatalf("%+v %v", one, err)
+	}
+}
