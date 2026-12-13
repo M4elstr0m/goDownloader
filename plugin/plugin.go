@@ -12,10 +12,20 @@ import (
 var ErrNoHoster = errors.New("no plugin matches this url")
 
 type Resolved struct {
+	Source string
 	Name   string
 	Size   int64
 	URL    string
 	Header http.Header
+}
+
+type Expansion struct {
+	Package string
+	Items   []*Resolved
+}
+
+type Expander interface {
+	Expand(ctx context.Context, c *http.Client, u *url.URL) (*Expansion, error)
 }
 
 type Hoster interface {

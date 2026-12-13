@@ -11,8 +11,7 @@ import (
 	"syscall"
 
 	"godownloader/engine"
-	"godownloader/plugin"
-	"godownloader/plugins/directhttp"
+	"godownloader/plugins/all"
 )
 
 var version = "dev"
@@ -54,9 +53,7 @@ func get(args []string) int {
 		return 2
 	}
 
-	reg := &plugin.Registry{}
-	reg.SetFallback(directhttp.Hoster{})
-	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: *dir, MaxParallel: *parallel, Chunks: *chunks}, Registry: reg})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: *dir, MaxParallel: *parallel, Chunks: *chunks}, Registry: all.Registry()})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

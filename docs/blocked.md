@@ -1,6 +1,8 @@
 # Blocked and skipped items
 
-## B1. Upstream source not available
+## B1. Upstream source not available (RESOLVED 2026-12-13)
+- Resolution: the maintainer installed subversion. Source is in `upstream/trunk`. Original notes kept below.
+
 - What: JDownloader2 source (SVN at `svn.jdownloader.org`) is not on this machine. HTTP access answers 401. The svn:// port 3690 answers, but no `svn` client is installed and `svnkit.jar` is not present in the install (only a dependency descriptor).
 - Why skipped: installing a package system wide, or downloading a third-party client jar, was not authorized, and the brief forbids risky system changes.
 - Options: (a) install `subversion` and run `svn checkout svn://svn.jdownloader.org/jdownloader` into `upstream/` (gitignored); (b) download SVNKit from Maven Central into `upstream/tools/`; (c) keep working from the compiled install with a decompiler (Ghidra, or the JEB/REA tooling).
@@ -10,13 +12,13 @@
 - What: the brief says to wait for approval after mapping upstream, yet also grants 2 hours of full autonomy.
 - Resolution: treated as autonomy winning, see ADR 0002. The port order stays a proposal and is cheap to change.
 
-## B3. Transitive dependency license audit
+## B3. Transitive dependency license audit (CLOSED, see ADR 0008)
 - What: Wails pulls about 150 modules. Their licenses are not yet recorded in `licenses.md`.
 - Why skipped: needs a tool such as `go-licenses` (a new download) or manual review, not essential for the engine milestone.
 - Options: run `go run github.com/google/go-licenses@latest report ./cmd/godownloader` once approved, paste results into `licenses.md`.
 - Recommendation: do it before any release that ships the UI.
 
-## B4. UI not visually verified
+## B4. UI not visually verified (RESOLVED, see ADR 0009: browser-driven tests, `scripts/smoke-desktop.sh`)
 - What: the Wails window starts and serves its assets (checked from logs), but nobody clicked through it, so JS behavior (bindings by name, event rendering) is unverified in a live window.
 - Why skipped: no display automation was set up for the native window.
 - Recommendation: run `just dev`, add a URL, confirm it downloads, pause and resume work, and the About dialog shows the disclaimer.

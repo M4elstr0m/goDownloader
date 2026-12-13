@@ -12,8 +12,7 @@ import (
 
 	"godownloader"
 	"godownloader/engine"
-	"godownloader/plugin"
-	"godownloader/plugins/directhttp"
+	"godownloader/plugins/all"
 )
 
 //go:embed all:frontend
@@ -76,11 +75,9 @@ func NewService(version string, p Paths) (*Service, error) {
 	if settings.DownloadDir == "" {
 		settings.DownloadDir = p.Downloads
 	}
-	reg := &plugin.Registry{}
-	reg.SetFallback(directhttp.Hoster{})
 	e := engine.New(engine.Config{
 		Settings:  settings,
-		Registry:  reg,
+		Registry:  all.Registry(),
 		StatePath: filepath.Join(p.Config, "queue.json"),
 	})
 	if err := e.Load(); err != nil {

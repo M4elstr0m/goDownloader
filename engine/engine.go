@@ -254,70 +254,97 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 			urls = append(urls, u)
 		}
 	}
-	type resolved struct {
+	type item struct {
 		raw string
 		h   plugin.Hoster
 		res *plugin.Resolved
 		err error
 	}
-	results := make([]resolved, len(urls))
+	type outcome struct {
+		items []item
+		pkg   string
+	}
+	results := make([]outcome, len(urls))
 	var wg sync.WaitGroup
 	for i, raw := range urls {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r := resolved{raw: raw}
 			h, u, err := e.cfg.Registry.Find(raw)
-			if err == nil {
-				r.h = h
-				r.res, err = h.Resolve(ctx, e.cfg.Client, u)
+			if err != nil {
+				results[i] = outcome{items: []item{{raw: raw, err: err}}}
+				return
 			}
-			r.err = err
-			results[i] = r
+			if ex, ok := h.(plugin.Expander); ok {
+				exp, err := ex.Expand(ctx, e.cfg.Client, u)
+				if err != nil {
+					results[i] = outcome{items: []item{{raw: raw, h: h, err: err}}}
+					return
+				}
+				if exp != nil {
+					o := outcome{pkg: exp.Package}
+					for _, r := range exp.Items {
+						src := r.Source
+						if src == "" {
+							src = raw
+						}
+						o.items = append(o.items, item{raw: src, h: h, res: r})
+					}
+					results[i] = o
+					return
+				}
+			}
+			res, err := h.Resolve(ctx, e.cfg.Client, u)
+			results[i] = outcome{items: []item{{raw: raw, h: h, res: res, err: err}}}
 		}()
 	}
 	wg.Wait()
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	pkg := opts.Package
-	if pkg == "" {
-		pkg = "Various Package"
-		if len(results) == 1 && results[0].err == nil {
-			n := plugin.Sanitize(results[0].res.Name)
-			pkg = strings.TrimSuffix(n, filepath.Ext(n))
-		}
-	}
 	dir := opts.Dir
 	if dir == "" {
 		dir = e.settings.DownloadDir
 	}
 	var out []Link
-	for _, r := range results {
-		l := &Link{ID: e.nextID, URL: r.raw, Package: pkg, Comment: opts.Comment, SHA256: opts.SHA256, State: Grabbed}
-		e.nextID++
-		if u, err := url.Parse(r.raw); err == nil {
-			l.Host = u.Hostname()
+	for _, o := range results {
+		pkg := opts.Package
+		if pkg == "" {
+			pkg = o.pkg
 		}
-		if r.err != nil {
-			l.Name = plugin.FileName(http.Header{}, mustParse(r.raw))
-			l.Error = r.err.Error()
-		} else {
-			name := plugin.Sanitize(r.res.Name)
-			if name == "" {
-				name = "download"
+		if pkg == "" {
+			pkg = "Various Package"
+			if len(results) == 1 && len(o.items) == 1 && o.items[0].err == nil {
+				n := plugin.Sanitize(o.items[0].res.Name)
+				pkg = strings.TrimSuffix(n, filepath.Ext(n))
 			}
-			l.Plugin = r.h.Name()
-			l.Direct = r.res.URL
-			l.Header = r.res.Header
-			l.Name = name
-			l.Size = r.res.Size
-			l.Online = true
-			l.Dest = filepath.Join(dir, name)
 		}
-		e.links = append(e.links, l)
-		e.emitLocked(EventAdded, l)
-		out = append(out, *l)
+		for _, r := range o.items {
+			l := &Link{ID: e.nextID, URL: r.raw, Package: pkg, Comment: opts.Comment, SHA256: opts.SHA256, State: Grabbed}
+			e.nextID++
+			if u, err := url.Parse(r.raw); err == nil {
+				l.Host = u.Hostname()
+			}
+			if r.err != nil {
+				l.Name = plugin.FileName(http.Header{}, mustParse(r.raw))
+				l.Error = r.err.Error()
+			} else {
+				name := plugin.Sanitize(r.res.Name)
+				if name == "" {
+					name = "download"
+				}
+				l.Plugin = r.h.Name()
+				l.Direct = r.res.URL
+				l.Header = r.res.Header
+				l.Name = name
+				l.Size = r.res.Size
+				l.Online = true
+				l.Dest = filepath.Join(dir, name)
+			}
+			e.links = append(e.links, l)
+			e.emitLocked(EventAdded, l)
+			out = append(out, *l)
+		}
 	}
 	e.saveLocked()
 	return out
