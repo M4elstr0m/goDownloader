@@ -1,6 +1,6 @@
 import { call } from "./bridge.js";
 import { icon } from "./icons.js";
-import { store, start, reload, changed } from "./store.js";
+import { store, start, reload, changed, subscribe } from "./store.js";
 import { selectAllVisible, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
 import { initCaptcha } from "./captcha.js";
 import { initSettings, saveSettings, renderSettingsNow } from "./settings.js";
@@ -179,7 +179,20 @@ function showContext(tab, x, y) {
   };
 }
 
+async function browseInto(input) {
+  try {
+    const dir = await call("PickFolder", input.value);
+    if (dir) {
+      input.value = dir;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  } catch (e) {
+    err(e);
+  }
+}
+
 async function openAdd() {
+  $("addBrowse").hidden = !store.caps.pickFolder;
   $("addDir").value = store.settings.downloadDir;
   $("addError").textContent = "";
   $("addDialog").showModal();
@@ -226,8 +239,12 @@ renderToolbar();
 initTabs();
 initTables({ openAdd, startAllGrabbed, contextMenu: showContext });
 initSettings();
+subscribe(() => {
+  $("addBrowse").hidden = !store.caps.pickFolder;
+});
 initCaptcha();
 initStatusbar();
+$("addBrowse").addEventListener("click", () => browseInto($("addDir")));
 $("addContinue").addEventListener("click", submitAdd);
 $("addCancel").addEventListener("click", () => $("addDialog").close());
 $("aboutClose").addEventListener("click", () => $("aboutDialog").close());

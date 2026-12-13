@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/chromedp/chromedp"
+
 	"godownloader/engine"
 )
 
@@ -419,5 +421,36 @@ func TestPerHostAndSpeedLimitSettings(t *testing.T) {
 	p.waitJS(`window.__godl.store.settings.ifExists === 'skip'`)
 	if s := p.svc.Settings(); !s.MaxPerHostOn || s.MaxPerHost != 2 || !s.SpeedLimitOn || s.SpeedLimit != 262144 || s.Autostart != "never" || s.IfExists != "skip" {
 		t.Fatalf("%+v", s)
+	}
+}
+
+func TestBrowseButtonOnlyWhereAFolderPickerExists(t *testing.T) {
+	p := newPage(t)
+	p.eval(`document.dispatchEvent(new KeyboardEvent('keydown', {key: 'l', ctrlKey: true, bubbles: true})); true`, nil)
+	p.waitJS(`document.querySelector('[data-testid=add-dialog]').open`)
+	var hidden bool
+	p.eval(`document.querySelector('[data-testid=add-browse]').hidden`, &hidden)
+	if !hidden {
+		t.Fatal("web mode has no native picker, Browse must be hidden")
+	}
+	p.click("add-cancel")
+
+	picked := t.TempDir()
+	p.svc.SetFolderPicker(func(current string) (string, error) { return picked, nil })
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('[data-testid=downloads-table] th') !== null`)
+	p.eval(`document.dispatchEvent(new KeyboardEvent('keydown', {key: 'l', ctrlKey: true, bubbles: true})); true`, nil)
+	p.waitJS(`document.querySelector('[data-testid=add-dialog]').open`)
+	p.waitJS(`!document.querySelector('[data-testid=add-browse]').hidden`)
+	p.click("add-browse")
+	p.waitJS(fmt.Sprintf(`document.querySelector('[data-testid=add-dir]').value === %q`, picked))
+	p.click("add-cancel")
+
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("set-browse")
+	p.waitJS(fmt.Sprintf(`window.__godl.store.settings.downloadDir === %q`, picked))
+	if got := p.svc.Settings().DownloadDir; got != picked {
+		t.Fatalf("engine folder %q", got)
 	}
 }

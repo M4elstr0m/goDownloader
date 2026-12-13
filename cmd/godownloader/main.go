@@ -38,6 +38,13 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	svc.SetFolderPicker(func(current string) (string, error) {
+		dlg := application.Get().Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true).SetTitle("Choose a folder")
+		if current != "" {
+			dlg.SetDirectory(current)
+		}
+		return dlg.PromptForSingleSelection()
+	})
 	a := application.New(application.Options{
 		Name:        "goDownloader",
 		Description: "Download manager (unofficial, not affiliated with AppWork)",

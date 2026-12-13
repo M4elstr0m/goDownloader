@@ -135,3 +135,4 @@ table.plain th { position: static; }
 table.plain td { border-bottom: 1px solid var(--color-border); }
 .settings-nav .cat:not(.unavailable) { cursor: pointer; }
 .menu-item .mi { display: inline-block; width: 16px; height: 16px; } .menu-item .mi svg { width: 16px; height: 16px; }
+.with-browse { display: flex; gap: var(--space-3); } .with-browse input { flex: 1; } button[hidden] { display: none; }

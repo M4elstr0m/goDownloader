@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -33,8 +34,15 @@ type GrabOptions struct {
 	Comment string `json:"comment"`
 }
 
+type FolderPicker func(current string) (string, error)
+
+type Capabilities struct {
+	PickFolder bool `json:"pickFolder"`
+}
+
 type Service struct {
 	Version string
+	picker  FolderPicker
 
 	eng          *engine.Engine
 	accounts     *accounts.Manager
@@ -219,6 +227,17 @@ func (s *Service) SetSettings(in engine.Settings) engine.Settings {
 		os.WriteFile(s.settingsPath, b, 0o600)
 	}
 	return out
+}
+
+func (s *Service) SetFolderPicker(p FolderPicker) { s.picker = p }
+
+func (s *Service) Capabilities() Capabilities { return Capabilities{PickFolder: s.picker != nil} }
+
+func (s *Service) PickFolder(current string) (string, error) {
+	if s.picker == nil {
+		return "", errors.New("choosing a folder is not available here")
+	}
+	return s.picker(current)
 }
 
 func (s *Service) Captchas() []captcha.Challenge { return s.eng.Captcha().Pending() }

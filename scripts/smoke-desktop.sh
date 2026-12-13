@@ -46,7 +46,7 @@ changed="$(cut -d' ' -f1 "$work/diff.txt")"
 [ "${changed:-0}" -gt 20000 ] || { echo "FAIL: Ctrl+L did not open the Add Links dialog ($changed px changed)"; exit 1; }
 
 xdotool type --delay 20 "http://127.0.0.1:18991/smoke.bin"
-xdotool key Tab Tab Tab Tab Return
+xdotool key Tab Tab Tab Tab Tab Return
 for _ in $(seq 1 30); do
   grep -q '"state": "grabbed"' "$work/cfg/queue.json" 2>/dev/null && break
   sleep 0.5

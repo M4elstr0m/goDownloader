@@ -45,7 +45,7 @@ function render(root) {
     ${current === "Account Manager" ? accountsBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
-      <div class="srow full"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}"></div>
+      <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>
       <h2>${icon("settings")}Download Management</h2>
       <p class="hint">Connection limits, Download order, Priorities, ...set up the Download controller details.</p>
       <h2>${icon("play")}Autostart Downloads</h2>
@@ -87,6 +87,19 @@ export function initSettings() {
       accountError = "";
       return current === "Account Manager" ? refreshAccounts(root) : render(root);
     }
+    if (e.target.closest("[data-browse]")) {
+      const input = root.querySelector("[data-testid=set-dir]");
+      try {
+        const dir = await call("PickFolder", input.value);
+        if (dir) {
+          input.value = dir;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+      return;
+    }
     const rm = e.target.closest("[data-remove]");
     if (rm) {
       await call("RemoveAccount", rm.dataset.remove);
@@ -119,7 +132,14 @@ export function initSettings() {
     }
     sync(root);
   });
-  subscribe(() => current === "General" && sync(root));
+  let hadPicker = false;
+  subscribe(() => {
+    if (store.caps.pickFolder !== hadPicker) {
+      hadPicker = store.caps.pickFolder;
+      render(root);
+    }
+    if (current === "General") sync(root);
+  });
 }
 
 export function renderSettingsNow() {
