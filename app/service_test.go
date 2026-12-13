@@ -1,32 +1,178 @@
 package app
 
 import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"godownloader/engine"
 )
 
-func TestServiceAddReportsFailures(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("GODL_DIR", t.TempDir())
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("hello"))
-	}))
-	defer srv.Close()
+type api struct {
+	t   *testing.T
+	url string
+}
 
-	svc, err := NewService("test")
+func (a api) call(method string, args ...any) (json.RawMessage, int) {
+	a.t.Helper()
+	body, _ := json.Marshal(args)
+	resp, err := http.Post(a.url+"/api/"+method, "application/json", bytes.NewReader(body))
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Result json.RawMessage `json:"result"`
+		Error  string          `json:"error"`
+	}
+	json.NewDecoder(resp.Body).Decode(&out)
+	if out.Error != "" {
+		return json.RawMessage(strings.TrimSpace(`"` + out.Error + `"`)), resp.StatusCode
+	}
+	return out.Result, resp.StatusCode
+}
+
+func newAPI(t *testing.T) (api, *Service) {
+	t.Helper()
+	svc, err := NewService("test", Paths{Config: t.TempDir(), Downloads: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
-	failures := svc.Add(t.Context(), srv.URL+"/ok.txt\nftp://example.org/no\n")
-	if len(failures) != 1 || !strings.Contains(failures[0], "ftp://example.org/no") {
-		t.Fatalf("failures: %v", failures)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	svc.Run(ctx, nil)
+	h, err := svc.Handler()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if got := svc.Links(); len(got) != 1 || got[0].Name != "ok.txt" {
-		t.Fatalf("links: %+v", got)
+	ts := httptest.NewServer(h)
+	t.Cleanup(ts.Close)
+	return api{t, ts.URL}, svc
+}
+
+func fileServer(t *testing.T) *httptest.Server {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.ServeContent(w, r, "f", time.Time{}, strings.NewReader(strings.Repeat("x", 4000)))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestWebAPIFlow(t *testing.T) {
+	a, _ := newAPI(t)
+	fs := fileServer(t)
+
+	raw, code := a.call("Grab", "look: "+fs.URL+"/one.bin and "+fs.URL+"/two.bin", GrabOptions{Package: "Pkg"})
+	if code != 200 {
+		t.Fatalf("grab: %d %s", code, raw)
 	}
-	if a := svc.About(); a.Disclaimer == "" || !strings.Contains(a.Unofficial, "unofficial") {
-		t.Fatal("about must carry disclaimer and unofficial notice")
+	var links []engine.Link
+	json.Unmarshal(raw, &links)
+	if len(links) != 2 || links[0].Package != "Pkg" || links[0].State != engine.Grabbed {
+		t.Fatalf("links: %+v", links)
+	}
+	if _, code := a.call("Commit", []int{links[0].ID, links[1].ID}, true); code != 200 {
+		t.Fatal("commit failed")
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		raw, _ := a.call("Links")
+		var cur []engine.Link
+		json.Unmarshal(raw, &cur)
+		done := 0
+		for _, l := range cur {
+			if l.State == engine.Finished {
+				done++
+			}
+		}
+		if done == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("not finished: %s", raw)
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	if raw, _ := a.call("ClearFinished"); string(raw) != "2" {
+		t.Fatalf("cleared %s", raw)
+	}
+}
+
+func TestWebAPISettingsPersist(t *testing.T) {
+	dir := t.TempDir()
+	svc, _ := NewService("t", Paths{Config: dir, Downloads: t.TempDir()})
+	got := svc.SetSettings(engine.Settings{DownloadDir: "/x", MaxParallel: 5, Chunks: 2, SpeedLimitOn: true, SpeedLimit: 1000})
+	if got.MaxParallel != 5 {
+		t.Fatal(got)
+	}
+	again, _ := NewService("t", Paths{Config: dir, Downloads: t.TempDir()})
+	if s := again.Settings(); s.DownloadDir != "/x" || s.MaxParallel != 5 || !s.SpeedLimitOn || s.SpeedLimit != 1000 {
+		t.Fatalf("not persisted: %+v", s)
+	}
+}
+
+func TestWebAPIErrors(t *testing.T) {
+	a, _ := newAPI(t)
+	if _, code := a.call("Nope"); code != 404 {
+		t.Fatal("unknown method must 404")
+	}
+	if _, code := a.call("Run"); code != 404 {
+		t.Fatal("internal method must be hidden")
+	}
+	if _, code := a.call("Pause", 12345); code != 500 {
+		t.Fatal("service error must be reported")
+	}
+	if _, code := a.call("Pause", "nan"); code != 400 {
+		t.Fatal("bad argument must 400")
+	}
+	if _, code := a.call("Pause"); code != 400 {
+		t.Fatal("missing argument must 400")
+	}
+}
+
+func TestWebEvents(t *testing.T) {
+	a, _ := newAPI(t)
+	fs := fileServer(t)
+	resp, err := http.Get(a.url + "/api/events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	sc := bufio.NewScanner(resp.Body)
+	sc.Scan()
+	a.call("Grab", fs.URL+"/e.bin", GrabOptions{})
+	got := make(chan string, 1)
+	go func() {
+		for sc.Scan() {
+			if strings.HasPrefix(sc.Text(), "data: ") {
+				got <- sc.Text()
+				return
+			}
+		}
+	}()
+	select {
+	case line := <-got:
+		if !strings.Contains(line, `"Kind":"added"`) || !strings.Contains(line, "e.bin") {
+			t.Fatal(line)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("no event")
+	}
+}
+
+func TestIndexServed(t *testing.T) {
+	a, _ := newAPI(t)
+	resp, err := http.Get(a.url + "/")
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatal(err)
+	}
+	if resp2, _ := http.Get(a.url + "/wails/runtime.js"); resp2.StatusCode != 404 {
+		t.Fatal("web mode must not pretend to have the Wails runtime")
 	}
 }

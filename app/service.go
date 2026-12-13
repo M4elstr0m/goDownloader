@@ -3,9 +3,10 @@ package app
 import (
 	"context"
 	"embed"
+	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
+	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -22,44 +23,80 @@ type About struct {
 	Unofficial string `json:"unofficial"`
 	Disclaimer string `json:"disclaimer"`
 	Version    string `json:"version"`
-	Dir        string `json:"dir"`
+}
+
+type GrabOptions struct {
+	Dir     string `json:"dir"`
+	Package string `json:"package"`
+	Comment string `json:"comment"`
 }
 
 type Service struct {
 	Version string
-	eng     *engine.Engine
-	dir     string
+
+	eng          *engine.Engine
+	settingsPath string
+	emit         func(engine.Event)
+
+	mu   sync.Mutex
+	subs map[chan engine.Event]struct{}
 }
 
-func NewService(version string) (*Service, error) {
-	dir := os.Getenv("GODL_DIR")
-	if dir == "" {
+type Paths struct {
+	Config    string
+	Downloads string
+}
+
+func DefaultPaths() (Paths, error) {
+	p := Paths{Config: os.Getenv("GODL_CONFIG"), Downloads: os.Getenv("GODL_DIR")}
+	if p.Config == "" {
+		dir, err := os.UserConfigDir()
+		if err != nil {
+			return p, err
+		}
+		p.Config = filepath.Join(dir, "godownloader")
+	}
+	if p.Downloads == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return nil, err
+			return p, err
 		}
-		dir = filepath.Join(home, "Downloads")
+		p.Downloads = filepath.Join(home, "Downloads")
 	}
-	cfg, err := os.UserConfigDir()
-	if err != nil {
-		return nil, err
+	return p, nil
+}
+
+func NewService(version string, p Paths) (*Service, error) {
+	settings := engine.Settings{DownloadDir: p.Downloads, MaxParallel: 3, Chunks: 1}
+	settingsPath := filepath.Join(p.Config, "settings.json")
+	if b, err := os.ReadFile(settingsPath); err == nil {
+		json.Unmarshal(b, &settings)
+	}
+	if settings.DownloadDir == "" {
+		settings.DownloadDir = p.Downloads
 	}
 	reg := &plugin.Registry{}
 	reg.SetFallback(directhttp.Hoster{})
 	e := engine.New(engine.Config{
-		Dir:       dir,
+		Settings:  settings,
 		Registry:  reg,
-		StatePath: filepath.Join(cfg, "godownloader", "queue.json"),
+		StatePath: filepath.Join(p.Config, "queue.json"),
 	})
 	if err := e.Load(); err != nil {
 		return nil, err
 	}
-	return &Service{Version: version, eng: e, dir: dir}, nil
+	return &Service{Version: version, eng: e, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
 }
 
 func (s *Service) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
+	s.Run(ctx, func(ev engine.Event) { application.Get().Event.Emit("link", ev) })
+	return nil
+}
+
+func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
+	s.emit = emit
 	events, unsub := s.eng.Subscribe()
-	s.eng.Start(ctx)
+	s.eng.Spawn(ctx)
 	go func() {
 		defer unsub()
 		for {
@@ -70,36 +107,77 @@ func (s *Service) ServiceStartup(ctx context.Context, _ application.ServiceOptio
 				if !ok {
 					return
 				}
-				application.Get().Event.Emit("link", ev)
+				if s.emit != nil {
+					s.emit(ev)
+				}
+				s.broadcast(ev)
 			}
 		}
 	}()
-	return nil
 }
 
-func (s *Service) Add(ctx context.Context, text string) []string {
-	var failures []string
-	for _, line := range strings.Fields(text) {
-		if _, err := s.eng.Add(ctx, line, engine.Options{}); err != nil {
-			failures = append(failures, err.Error())
+func (s *Service) broadcast(ev engine.Event) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for ch := range s.subs {
+		select {
+		case ch <- ev:
+		default:
 		}
 	}
-	return failures
 }
 
+func (s *Service) subscribeWeb() (chan engine.Event, func()) {
+	ch := make(chan engine.Event, 512)
+	s.mu.Lock()
+	s.subs[ch] = struct{}{}
+	s.mu.Unlock()
+	return ch, func() {
+		s.mu.Lock()
+		delete(s.subs, ch)
+		s.mu.Unlock()
+	}
+}
+
+func (s *Service) Grab(ctx context.Context, text string, opts GrabOptions) []engine.Link {
+	return s.eng.Grab(ctx, engine.ExtractLinks(text), engine.Options{Dir: opts.Dir, Package: opts.Package, Comment: opts.Comment})
+}
+
+func (s *Service) Commit(ids []int, start bool) error { return s.eng.Commit(ids, start) }
+
 func (s *Service) Links() []engine.Link { return s.eng.Links() }
+
+func (s *Service) Start() { s.eng.StartAll() }
+
+func (s *Service) Stop() { s.eng.StopAll() }
+
+func (s *Service) TogglePause() bool { return s.eng.TogglePause() }
 
 func (s *Service) Pause(id int) error { return s.eng.Pause(id) }
 
 func (s *Service) Resume(id int) error { return s.eng.Resume(id) }
 
-func (s *Service) Remove(id int) error { return s.eng.Remove(id) }
+func (s *Service) Reset(id int) error { return s.eng.Reset(id) }
+
+func (s *Service) Remove(ids []int) int { return s.eng.Remove(ids) }
+
+func (s *Service) ClearFinished() int { return s.eng.ClearFinished() }
+
+func (s *Service) Move(ids []int, where string) { s.eng.Move(ids, where) }
+
+func (s *Service) Running() bool { return s.eng.Running() }
+
+func (s *Service) Settings() engine.Settings { return s.eng.Settings() }
+
+func (s *Service) SetSettings(in engine.Settings) engine.Settings {
+	out := s.eng.SetSettings(in)
+	if b, err := json.MarshalIndent(out, "", "  "); err == nil {
+		os.MkdirAll(filepath.Dir(s.settingsPath), 0o755)
+		os.WriteFile(s.settingsPath, b, 0o600)
+	}
+	return out
+}
 
 func (s *Service) About() About {
-	return About{
-		Unofficial: godownloader.Unofficial,
-		Disclaimer: godownloader.Disclaimer,
-		Version:    s.Version,
-		Dir:        s.dir,
-	}
+	return About{Unofficial: godownloader.Unofficial, Disclaimer: godownloader.Disclaimer, Version: s.Version}
 }
