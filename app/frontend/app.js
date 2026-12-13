@@ -3,7 +3,7 @@ import { icon } from "./icons.js";
 import { store, start, reload, changed, subscribe } from "./store.js";
 import { selectAllVisible, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
 import { initCaptcha } from "./captcha.js";
-import { initSettings, saveSettings, renderSettingsNow } from "./settings.js";
+import { initSettings, saveSettings, renderSettingsNow, applyTheme } from "./settings.js";
 import { esc } from "./format.js";
 
 const $ = (id) => document.getElementById(id);
@@ -338,6 +338,7 @@ document.addEventListener("keydown", (e) => {
 });
 selectTab("downloads");
 start().then(() => {
+  applyTheme(store.settings.theme);
   renderAll();
   renderSettingsNow();
 });

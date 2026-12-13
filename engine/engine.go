@@ -99,6 +99,7 @@ type Settings struct {
 	RemoveFinished string           `json:"removeFinished"`
 	IfExists       string           `json:"ifExists"`
 	Autostart      string           `json:"autostart"`
+	Theme          string           `json:"theme"`
 	Filters        []FilterRule     `json:"filters"`
 	Packagizer     []PackagizerRule `json:"packagizer"`
 	Paused         bool             `json:"paused"`
