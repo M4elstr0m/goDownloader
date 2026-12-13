@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 404 | 732 |
-| decrypter | 660 | 87 | 573 |
-| **total** | **1796** | **491** | **1305** |
+| hoster | 1136 | 407 | 729 |
+| decrypter | 660 | 89 | 571 |
+| **total** | **1796** | **496** | **1300** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -25,7 +25,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | AkwamCc | ak.sv, akwam.bond, akwam.cc, akwam.cx ... |  |  |
 | hoster | Al4aCom | al4a.com |  |  |
 | hoster | AlfafileNet | alfafile.net |  |  |
-| hoster | AllDebridCom | alldebrid.com |  |  |
+| hoster | AllDebridCom | alldebrid.com | debrid (needs your account token) |  |
 | hoster | AlphatvGr | alphatv.gr |  |  |
 | hoster | AmazonCloud | amazon.com |  |  |
 | hoster | AnafastOrg | anafast.org | xfilesharing |  |
@@ -749,7 +749,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | PreFilesCom | prefiles.com | xfilesharing |  |
 | hoster | PremboxCom | prembox.com |  | blocked (B9) |
 | hoster | PremiumTo | premium.to | nzb (generic Usenet provider) |  |
-| hoster | PremiumizeMe | premiumize.me |  |  |
+| hoster | PremiumizeMe | premiumize.me | debrid (needs your account token) |  |
 | hoster | PrimeMusicRu | primemusic.ru |  |  |
 | hoster | PrimeplusPro | primeplus.pro |  |  |
 | hoster | ProLeechLink | proleech.link |  |  |
@@ -777,7 +777,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | RapidtrafficPl | rapidtraffic.pl |  |  |
 | hoster | RareFileNet | rarefile.net | xfilesharing |  |
 | hoster | RarlinkCom | rarlink.com | xfilesharing |  |
-| hoster | RealDebridCom | real-debrid.com |  |  |
+| hoster | RealDebridCom | real-debrid.com | debrid (needs your account token) |  |
 | hoster | RealGfPornCom | realgfporn.com |  |  |
 | hoster | RecTubeCom | rec-tube.com |  |  |
 | hoster | RecordbateCom | recordbate.com |  |  |
@@ -1164,7 +1164,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | AhMeComGallery | ah-me.com | kvs |  |
 | decrypter | AkwamCcCrawler |  |  |  |
 | decrypter | AlfafileNetFolder |  | recipes |  |
-| decrypter | AlldebridComFolder | alldebrid.com, alldebrid.de, alldebrid.es, alldebrid.fr ... |  |  |
+| decrypter | AlldebridComFolder | alldebrid.com, alldebrid.de, alldebrid.es, alldebrid.fr ... | debrid (needs your account token) |  |
 | decrypter | AllsyncCom | allsync.com |  |  |
 | decrypter | AllySh | ally.sh |  |  |
 | decrypter | AlphatvGr | alphatv.gr |  |  |
@@ -1602,7 +1602,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | PorntrexComCrawler |  |  |  |
 | decrypter | PornzogCom | pornzog.com | web (iframe crawler) |  |
 | decrypter | PostimagesOrgGallery |  |  |  |
-| decrypter | PremiumizeMeZeveraFolder | premiumize.me, zevera.com |  |  |
+| decrypter | PremiumizeMeZeveraFolder | premiumize.me, zevera.com | debrid (needs your account token) |  |
 | decrypter | PrimewireTf | primewire.mov, primewire.nexus, primewire.si, primewire.tf ... |  |  |
 | decrypter | PrivateRecordsCom | privat-zapisi.biz, private-records.com, privaterecords.life, webcamvau.com | kvs |  |
 | decrypter | PrlPstCm | anonymizer.link, prialepaste.com |  |  |
