@@ -5574,5 +5574,187 @@
    ]
   },
   "match": "/folder/[A-Za-z0-9]+"
+ },
+ {
+  "name": "coolrom",
+  "class": "CoolromCom",
+  "kind": "hoster",
+  "hosts": [
+   "coolrom.com",
+   "coolrom.com.au"
+  ],
+  "match": "/roms/[^/]+/(\\d+)/[^/]+\\.php",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<b>\\s*Dateiname:\\s*</b> ([^<>\\\"]+)<br>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "get",
+    "url": "{origin}/dlpop.php?id={id1}"
+   },
+   {
+    "op": "re",
+    "re": "(https?://[^/]+/dli?/\\d+/[^<>\"]+)",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://coolrom.com/roms/nes/123/Some_Game.php",
+   "pages": {
+    "/roms/nes/123/Some_Game.php": "<b>Dateiname: </b> game.zip<br>",
+    "/dlpop.php": "<form action=\"https://dl.coolrom.com/dl/123/game.zip\">"
+   },
+   "file": "https://dl.coolrom.com/dl/123/game.zip",
+   "name": "game.zip"
+  }
+ },
+ {
+  "name": "fileskachat.com",
+  "class": "FileskachatCom",
+  "kind": "hoster",
+  "hosts": [
+   "fileskachat.com"
+  ],
+  "match": "fileskachat\\.com/file/(\\d+_[A-Fa-f0-9]{32})\\.html",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "\u0424\u0430\u0439\u043b:</td><td[^>]*>([^<>\\\"]+)<",
+    "var": "title",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "http://fileskachat.com/getfile/{id1}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://fileskachat.com/file/12_0123456789abcdef0123456789abcdef.html",
+   "pages": {
+    "/file/12_0123456789abcdef0123456789abcdef.html": "<td>\u0424\u0430\u0439\u043b:</td><td class=x>doc.pdf<"
+   },
+   "file": "http://fileskachat.com/getfile/12_0123456789abcdef0123456789abcdef",
+   "name": "doc.pdf"
+  }
+ },
+ {
+  "name": "filemail.com",
+  "class": "FilemailCom",
+  "kind": "hoster",
+  "hosts": [
+   "filemail.com",
+   "fil.email"
+  ],
+  "match": "(?:filemail\\.com/d/|fil\\.email/)([A-Za-z0-9]+)$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://www.filemail.com/api/transfer/get?filesLimit=100&skipreg=false&transferid={id1}",
+    "header": {
+     "Accept": "application/json"
+    }
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "status=500"
+   },
+   {
+    "op": "json",
+    "path": "transfer.files.*.downloadurl",
+    "var": "urls",
+    "all": true
+   },
+   {
+    "op": "file",
+    "var": "urls"
+   }
+  ],
+  "test": {
+   "url": "https://www.filemail.com/d/AbCdEf",
+   "pages": {
+    "/api/transfer/get": "{\"transfer\": {\"files\": [{\"filename\": \"a.zip\", \"downloadurl\": \"https://dl.filemail.com/a.zip\"}, {\"filename\": \"b.zip\", \"downloadurl\": \"https://dl.filemail.com/b.zip\"}]}}"
+   },
+   "file": "https://dl.filemail.com/a.zip",
+   "name": "a.zip"
+  }
+ },
+ {
+  "name": "fkbae.to",
+  "class": "FkbaeTo",
+  "hosts": [
+   "fkbae.to"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"fl-heading-text\"[^>]*>([^<]+)<",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "file:\\s*\"(https?://[^\"]+)|source\\s*src\\s*=\\s*\"(https?://[^\"]+)",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://fkbae.to/some-video/",
+   "pages": {
+    "/some-video/": "<h1 class=\"fl-heading-text\">T</h1><script>file: \"https://cdn.fkbae.to/v.mp4\"</script>"
+   },
+   "links": [
+    "https://cdn.fkbae.to/v.mp4"
+   ]
+  }
  }
 ]
