@@ -53,3 +53,18 @@ func TestAccountsNeverWritePasswordsToDisk(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestCorruptAccountsFileIsMovedAside(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "accounts.json")
+	os.WriteFile(path, []byte("{{{"), 0o600)
+	m, err := NewManager(path, &MemoryStore{})
+	if err != nil || len(m.List()) != 0 {
+		t.Fatalf("%v", err)
+	}
+	if matches, _ := filepath.Glob(path + ".corrupt-*"); len(matches) != 1 {
+		t.Fatal("damaged file must be kept")
+	}
+	if _, err := m.Add("a.example", "u", "p"); err != nil {
+		t.Fatal("must be usable afterwards:", err)
+	}
+}

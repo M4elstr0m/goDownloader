@@ -947,3 +947,42 @@ func TestPageLinksAreResolvedThroughTheirOwnPlugins(t *testing.T) {
 		t.Fatalf("one of the three media links is dead and must show why: %+v", got)
 	}
 }
+
+func TestCorruptQueueFileDoesNotPreventStartup(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "queue.json")
+	os.WriteFile(path, []byte(`{"links": [{"id": 1, "url": "http://x/`), 0o600)
+	e := newEngine(t, dir)
+	if err := e.Load(); err != nil {
+		t.Fatalf("a damaged queue must not stop the app: %v", err)
+	}
+	if len(e.Links()) != 0 {
+		t.Fatal("starts empty")
+	}
+	matches, _ := filepath.Glob(path + ".corrupt-*")
+	if len(matches) != 1 {
+		t.Fatalf("the damaged file must be kept for recovery: %v", matches)
+	}
+	if !strings.Contains(strings.Join(e.Log(), "\n"), "unreadable") {
+		t.Fatal("the log must say what happened")
+	}
+}
+
+func TestUnwritableDestinationFailsAtOnceWithAClearError(t *testing.T) {
+	srv := rangeServer(randomBytes(1000))
+	defer srv.Close()
+	dir := t.TempDir()
+	blocker := filepath.Join(dir, "notadir")
+	os.WriteFile(blocker, []byte("x"), 0o644)
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: dir}, Registry: directRegistry(), RetryDelays: []time.Duration{time.Hour}})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	got := e.Grab(ctx, []string{srv.URL + "/f.bin"}, engine.Options{Dir: blocker})
+	e.Commit([]int{got[0].ID}, true)
+	waitIdle(t, e)
+	l := e.Links()[0]
+	if l.State != engine.Failed || l.Error == "" {
+		t.Fatalf("a destination that is not a folder must fail immediately, not wait for retries: %+v", l)
+	}
+}
