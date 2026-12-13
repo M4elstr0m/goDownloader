@@ -114,3 +114,13 @@ func TestThroughTheEngine(t *testing.T) {
 		t.Fatalf("%v %v", fi, err)
 	}
 }
+
+func FuzzParsePlaylistNeverPanics(f *testing.F) {
+	for _, s := range []string{"#EXTM3U\n#EXTINF:4,\na.ts\n#EXT-X-ENDLIST", "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=abc\nx.m3u8", "", "#EXTM3U\n#EXT-X-MAP:URI=\"", "#EXTM3U\n#EXTINF:1,\n\x00\n"} {
+		f.Add(s)
+	}
+	base, _ := url.Parse("https://h.example/p/list.m3u8")
+	f.Fuzz(func(t *testing.T, s string) {
+		parse([]byte(s), base)
+	})
+}

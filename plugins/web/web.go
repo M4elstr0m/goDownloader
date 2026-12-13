@@ -94,7 +94,7 @@ func Extract(base *url.URL, page string) (string, []string) {
 			return
 		}
 		ref, err := base.Parse(raw)
-		if err != nil || (ref.Scheme != "http" && ref.Scheme != "https") {
+		if err != nil || (ref.Scheme != "http" && ref.Scheme != "https") || ref.Hostname() == "" {
 			return
 		}
 		ref.Fragment = ""

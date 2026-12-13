@@ -3,6 +3,7 @@ package plugin
 import (
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -34,4 +35,41 @@ func TestSanitizeNeverEscapes(t *testing.T) {
 			t.Errorf("unsafe %q", got)
 		}
 	}
+}
+
+func FuzzSanitizeNeverEscapes(f *testing.F) {
+	for _, s := range []string{"a.txt", "../../etc/passwd", `..\..\x`, "con:", "\x00evil", "...", " ", strings.Repeat("a", 500) + ".zip", "日本語.txt"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		got := Sanitize(s)
+		if strings.ContainsAny(got, `/\:*?"<>|`) || strings.Contains(got, "\x00") {
+			t.Fatalf("unsafe %q from %q", got, s)
+		}
+		if got == "." || got == ".." || strings.HasPrefix(got, ".") {
+			t.Fatalf("hidden or relative name %q from %q", got, s)
+		}
+		if len(got) > 200 {
+			t.Fatalf("too long: %d", len(got))
+		}
+	})
+}
+
+func FuzzFileNameFromHeadersAndURL(f *testing.F) {
+	f.Add(`attachment; filename="a.zip"`, "http://h/x/y.bin")
+	f.Add(`attachment; filename*=UTF-8''%e2%82%ac.txt`, "http://h/")
+	f.Add(`inline; filename="../../x"`, "http://h/%2e%2e/%2e%2e/etc")
+	f.Add("garbage;;;", "http://[::1]/p")
+	f.Fuzz(func(t *testing.T, cd, raw string) {
+		u, err := url.Parse(raw)
+		if err != nil {
+			return
+		}
+		h := http.Header{}
+		h.Set("Content-Disposition", cd)
+		got := FileName(h, u)
+		if got == "" || strings.ContainsAny(got, `/\`) || got == "." || got == ".." {
+			t.Fatalf("unsafe file name %q from %q %q", got, cd, raw)
+		}
+	})
 }

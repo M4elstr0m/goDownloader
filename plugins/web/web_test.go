@@ -85,3 +85,21 @@ func TestExpandOnlyActsOnHTMLPages(t *testing.T) {
 		t.Fatalf("errors are reported by Resolve: %+v %v", exp, err)
 	}
 }
+
+func FuzzExtractNeverPanics(f *testing.F) {
+	for _, s := range []string{page, "", "<video src=", "<meta property=og:video content=>", `<script type="application/ld+json">{</script>`, "<source src='http://[::1'>", strings.Repeat("<video src=a.mp4>", 300)} {
+		f.Add(s)
+	}
+	base, _ := url.Parse("https://site.example/a/b")
+	f.Fuzz(func(t *testing.T, s string) {
+		_, links := Extract(base, s)
+		if len(links) > maxLinks {
+			t.Fatalf("%d links", len(links))
+		}
+		for _, l := range links {
+			if !strings.HasPrefix(l, "http://") && !strings.HasPrefix(l, "https://") {
+				t.Fatalf("non http link %q", l)
+			}
+		}
+	})
+}
