@@ -42,6 +42,7 @@ type Step struct {
 	Path     string            `json:"path,omitempty"`
 	Name     string            `json:"name,omitempty"`
 	Skip     string            `json:"skip,omitempty"`
+	Alt      []string          `json:"alt,omitempty"`
 }
 
 type Test struct {
@@ -68,6 +69,7 @@ type Recipe struct {
 type compiled struct {
 	Step
 	re   *regexp.Regexp
+	alts []*regexp.Regexp
 	skip *regexp.Regexp
 }
 
@@ -121,12 +123,28 @@ func (r *Recipe) compile() error {
 		default:
 			return fmt.Errorf("step %d: unknown op %q", i, s.Op)
 		}
+		if s.If != "" {
+			for _, pre := range []string{"body!~", "body~", "final~"} {
+				if strings.HasPrefix(s.If, pre) {
+					if _, err := pat(s.If[len(pre):]); err != nil {
+						return fmt.Errorf("step %d condition: %w", i, err)
+					}
+				}
+			}
+		}
 		if s.Re != "" {
 			re, err := pat(s.Re)
 			if err != nil {
 				return fmt.Errorf("step %d: %w", i, err)
 			}
 			c.re = re
+		}
+		for _, a := range s.Alt {
+			re, err := pat(a)
+			if err != nil {
+				return fmt.Errorf("step %d alt: %w", i, err)
+			}
+			c.alts = append(c.alts, re)
 		}
 		if s.Skip != "" {
 			sk, err := pat(s.Skip)
@@ -293,6 +311,9 @@ func (s *state) cond(c string) bool {
 		n, _ := strconv.Atoi(c[8:])
 		st, _ := strconv.Atoi(s.vars["status"])
 		return st >= n
+	case strings.HasPrefix(c, "body!~"):
+		re, err := pat(s.tmpl(c[6:]))
+		return err == nil && !re.MatchString(s.vars["body"])
 	case strings.HasPrefix(c, "body~"):
 		re, err := pat(s.tmpl(c[5:]))
 		return err == nil && re.MatchString(s.vars["body"])
@@ -352,6 +373,12 @@ func (r *Recipe) run(ctx context.Context, c *http.Client, u *url.URL) (*plugin.E
 				continue
 			}
 			m := st.re.FindStringSubmatch(in)
+			for _, a := range st.alts {
+				if m != nil {
+					break
+				}
+				m = a.FindStringSubmatch(in)
+			}
 			if m == nil {
 				if st.Optional {
 					s.vars[st.Var] = ""
