@@ -4,6 +4,7 @@ import (
 	"godownloader/plugin"
 	"godownloader/plugins/archiveorg"
 	"godownloader/plugins/bandcamp"
+	"godownloader/plugins/dailymotion"
 	"godownloader/plugins/dropbox"
 	"godownloader/plugins/ftp"
 	"godownloader/plugins/gofile"
@@ -12,6 +13,8 @@ import (
 	"godownloader/plugins/mediafire"
 	"godownloader/plugins/mega"
 	"godownloader/plugins/pixeldrain"
+	"godownloader/plugins/soundcloud"
+	"godownloader/plugins/vimeo"
 	"godownloader/plugins/web"
 )
 
@@ -25,6 +28,9 @@ func Registry() *plugin.Registry {
 	r.Register(gofile.New())
 	r.Register(ftp.Hoster{})
 	r.Register(mega.New())
+	r.Register(dailymotion.New())
+	r.Register(vimeo.New())
+	r.Register(soundcloud.New())
 	r.Register(bandcamp.Hoster{})
 	r.Register(archiveorg.New())
 	r.SetFallback(web.Hoster{})
