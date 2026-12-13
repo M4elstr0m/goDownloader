@@ -46,7 +46,7 @@ Of 1,796 upstream plugin classes 503 are covered (see `docs/plugin-coverage.md` 
 ## Known gaps (only things that cannot be done from here)
 - macOS UI binary: needs a Mac (CGO and Xcode). The Windows UI is cross-built, Linux builds natively.
 - GoFile (client identity check), Twitter/X, Twitch, TikTok, YouTube, SoundCloud and Reddit live use: blocked.md B7 and B9. SoundCloud, Mega, XFileSharing, YetiShare, paste sites and Bandcamp are only verified against fake sites.
-- Mega MAC integrity check (cannot be verified without a real file), Mega folders.
+- Mega MAC integrity check (cannot be verified without a real file). Mega folders are implemented and tested against a fake API only.
 - reCAPTCHA keys bound to a site's domain only work where the vendor allows our origin.
 - Instagram and Facebook need a login.
 - Contribute tab and ad banner are omitted on purpose.

@@ -46,6 +46,7 @@ recipe_classes = {
     ("decrypter", "GenericM3u8Decrypter"): "hls",
     ("decrypter", "GenericHTTPDirectoryIndexCrawler"): "directhttp (directory index)",
     ("decrypter", "GenericNZBDecrypter"): "nzb",
+    ("decrypter", "MegaNzFolder"): "mega (folders, fake API only)",
 }
 for r in json.load(open(os.path.join(root, "plugins/recipe/recipes.json"))):
     kind = r.get("kind") or ("hoster" if any(st["op"] == "file" for st in r["steps"]) else "decrypter")

@@ -30,8 +30,9 @@ var (
 )
 
 type Hoster struct {
-	API string
-	seq atomic.Int64
+	API   string
+	seq   atomic.Int64
+	cache nodeCache
 }
 
 func New() *Hoster { return &Hoster{API: "https://g.api.mega.co.nz"} }
@@ -64,7 +65,10 @@ func (*Hoster) Matches(u *url.URL) bool {
 	if h := u.Hostname(); h != "mega.nz" && h != "www.mega.nz" && h != "mega.co.nz" && h != "www.mega.co.nz" {
 		return false
 	}
-	_, _, ok := parseLink(u)
+	if _, _, ok := parseLink(u); ok {
+		return true
+	}
+	_, ok := parseFolder(u)
 	return ok
 }
 
@@ -157,6 +161,16 @@ func apiError(code int) error {
 }
 
 func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Resolved, error) {
+	if fl, ok := parseFolder(u); ok {
+		if fl.node == "" || !fl.isFile {
+			return nil, errors.New("Mega folders are expanded, not resolved")
+		}
+		node, err := h.nodeInfo(ctx, c, fl)
+		if err != nil {
+			return nil, err
+		}
+		return &plugin.Resolved{Source: u.String(), Name: node.name, Size: node.size}, nil
+	}
 	id, k, ok := parseLink(u)
 	if !ok {
 		return nil, errors.New("not a Mega file link")
@@ -174,6 +188,15 @@ func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plug
 }
 
 func (h *Hoster) Link(ctx context.Context, c *http.Client, source *url.URL, r *plugin.Resolved) (*plugin.Resolved, error) {
+	if fl, ok := parseFolder(source); ok && fl.isFile {
+		fi, err := h.fetchNode(ctx, c, fl.folder, fl.node)
+		if err != nil {
+			return nil, err
+		}
+		out := *r
+		out.URL, out.Size = fi.URL, fi.Size
+		return &out, nil
+	}
 	id, _, ok := parseLink(source)
 	if !ok {
 		return nil, errors.New("not a Mega file link")
@@ -192,9 +215,19 @@ func (h *Hoster) Download(ctx context.Context, c *http.Client, r *plugin.Resolve
 	if err != nil {
 		return err
 	}
-	_, k, ok := parseLink(source)
-	if !ok {
-		return errors.New("not a Mega file link")
+	var k []byte
+	if fl, isFolder := parseFolder(source); isFolder && fl.isFile {
+		node, nerr := h.nodeInfo(ctx, c, fl)
+		if nerr != nil {
+			return nerr
+		}
+		k = node.key
+	} else {
+		var ok bool
+		_, k, ok = parseLink(source)
+		if !ok {
+			return errors.New("not a Mega file link")
+		}
 	}
 	key, iv := aesKeyAndIV(k)
 	block, err := aes.NewCipher(key[:])
