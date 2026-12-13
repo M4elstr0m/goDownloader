@@ -222,6 +222,9 @@ func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) 
 	if err := engine.ValidateFilters(next.Filters); err != nil {
 		return engine.Settings{}, err
 	}
+	if err := engine.ValidatePackagizer(next.Packagizer); err != nil {
+		return engine.Settings{}, err
+	}
 	return s.SetSettings(next), nil
 }
 

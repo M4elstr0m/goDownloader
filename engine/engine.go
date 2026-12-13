@@ -89,19 +89,20 @@ type Event struct {
 }
 
 type Settings struct {
-	DownloadDir    string       `json:"downloadDir"`
-	MaxParallel    int          `json:"maxParallel"`
-	MaxPerHostOn   bool         `json:"maxPerHostOn"`
-	MaxPerHost     int          `json:"maxPerHost"`
-	Chunks         int          `json:"chunks"`
-	SpeedLimitOn   bool         `json:"speedLimitOn"`
-	SpeedLimit     int64        `json:"speedLimit"`
-	RemoveFinished string       `json:"removeFinished"`
-	IfExists       string       `json:"ifExists"`
-	Autostart      string       `json:"autostart"`
-	Filters        []FilterRule `json:"filters"`
-	Paused         bool         `json:"paused"`
-	Rev            int          `json:"rev"`
+	DownloadDir    string           `json:"downloadDir"`
+	MaxParallel    int              `json:"maxParallel"`
+	MaxPerHostOn   bool             `json:"maxPerHostOn"`
+	MaxPerHost     int              `json:"maxPerHost"`
+	Chunks         int              `json:"chunks"`
+	SpeedLimitOn   bool             `json:"speedLimitOn"`
+	SpeedLimit     int64            `json:"speedLimit"`
+	RemoveFinished string           `json:"removeFinished"`
+	IfExists       string           `json:"ifExists"`
+	Autostart      string           `json:"autostart"`
+	Filters        []FilterRule     `json:"filters"`
+	Packagizer     []PackagizerRule `json:"packagizer"`
+	Paused         bool             `json:"paused"`
+	Rev            int              `json:"rev"`
 }
 
 func (s *Settings) normalize() {
@@ -147,6 +148,66 @@ type FilterRule struct {
 	Enabled bool   `json:"enabled"`
 	Field   string `json:"field"`
 	Pattern string `json:"pattern"`
+}
+
+type PackagizerRule struct {
+	Enabled bool   `json:"enabled"`
+	Field   string `json:"field"`
+	Pattern string `json:"pattern"`
+	Package string `json:"package"`
+	Folder  string `json:"folder"`
+}
+
+func (r PackagizerRule) compile() (*regexp.Regexp, error) {
+	if r.Package == "" && r.Folder == "" {
+		return nil, errors.New("a rule needs a package name or a folder")
+	}
+	if !filepath.IsAbs(r.Folder) {
+		for _, part := range strings.Split(filepath.ToSlash(r.Folder), "/") {
+			if part == ".." {
+				return nil, errors.New("relative folders must not contain '..'")
+			}
+		}
+	}
+	return FilterRule{Field: r.Field, Pattern: r.Pattern}.compile()
+}
+
+func ValidatePackagizer(rules []PackagizerRule) error {
+	for i, r := range rules {
+		if _, err := r.compile(); err != nil {
+			return fmt.Errorf("rule %d: %w", i+1, err)
+		}
+	}
+	return nil
+}
+
+func (e *Engine) packagizeLocked(l *Link, dir string, keepPackage bool) (string, string) {
+	pkg := l.Package
+	for _, r := range e.settings.Packagizer {
+		if !r.Enabled {
+			continue
+		}
+		re, err := r.compile()
+		if err != nil {
+			continue
+		}
+		subject := map[string]string{"url": l.URL, "host": l.Host, "name": l.Name}[r.Field]
+		if !re.MatchString(subject) {
+			continue
+		}
+		if r.Package != "" && !keepPackage {
+			pkg = r.Package
+		}
+		if r.Folder != "" {
+			if filepath.IsAbs(r.Folder) {
+				dir = filepath.Clean(r.Folder)
+			} else {
+				dir = filepath.Join(dir, r.Folder)
+			}
+		}
+		break
+	}
+	return pkg, dir
 }
 
 func (r FilterRule) compile() (*regexp.Regexp, error) {
@@ -434,7 +495,9 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 				l.Name = name
 				l.Size = r.res.Size
 				l.Online = true
-				l.Dest = filepath.Join(dir, name)
+				var ldir string
+				l.Package, ldir = e.packagizeLocked(l, dir, opts.Package != "")
+				l.Dest = filepath.Join(ldir, name)
 			}
 			e.links = append(e.links, l)
 			e.emitLocked(EventAdded, l)
