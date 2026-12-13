@@ -7080,5 +7080,315 @@
    ]
   },
   "match": "/[A-Za-z0-9]+/folder$"
+ },
+ {
+  "name": "kamababa",
+  "class": "KamababaCom",
+  "hosts": [
+   "kamababax.com",
+   "kamababa.desi",
+   "kamababa.com",
+   "kamababa2.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<meta itemprop=\"name\" content=\"([^<>\"]+)\" />",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "<source src=[\"\\'](https?://[^<>\"\\']*?)[\"\\'][^>]*?type=[\"\\'](?:video/)?(?:mp4|flv)[\"\\']",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "itemprop=\"contentURL\"[^>]*content=\"(https?://[^<>\"]+)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://kamababa.com/some-video/",
+   "pages": {
+    "/some-video/": "<meta itemprop=\"name\" content=\"Some Video\" /><video class=\"video-player\"><source src=\"https://cdn.kb.com/v.mp4\" type=\"video/mp4\"></video>"
+   },
+   "file": "https://cdn.kb.com/v.mp4",
+   "name": "Some Video.mp4"
+  },
+  "match": "/[a-z0-9\\-]+/?$"
+ },
+ {
+  "name": "unknownpornscript1",
+  "class": "UnknownPornScript1",
+  "hosts": [
+   "pornsteep.com",
+   "vidxporn.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "clip: \\{.*?url: '(http[^<>\\\"]*?)'",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "[\\\"'](?:file|url)[\\\"']:\\s*[\\\"'](http[^<>\\\"]*?\\.(?:mp4|flv))[\\\"']",
+     "<source src=\"(http[^<>\"]*?)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://pornsteep.com/video/some-clip",
+   "pages": {
+    "/video/some-clip": "<script>clip: {url: 'http://cdn.ps.com/c.flv'},</script>"
+   },
+   "file": "http://cdn.ps.com/c.flv",
+   "name": "c.flv"
+  },
+  "match": "/videos?/[a-z0-9\\-]+"
+ },
+ {
+  "name": "jumpshare.com",
+  "class": "JumpshareCom",
+  "hosts": [
+   "jumpshare.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*File Not Found\\s*</h1>"
+   },
+   {
+    "op": "re",
+    "re": "<li[^>]*data-gridname=\"([^\"]+)\"",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "\"(https?://[^/]+\\.jumpshare\\.com/download/[^\"]+)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://jumpshare.com/s/AbC12",
+   "pages": {
+    "/s/AbC12": "<li data-id=\"AbC12\" data-gridname=\"report.pdf\" data-size=\"123\"></li><a href=\"https://dl.jumpshare.com/download/abc/report.pdf\">"
+   },
+   "file": "https://dl.jumpshare.com/download/abc/report.pdf",
+   "name": "report.pdf"
+  },
+  "match": "jumpshare\\.com/(?:v|s)/[A-Za-z0-9]+"
+ },
+ {
+  "name": "superporn.com",
+  "class": "SuperpornCom",
+  "hosts": [
+   "superporn.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<source src=\"(https?://[^\"]+)\" type=\"video/mp4\">",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://www.superporn.com/video/some-clip",
+   "pages": {
+    "/video/some-clip": "<video><source src=\"https://cdn.sp.com/c.mp4\" type=\"video/mp4\"></video>"
+   },
+   "file": "https://cdn.sp.com/c.mp4",
+   "name": "c.mp4"
+  },
+  "match": "superporn\\.com/(?:[a-z]{2}/)?(?:video/[\\w-]+|embed/\\d+)"
+ },
+ {
+  "name": "aporntv.com",
+  "class": "AporntvCom",
+  "hosts": [
+   "aporntv.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"sprite sprite-icon_video_title\"[^>]*></span>([^<]+)</h1>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "<source src=\"(https?://[^\"]+)\"[^>]*type=.video/mp4",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://aporntv.com/video/-123.html",
+   "pages": {
+    "/video/-123.html": "<h1><span class=\"sprite sprite-icon_video_title\"></span>Apo Clip</h1><source src=\"https://cdn.ap.com/c.mp4\" type=\"video/mp4\">"
+   },
+   "file": "https://cdn.ap.com/c.mp4",
+   "name": "Apo Clip.mp4"
+  },
+  "match": "aporntv\\.com/(?:embed/\\d+|video/[\\w\\-]+)"
+ },
+ {
+  "name": "pornxp",
+  "class": "PornxpNet",
+  "hosts": [
+   "pxp.news",
+   "pornxp.net",
+   "pornxp.cc",
+   "pornxp.org",
+   "pornxp.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"player_details\"[^>]*><h1>([^<]+)</h1>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "<source src=\"([^\"]+)\"[^>]*type=\"video/mp4\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://pornxp.net/videos/55",
+   "pages": {
+    "/videos/55": "<div class=\"player_details\"><h1>Xp Clip</h1></div><source src=\"https://cdn.pxp.com/55.mp4\" type=\"video/mp4\">"
+   },
+   "file": "https://cdn.pxp.com/55.mp4",
+   "name": "Xp Clip.mp4"
+  },
+  "match": "/videos/\\d+"
+ },
+ {
+  "name": "pornhost.com",
+  "class": "PornHostCom",
+  "hosts": [
+   "pornhost.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"image\"[^>]*>\\s*<img src=\"(http[^\"]+)\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "\"(https?://file[0-9]+\\.pornhost\\.com/[0-9]+/.*?)\"",
+     "file: \"(.*?)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://www.pornhost.com/12345",
+   "pages": {
+    "/12345": "<div class=\"image\"><img src=\"http://file1.pornhost.com/12345/pic.jpg\"></div>"
+   },
+   "file": "http://file1.pornhost.com/12345/pic.jpg",
+   "name": "pic.jpg"
+  },
+  "match": "pornhost\\.com/(?:embed/)?\\d+"
  }
 ]
