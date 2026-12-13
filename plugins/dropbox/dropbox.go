@@ -11,7 +11,7 @@ import (
 	"godownloader/plugins/directhttp"
 )
 
-var pathPattern = regexp.MustCompile(`^/(?:s|scl/fi)/[^/]+(?:/|$)`)
+var pathPattern = regexp.MustCompile(`^/(?:(?:s|sc|scl/fi)/[^/]+(?:/|$)|sh/[^/]+/[^/]+|scl/fo/[^/]+)`)
 
 type Hoster struct {
 	Hosts []string

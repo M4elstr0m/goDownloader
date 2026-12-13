@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"godownloader/plugin"
 )
@@ -25,7 +26,11 @@ type Hoster struct {
 }
 
 func New() *Hoster {
-	return &Hoster{Hosts: []string{"pixeldrain.com", "www.pixeldrain.com"}, APIBase: "https://pixeldrain.com/api", Site: "https://pixeldrain.com"}
+	var hosts []string
+	for _, d := range []string{"pixeldrain.com", "pixeldrain.net", "pixeldra.in", "pixeldrain.nl", "pixeldrain.biz", "pixeldrain.tech", "pixeldrain.dev"} {
+		hosts = append(hosts, d, "www."+d)
+	}
+	return &Hoster{Hosts: hosts}
 }
 
 func (h *Hoster) Name() string { return "pixeldrain" }
@@ -69,12 +74,21 @@ func (h *Hoster) getJSON(ctx context.Context, c *http.Client, endpoint string, o
 	return json.NewDecoder(resp.Body).Decode(out)
 }
 
-func (h *Hoster) resolved(f fileInfo) *plugin.Resolved {
+func (h *Hoster) bases(u *url.URL) (api, site string) {
+	if h.APIBase != "" {
+		return h.APIBase, h.Site
+	}
+	host := strings.TrimPrefix(u.Host, "www.")
+	return "https://" + host + "/api", "https://" + host
+}
+
+func (h *Hoster) resolved(u *url.URL, f fileInfo) *plugin.Resolved {
+	api, site := h.bases(u)
 	return &plugin.Resolved{
-		Source: h.Site + "/u/" + f.ID,
+		Source: site + "/u/" + f.ID,
 		Name:   f.Name,
 		Size:   f.Size,
-		URL:    h.APIBase + "/file/" + f.ID + "?download",
+		URL:    api + "/file/" + f.ID + "?download",
 	}
 }
 
@@ -84,11 +98,12 @@ func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plug
 		return nil, fmt.Errorf("not a pixeldrain file link")
 	}
 	var f fileInfo
-	if err := h.getJSON(ctx, c, h.APIBase+"/file/"+m[1]+"/info", &f); err != nil {
+	api, _ := h.bases(u)
+	if err := h.getJSON(ctx, c, api+"/file/"+m[1]+"/info", &f); err != nil {
 		return nil, err
 	}
 	f.ID = m[1]
-	return h.resolved(f), nil
+	return h.resolved(u, f), nil
 }
 
 func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
@@ -100,7 +115,8 @@ func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugi
 		Title string     `json:"title"`
 		Files []fileInfo `json:"files"`
 	}
-	if err := h.getJSON(ctx, c, h.APIBase+"/list/"+m[1], &list); err != nil {
+	api, _ := h.bases(u)
+	if err := h.getJSON(ctx, c, api+"/list/"+m[1], &list); err != nil {
 		return nil, err
 	}
 	if len(list.Files) == 0 {
@@ -117,7 +133,7 @@ func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugi
 		exp.Package = m[1]
 	}
 	for _, f := range files {
-		exp.Items = append(exp.Items, h.resolved(f))
+		exp.Items = append(exp.Items, h.resolved(u, f))
 	}
 	return exp, nil
 }

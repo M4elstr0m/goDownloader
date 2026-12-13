@@ -29,7 +29,7 @@ Flow: the registry returns the first registered hoster whose `Matches` is true, 
 |---|---|---|
 | directhttp | `DirectHTTP` | done: redirects, Content-Disposition, Content-Range size, HTML page rejection, 401, basic auth in URL, Apache/nginx directory index expansion. Missing: cookies, referer rules, HEAD preference, rate limit handling |
 | pixeldrain | `PixeldrainCom`, `PixeldrainComFolder` | done for `/u/`, `/api/file/`, `/l/` lists (+`#item=N`). Missing: filesystem links, API key account, captcha/speed limit actions |
-| dropbox | `DropboxCom` | done for `/s/` and `/scl/fi/` file links (forces `dl=1`). Missing: folders (`/sh/`), accounts |
+| dropbox | `DropboxCom`, `DropBoxComCrawler` | file links (`/s/`, `/sc/`, `/scl/fi/`) and shared folders (`/sh/`, `/scl/fo/`, delivered as one zip through `dl=1`). Missing: browsing a folder as separate files, accounts |
 | archive.org | `ArchiveOrg`, `ArchiveOrgCrawler` | done for `/details/<id>` (original files only). Direct `/download/` links go through directhttp. Missing: account, collections, search |
 | mediafire | `MediafireCom` | done for `/file/` links: API info and page scraping (`kNO`, `downloadButton`, scrambled URL) at download start. Missing: password files, folders, accounts |
 | googledrive | `GoogleDrive` | done for file links: `uc?export=download`, large-file confirm page, quota and virus messages. Missing: folders, Google Docs export, API mode, accounts |
