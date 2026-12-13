@@ -12,6 +12,7 @@ import (
 	"godownloader/plugins/hls"
 	"godownloader/plugins/mediafire"
 	"godownloader/plugins/mega"
+	"godownloader/plugins/paste"
 	"godownloader/plugins/pixeldrain"
 	"godownloader/plugins/soundcloud"
 	"godownloader/plugins/vimeo"
@@ -34,6 +35,7 @@ func Registry() *plugin.Registry {
 	r.Register(soundcloud.New())
 	r.Register(bandcamp.Hoster{})
 	r.Register(archiveorg.New())
+	r.Register(paste.New())
 	r.Register(xfs.New())
 	r.Register(xfs.NewYeti())
 	r.SetFallback(web.Hoster{})
