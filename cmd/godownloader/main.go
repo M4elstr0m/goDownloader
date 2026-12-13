@@ -66,6 +66,7 @@ func main() {
 	svc.SetNotifier(func(title, body string) {
 		notes.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("godl-%d", time.Now().UnixNano()), Title: title, Body: body})
 	})
+	svc.SetQuitter(a.Quit)
 	setupTray(a, win, svc)
 	svc.RunClipboard(context.Background(), a.Clipboard.Text, time.Second)
 	if err := a.Run(); err != nil {

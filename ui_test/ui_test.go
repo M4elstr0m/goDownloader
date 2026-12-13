@@ -907,6 +907,8 @@ func TestWatchFolderAndClipboardSettings(t *testing.T) {
 	p.waitJS(`document.querySelector('[data-testid=set-clipboard]')`)
 	p.click("set-clipboard")
 	p.waitJS(`window.__godl.store.settings.clipboardMonitor === true`)
+	p.setValue("set-after", "quit")
+	p.waitJS(`window.__godl.store.settings.afterDownloads === 'quit'`)
 	p.setValue("set-watchdir", "/tmp/godl-watch-test")
 	p.waitJS(`window.__godl.store.settings.watchDir === '/tmp/godl-watch-test'`)
 }

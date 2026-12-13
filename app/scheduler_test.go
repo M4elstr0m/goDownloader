@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -56,6 +57,34 @@ func TestSchedulerRejectsBadRules(t *testing.T) {
 	} {
 		if _, err := svc.UpdateSettings(map[string]any{"schedules": []engine.ScheduleRule{bad}}); err == nil {
 			t.Errorf("accepted %+v", bad)
+		}
+	}
+}
+
+func TestApplicationClosesAfterDownloadsWhenAsked(t *testing.T) {
+	for _, mode := range []string{"", "quit"} {
+		_, svc := newAPI(t)
+		quit := make(chan struct{}, 2)
+		svc.SetQuitter(func() { quit <- struct{}{} })
+		if _, err := svc.UpdateSettings(map[string]any{"afterDownloads": mode}); err != nil {
+			t.Fatal(err)
+		}
+		fs := fileServer(t)
+		links := svc.Grab(context.Background(), fs.URL+"/a.bin "+fs.URL+"/b.bin", GrabOptions{})
+		var ids []int
+		for _, l := range links {
+			ids = append(ids, l.ID)
+		}
+		svc.Commit(ids, true)
+		select {
+		case <-quit:
+			if mode == "" {
+				t.Fatal("closed although not asked")
+			}
+		case <-time.After(3 * time.Second):
+			if mode == "quit" {
+				t.Fatal("did not close after the downloads finished")
+			}
 		}
 	}
 }

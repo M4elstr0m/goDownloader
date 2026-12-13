@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"godownloader/engine"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -68,4 +69,22 @@ func (s *Service) OpenFile(id int) error {
 		return errors.New("the file does not exist (yet)")
 	}
 	return s.open(dest)
+}
+
+func (s *Service) SetQuitter(f func()) { s.quitter = f }
+
+func (s *Service) checkAfterDownloads(ev engine.Event) {
+	if ev.Kind != engine.EventState || s.quitter == nil {
+		return
+	}
+	if ev.Link.State != engine.Finished && ev.Link.State != engine.Failed {
+		return
+	}
+	if s.eng.Settings().AfterDownloads != "quit" || !s.eng.Running() || !s.eng.Idle() {
+		return
+	}
+	s.quitOnce.Do(func() {
+		s.flushNotification()
+		s.quitter()
+	})
 }
