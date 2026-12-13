@@ -176,3 +176,24 @@ func TestIndexServed(t *testing.T) {
 		t.Fatal("web mode must not pretend to have the Wails runtime")
 	}
 }
+
+func TestUpdateSettingsMergesPatchAndBumpsRev(t *testing.T) {
+	svc, _ := NewService("t", Paths{Config: t.TempDir(), Downloads: t.TempDir()})
+	a, err := svc.UpdateSettings(map[string]any{"speedLimitOn": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := svc.UpdateSettings(map[string]any{"speedLimit": 2048})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !b.SpeedLimitOn || b.SpeedLimit != 2048 {
+		t.Fatalf("second patch lost the first: %+v", b)
+	}
+	if b.Rev <= a.Rev {
+		t.Fatalf("rev must increase: %d then %d", a.Rev, b.Rev)
+	}
+	if _, err := svc.UpdateSettings(map[string]any{"maxParallel": "many"}); err == nil {
+		t.Fatal("bad type must be rejected")
+	}
+}

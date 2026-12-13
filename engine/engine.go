@@ -87,6 +87,7 @@ type Settings struct {
 	RemoveFinished string `json:"removeFinished"`
 	IfExists       string `json:"ifExists"`
 	Paused         bool   `json:"paused"`
+	Rev            int    `json:"rev"`
 }
 
 func (s *Settings) normalize() {
@@ -180,11 +181,19 @@ func (e *Engine) SetSettings(s Settings) Settings {
 	s.normalize()
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	s.Paused = e.settings.Paused
+	s.Rev = e.settings.Rev
 	e.settings = s
 	e.applyLimiterLocked()
-	e.publishLocked(Event{Kind: EventSettings, Settings: &s})
+	e.publishSettingsLocked()
 	e.cond.Broadcast()
-	return s
+	return e.settings
+}
+
+func (e *Engine) publishSettingsLocked() {
+	e.settings.Rev++
+	snap := e.settings
+	e.publishLocked(Event{Kind: EventSettings, Settings: &snap})
 }
 
 func (e *Engine) applyLimiterLocked() {
@@ -433,7 +442,7 @@ func (e *Engine) StartAll() {
 	e.settings.Paused = false
 	e.applyLimiterLocked()
 	e.cond.Broadcast()
-	e.publishLocked(Event{Kind: EventSettings, Settings: &e.settings})
+	e.publishSettingsLocked()
 }
 
 func (e *Engine) StopAll() {
@@ -444,7 +453,7 @@ func (e *Engine) StopAll() {
 		e.paused[id] = false
 		cancel()
 	}
-	e.publishLocked(Event{Kind: EventSettings, Settings: &e.settings})
+	e.publishSettingsLocked()
 }
 
 func (e *Engine) TogglePause() bool {
@@ -453,7 +462,7 @@ func (e *Engine) TogglePause() bool {
 	e.settings.Paused = !e.settings.Paused
 	e.applyLimiterLocked()
 	e.cond.Broadcast()
-	e.publishLocked(Event{Kind: EventSettings, Settings: &e.settings})
+	e.publishSettingsLocked()
 	return e.settings.Paused
 }
 
