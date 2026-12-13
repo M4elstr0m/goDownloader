@@ -283,6 +283,10 @@ function render(root) {
       <h2>${icon("package")}Archive Extraction</h2>
       <p class="hint">Archives (zip, tar, rar, 7z) are extracted into a folder named after the archive. Multi-part archives are extracted when all parts are done.</p>
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-autoextract" data-key="autoExtract" ${s.autoExtract ? "checked" : ""}>Extract archives automatically after download</span><span></span></div>
+      <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-cnl" data-key="clickNLoad" ${s.clickNLoad ? "checked" : ""}>Enable Click'n'Load (browser add-ons and sites can send links to this app, local connections only)</span><span></span></div>
+      <div class="srow"><span>Click'n'Load port</span><input type="number" min="1024" max="65535" data-testid="set-cnl-port" data-key="clickNLoadPort" value="${s.clickNLoadPort || 9666}"></div>
+      <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-clipboard" data-key="clipboardMonitor" ${s.clipboardMonitor ? "checked" : ""}>Watch the clipboard and add links of supported sites to the LinkGrabber (desktop app only)</span><span></span></div>
+      <div class="srow"><span>Watch folder for .crawljob files</span><input type="text" data-testid="set-watchdir" data-key="watchDir" placeholder="(off)" value="${esc(s.watchDir || "")}"></div>
       <div class="srow"><span>Passwords to try (one per line)</span><textarea data-testid="set-extract-passwords" data-key="extractPasswords" rows="3">${esc(s.extractPasswords || "")}</textarea></div>
       <div class="srow"><span>Max. simultaneous Downloads</span><input type="number" min="1" max="32" data-testid="set-parallel" data-key="maxParallel" value="${s.maxParallel}"></div>
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-perhost-on" data-key="maxPerHostOn" ${s.maxPerHostOn ? "checked" : ""}>Maximum of simultaneous downloads per host</span><input type="number" min="1" max="32" data-testid="set-perhost" data-key="maxPerHost" value="${s.maxPerHost}"></div>

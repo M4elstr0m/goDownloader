@@ -67,6 +67,7 @@ func main() {
 		notes.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("godl-%d", time.Now().UnixNano()), Title: title, Body: body})
 	})
 	setupTray(a, win, svc)
+	svc.RunClipboard(context.Background(), a.Clipboard.Text, time.Second)
 	if err := a.Run(); err != nil {
 		log.Fatal(err)
 	}

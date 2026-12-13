@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -68,6 +70,15 @@ type Service struct {
 	mu         sync.Mutex
 	settingsMu sync.Mutex
 	subs       map[chan engine.Event]struct{}
+
+	clipMu    sync.Mutex
+	lastClip  string
+	cnlMu     sync.Mutex
+	cnlSrv    *http.Server
+	cnlAddr   string
+	cnlWant   string
+	cnlListen string
+	cnlAdded  atomic.Int64
 }
 
 type Paths struct {
@@ -159,6 +170,10 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 	events, unsub := s.eng.Subscribe()
 	s.eng.Spawn(ctx)
 	s.eng.Autostart()
+	if err := s.ApplyClickNLoad(); err != nil {
+		s.eng.Logf("Click'n'Load could not start: %v", err)
+	}
+	s.runWatchFolder(ctx, 2*time.Second)
 	go func() {
 		defer unsub()
 		for {
@@ -332,7 +347,11 @@ func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) 
 }
 
 func (s *Service) SetSettings(in engine.Settings) engine.Settings {
-	return s.eng.SetSettings(in)
+	out := s.eng.SetSettings(in)
+	if err := s.ApplyClickNLoad(); err != nil {
+		s.eng.Logf("Click'n'Load could not start: %v", err)
+	}
+	return out
 }
 
 func (s *Service) SetNotifier(f func(title, body string)) { s.notify = f }
