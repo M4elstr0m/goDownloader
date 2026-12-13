@@ -26,6 +26,17 @@ const (
 
 var retryDelay = 300 * time.Millisecond
 
+type StatusError struct {
+	Code   int
+	Status string
+}
+
+func (e *StatusError) Error() string { return "unexpected status " + e.Status }
+
+func (e *StatusError) Temporary() bool {
+	return e.Code >= 500 || e.Code == http.StatusTooManyRequests || e.Code == http.StatusRequestTimeout
+}
+
 var (
 	ErrChecksum = errors.New("checksum mismatch")
 	ErrSize     = errors.New("downloaded size does not match expected size")
@@ -128,7 +139,7 @@ func probe(ctx context.Context, c *http.Client, r Request) (probeResult, error) 
 	case http.StatusRequestedRangeNotSatisfiable:
 		p.size = 0
 	default:
-		return p, fmt.Errorf("unexpected status %s", resp.Status)
+		return p, &StatusError{resp.StatusCode, resp.Status}
 	}
 	return p, nil
 }
@@ -229,7 +240,7 @@ func single(ctx context.Context, c *http.Client, r Request) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("unexpected status %s", resp.Status)
+		return &StatusError{resp.StatusCode, resp.Status}
 	}
 	f, err := os.Create(PartPath(r.Dest))
 	if err != nil {
@@ -438,7 +449,7 @@ func (d *dl) fetchOnce(ctx context.Context, ch *chunk) error {
 		return errChanged
 	}
 	if resp.StatusCode != http.StatusPartialContent {
-		return fmt.Errorf("unexpected status %s", resp.Status)
+		return &StatusError{resp.StatusCode, resp.Status}
 	}
 	if !strings.HasPrefix(resp.Header.Get("Content-Range"), fmt.Sprintf("bytes %d-", start)) {
 		return fmt.Errorf("unexpected Content-Range %q", resp.Header.Get("Content-Range"))

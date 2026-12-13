@@ -124,12 +124,13 @@ func (s *Settings) normalize() {
 }
 
 type Config struct {
-	Settings  Settings
-	Registry  *plugin.Registry
-	Client    *http.Client
-	StatePath string
-	Captcha   *captcha.Broker
-	Accounts  plugin.CredentialSource
+	Settings    Settings
+	Registry    *plugin.Registry
+	Client      *http.Client
+	StatePath   string
+	Captcha     *captcha.Broker
+	Accounts    plugin.CredentialSource
+	RetryDelays []time.Duration
 }
 
 type Options struct {
@@ -144,16 +145,18 @@ type Engine struct {
 	limiter  *transfer.Limiter
 	settings Settings
 
-	mu      sync.Mutex
-	cond    *sync.Cond
-	running bool
-	links   []*Link
-	nextID  int
-	active  int
-	cancels map[int]context.CancelFunc
-	paused  map[int]bool
-	subs    map[int]chan Event
-	nextSub int
+	mu        sync.Mutex
+	cond      *sync.Cond
+	running   bool
+	links     []*Link
+	nextID    int
+	active    int
+	retries   map[int]int
+	notBefore map[int]time.Time
+	cancels   map[int]context.CancelFunc
+	paused    map[int]bool
+	subs      map[int]chan Event
+	nextSub   int
 }
 
 func New(cfg Config) *Engine {
@@ -165,17 +168,22 @@ func New(cfg Config) *Engine {
 	if cfg.Registry == nil {
 		cfg.Registry = &plugin.Registry{}
 	}
+	if cfg.RetryDelays == nil {
+		cfg.RetryDelays = []time.Duration{5 * time.Second, 15 * time.Second, 45 * time.Second}
+	}
 	if cfg.Captcha == nil {
 		cfg.Captcha = captcha.NewBroker()
 	}
 	e := &Engine{
-		cfg:      cfg,
-		limiter:  transfer.NewLimiter(),
-		settings: cfg.Settings,
-		nextID:   1,
-		cancels:  map[int]context.CancelFunc{},
-		paused:   map[int]bool{},
-		subs:     map[int]chan Event{},
+		cfg:       cfg,
+		limiter:   transfer.NewLimiter(),
+		settings:  cfg.Settings,
+		nextID:    1,
+		cancels:   map[int]context.CancelFunc{},
+		paused:    map[int]bool{},
+		retries:   map[int]int{},
+		notBefore: map[int]time.Time{},
+		subs:      map[int]chan Event{},
 	}
 	e.cond = sync.NewCond(&e.mu)
 	e.applyLimiterLocked()
@@ -560,7 +568,11 @@ func (e *Engine) worker(ctx context.Context) {
 			res, err := h.Link(cctx, e.cfg.Client, src, &plugin.Resolved{Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header})
 			if err != nil {
 				cancel()
-				e.finish(ctx, l, fmt.Errorf("could not get download link: %w", err))
+				err = fmt.Errorf("could not get download link: %w", err)
+				if !errors.Is(err, plugin.ErrTemporary) {
+					err = permanentError{err}
+				}
+				e.finish(ctx, l, err)
 				continue
 			}
 			snapshot.Direct, snapshot.Header = res.URL, res.Header
@@ -603,12 +615,33 @@ func (e *Engine) worker(ctx context.Context) {
 }
 
 func (e *Engine) nextQueuedLocked() *Link {
+	now := time.Now()
 	for _, l := range e.links {
-		if l.State == Queued {
+		if l.State == Queued && !now.Before(e.notBefore[l.ID]) {
 			return l
 		}
 	}
 	return nil
+}
+
+type permanentError struct{ error }
+
+func (p permanentError) Unwrap() error { return p.error }
+
+func retryable(err error) bool {
+	var se *transfer.StatusError
+	var pe permanentError
+	switch {
+	case errors.As(err, &pe):
+		return false
+	case errors.Is(err, transfer.ErrChecksum), errors.Is(err, transfer.ErrSize), errors.Is(err, captcha.ErrSkipped), errors.Is(err, captcha.ErrNoSolver):
+		return false
+	case errors.As(err, &se):
+		return se.Temporary()
+	case errors.Is(err, context.Canceled):
+		return false
+	}
+	return true
 }
 
 func (e *Engine) finish(ctx context.Context, l *Link, err error) {
@@ -627,9 +660,23 @@ func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 		l.State = Paused
 	case errors.Is(err, context.Canceled) && (ctx.Err() != nil || !e.running):
 		l.State = Queued
+	case retryable(err) && e.retries[l.ID] < len(e.cfg.RetryDelays):
+		delay := e.cfg.RetryDelays[e.retries[l.ID]]
+		e.retries[l.ID]++
+		l.State = Queued
+		l.Error = fmt.Sprintf("%v (retry %d of %d)", err, e.retries[l.ID], len(e.cfg.RetryDelays))
+		e.notBefore[l.ID] = time.Now().Add(delay)
+		time.AfterFunc(delay, func() {
+			e.mu.Lock()
+			e.cond.Broadcast()
+			e.mu.Unlock()
+		})
 	default:
 		l.State = Failed
 		l.Error = err.Error()
+	}
+	if l.State == Finished || l.State == Failed {
+		delete(e.retries, l.ID)
 	}
 	delete(e.paused, l.ID)
 	if removed {

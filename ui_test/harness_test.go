@@ -107,6 +107,21 @@ func newPageWith(t *testing.T, reg *plugin.Registry) *page {
 	sctx, scancel := context.WithCancel(context.Background())
 	t.Cleanup(scancel)
 	svc.Run(sctx, nil)
+	t.Cleanup(func() {
+		svc.Stop()
+		for i := 0; i < 100; i++ {
+			busy := false
+			for _, l := range svc.Links() {
+				if l.State == "downloading" {
+					busy = true
+				}
+			}
+			if !busy {
+				return
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	})
 	h, err := svc.Handler()
 	if err != nil {
 		t.Fatal(err)
