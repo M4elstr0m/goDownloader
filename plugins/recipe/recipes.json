@@ -3353,5 +3353,462 @@
    "name": "Best Vid.mp4"
   },
   "match": "collectionofbestporn\\.com/video/[a-z0-9\\-]+\\.html"
+ },
+ {
+  "name": "hif.to",
+  "class": "HifToShortlinks",
+  "hosts": [
+   "hif.to",
+   "hil.to",
+   "hitf.to",
+   "hitf.cc",
+   "htfl.net",
+   "trbbt.net",
+   "turb.pw",
+   "tbit.to"
+  ],
+  "match": "/[^/]+(/.+)?",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "re",
+    "re": "^(https?://)[^/]+",
+    "var": "hostpart",
+    "in": "location"
+   },
+   {
+    "op": "replace",
+    "re": "^(https?://)[^/]+",
+    "in": "location",
+    "var": "turbo",
+    "value": "${1}turbobit.net"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   },
+   {
+    "op": "link",
+    "var": "turbo"
+   }
+  ],
+  "test": {
+   "url": "https://hif.to/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://turb.pw/Abc123.html"
+   },
+   "links": [
+    "https://turb.pw/Abc123.html",
+    "https://turbobit.net/Abc123.html"
+   ]
+  }
+ },
+ {
+  "name": "hypem.com-go",
+  "class": "HypemCom",
+  "hosts": [
+   "hypem.com"
+  ],
+  "match": "hypem\\.com/go/[a-z0-9]+/[A-Za-z0-9]+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://hypem.com/go/sc/Ab12",
+   "pages": {
+    "/go/sc/Ab12": "REDIRECT https://soundcloud.com/x/y"
+   },
+   "links": [
+    "https://soundcloud.com/x/y"
+   ]
+  }
+ },
+ {
+  "name": "artstation.com",
+  "class": "ArtStationComProjects",
+  "hosts": [
+   "artstation.com"
+  ],
+  "match": "artstation\\.com/projects/([A-Z0-9]+)",
+  "steps": [
+   {
+    "op": "link",
+    "value": "https://www.artstation.com/artwork/{id1}"
+   }
+  ],
+  "test": {
+   "url": "https://someone.artstation.com/projects/AbC12",
+   "pages": {},
+   "links": [
+    "https://www.artstation.com/artwork/AbC12"
+   ]
+  }
+ },
+ {
+  "name": "videofloppy.com",
+  "class": "VideofloppyCom",
+  "hosts": [
+   "videofloppy.com"
+  ],
+  "match": "videofloppy\\.com/Video/[a-f0-9\\-]+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "src=\"(https?://[^\"]+)\"[^>]*>\\s*</iframe>",
+    "var": "f",
+    "decode": "html"
+   },
+   {
+    "op": "replace",
+    "re": "/e//",
+    "in": "f",
+    "var": "f",
+    "value": "/e/"
+   },
+   {
+    "op": "link",
+    "var": "f"
+   }
+  ],
+  "test": {
+   "url": "https://videofloppy.com/Video/0a1b-2c",
+   "pages": {
+    "/Video/0a1b-2c": "<iframe width=1 src=\"https://host.example/e//xyz\"></iframe>"
+   },
+   "links": [
+    "https://host.example/e/xyz"
+   ]
+  }
+ },
+ {
+  "name": "zpaste.net",
+  "class": "ZpasteNet",
+  "hosts": [
+   "zpaste.net"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<div id=\"zPaste-links\">(.*?)</div>",
+    "var": "region",
+    "optional": true
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "in": "region"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://zpaste.net/p/Ab12",
+   "pages": {
+    "/p/Ab12": "<div id=\"zPaste-links\">https://h.example/f/1\nhttps://h.example/f/2</div>"
+   },
+   "links": [
+    "https://h.example/f/1",
+    "https://h.example/f/2"
+   ]
+  },
+  "match": "zpaste\\.net/p/[A-Za-z0-9]+"
+ },
+ {
+  "name": "videacesky.cz",
+  "class": "VideaCesky",
+  "hosts": [
+   "videacesky.cz"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~Toto video je do\u010dasn\u011b nedostupn\u00e9"
+   },
+   {
+    "op": "re",
+    "re": "title:\\s*'(.*?)'",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "file:\\s*'(http[^<>\\\"]*?)'",
+    "var": "found",
+    "all": false,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://www.videacesky.cz/video/some-film",
+   "pages": {
+    "/video/some-film": "<script>jwplayer({file: 'https://cdn.vc.cz/f.mp4', title: 'Film'})</script>"
+   },
+   "links": [
+    "https://cdn.vc.cz/f.mp4"
+   ]
+  },
+  "match": "videacesky\\.cz/video/[A-Za-z0-9\\-]+"
+ },
+ {
+  "name": "yande.re",
+  "class": "YandeRe",
+  "hosts": [
+   "yande.re"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "id=\"p(\\d+)\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found",
+    "url": "https://yande.re/post/show/{_}"
+   }
+  ],
+  "test": {
+   "url": "https://yande.re/post?tags=cat",
+   "pages": {
+    "/post": "<li id=\"p101\"></li><li id=\"p102\"></li>"
+   },
+   "links": [
+    "https://yande.re/post/show/101",
+    "https://yande.re/post/show/102"
+   ]
+  },
+  "match": "yande\\.re/post\\?tags=[^<>\\\"/]+"
+ },
+ {
+  "name": "gayfilesmonster.com",
+  "class": "GayfilesmonsterCom",
+  "hosts": [
+   "gayfilesmonster.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "\"(https?://gayfilesmonster\\.com/go\\.php\\?file=[a-zA-Z0-9_/\\+=\\-%]+)\"|<iframe[^<>]*?src=\"(http[^<>\"]+)\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://gayfilesmonster.com/some/video/a.html",
+   "pages": {
+    "/some/video/a.html": "<iframe class=x src=\"https://embed.example/v/1\"></iframe>"
+   },
+   "links": [
+    "https://embed.example/v/1"
+   ]
+  },
+  "match": "gayfilesmonster\\.com/(?:video/go\\.php\\?file=[a-zA-Z0-9_/\\+=\\-%]+|[^/]+/video/[^/]+\\.html)"
+ },
+ {
+  "name": "dw.com",
+  "class": "DwCom",
+  "hosts": [
+   "dw.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*404 - Page not found"
+   },
+   {
+    "op": "re",
+    "re": "src=\"(https?://[^\"]+master\\.m3u8)\" type=\"application/x-mpegURL\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://www.dw.com/en/some-title/video-123",
+   "pages": {
+    "/en/some-title/video-123": "<source src=\"https://hls.dw.com/x/master.m3u8\" type=\"application/x-mpegURL\">"
+   },
+   "links": [
+    "https://hls.dw.com/x/master.m3u8"
+   ]
+  },
+  "match": "dw\\.com/[a-z]{2}/[^/]+/(?:av|video)-\\d+"
+ },
+ {
+  "name": "rtl.be",
+  "class": "RtlBe",
+  "hosts": [
+   "rtl.be"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "\"contentUrl\":\\s*\"(https?://[^\"]+)\"",
+    "var": "found",
+    "all": false,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://www.rtl.be/info/video/123.aspx",
+   "pages": {
+    "/info/video/123.aspx": "<Title>Le Journal<{\"contentUrl\": \"https://stream.rtl.be/j/master.m3u8\"}"
+   },
+   "links": [
+    "https://stream.rtl.be/j/master.m3u8"
+   ]
+  },
+  "match": "rtl\\.be/.*/video/\\d+(?:\\.aspx)?"
+ },
+ {
+  "name": "ashemaletube.com-gallery",
+  "class": "SmaleTubeComGallery",
+  "hosts": [
+   "ashemaletube.com"
+  ],
+  "match": "ashemaletube\\.com/pics/\\d+/[^/]+/?",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "(https?://[^/]+/images/[^<>\\\"']+-320-\\d+\\.jpg)",
+    "var": "thumbs",
+    "all": true
+   },
+   {
+    "op": "replace",
+    "re": "-320-",
+    "in": "thumbs",
+    "var": "full",
+    "value": "-full-"
+   },
+   {
+    "op": "link",
+    "var": "full"
+   }
+  ],
+  "test": {
+   "url": "https://www.ashemaletube.com/pics/12/some-gallery/",
+   "pages": {
+    "/pics/12/some-gallery/": "<img src=\"https://cdn.ast.com/images/a/b-320-1.jpg\"><img src=\"https://cdn.ast.com/images/a/c-320-2.jpg\">"
+   },
+   "links": [
+    "https://cdn.ast.com/images/a/b-full-1.jpg",
+    "https://cdn.ast.com/images/a/c-full-2.jpg"
+   ]
+  }
  }
 ]
