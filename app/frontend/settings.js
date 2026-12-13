@@ -23,6 +23,7 @@ function accountsBody() {
   return `<div class="settings-body" data-testid="settings-accounts">
     <h2>${icon("premium")}${current}</h2>
     <p class="hint">Logins for hosters and for sites, ftp servers and proxies that ask for a basic authentication (the same list as the Account Manager). Passwords are kept in your system keychain, never in a file.</p>
+    <p class="hint" data-testid="acc-token-hint">API token services: for real-debrid.com, alldebrid.com, premiumize.me and 1fichier.com put the API token or API key in the password field (the username can be anything). With one of these accounts the links of the sites the service supports go through it.</p>
     <table class="plain" data-testid="accounts-table"><thead><tr><th>Hoster</th><th>Username</th><th>Added</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <h2>Add account</h2>
     <div class="srow"><span>Hoster (domain)</span><input type="text" data-testid="acc-host" placeholder="example.org"></div>
