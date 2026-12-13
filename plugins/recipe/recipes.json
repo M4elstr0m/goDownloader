@@ -4086,5 +4086,56 @@
    "file": "https://cdn.donmai.us/original/77.png",
    "name": "77.png"
   }
+ },
+ {
+  "name": "wallhaven.cc",
+  "class": "WallhavenCc",
+  "kind": "hoster",
+  "hosts": [
+   "wallhaven.cc",
+   "whvn.cc"
+  ],
+  "match": "(?:wallhaven\\.cc|whvn\\.cc)/(?:w/)?([a-z0-9]+)$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://wallhaven.cc/w/{id1}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "name=\"title\" content=\"([^\"]+) \\| \\d+x\\d+ Wallpaper\"",
+    "var": "tags",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "(https?://[^/]+/full/[^\"]+)",
+    "var": "dl"
+   },
+   {
+    "op": "re",
+    "in": "dl",
+    "re": "(\\.[A-Za-z0-9]+)$",
+    "var": "ext"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{tags}{ext}"
+   }
+  ],
+  "test": {
+   "url": "https://wallhaven.cc/w/9oe8yd",
+   "pages": {
+    "/w/9oe8yd": "<meta name=\"title\" content=\"L\u00e9a Pinto, Goat (movie), digital art, artwork, illustration, digital painting, concept art, environment, ultrawide, wide screen, street, architecture, night, stars, nature, plants, trees, outdoors, stairs, traffic lights, hotel, low light, power lines, signs, railing, steps, basketball, window | 3840x1634 Wallpaper\">\n<img src=\"https://w.wallhaven.cc/full/9o/wallhaven-9oe8yd.jpg\">\n<dt>Size</dt><dd>2.7 MiB</dd>"
+   },
+   "file": "https://w.wallhaven.cc/full/9o/wallhaven-9oe8yd.jpg",
+   "name": "L\u00e9a Pinto, Goat (movie), digital art, artwork, illustration, digital painting, concept art, environment, ultrawide, wide screen, street, architecture, night, stars, nature, plants, trees, outdoor.jpg"
+  }
  }
 ]
