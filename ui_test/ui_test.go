@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/chromedp/chromedp"
 
@@ -63,7 +64,7 @@ func TestLayoutMatchesReference(t *testing.T) {
 		t.Fatal("Start all Downloads must be disabled while the grabber is empty")
 	}
 	var unavailable bool
-	p.eval(`document.querySelector('[data-testid=tb-clipboard]').disabled`, &unavailable)
+	p.eval(`document.querySelector('[data-testid=tb-reconnect]').disabled`, &unavailable)
 	if !unavailable {
 		t.Fatal("unimplemented toolbar toggles must be disabled")
 	}
@@ -553,4 +554,26 @@ func TestPackagizerPage(t *testing.T) {
 	p.click("cat-Packagizer")
 	p.click("pack-remove-0")
 	p.waitJS(`document.querySelector('[data-testid=pack-empty]')`)
+}
+
+func TestClipboardObserver(t *testing.T) {
+	p := newPage(t)
+	p.eval(`window.__clip = 'old text without links'; navigator.clipboard.readText = async () => window.__clip; true`, nil)
+	p.click("tb-clipboard")
+	p.waitJS(`document.querySelector('[data-testid=tb-clipboard]').classList.contains('pressed')`)
+	p.eval(fmt.Sprintf(`window.__clip = 'look at %s please'; true`, p.fileURL("/files/from-clipboard.bin")), nil)
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+	if got := p.texts("#panel-grabber tr.link td.name"); !strings.Contains(got[0], "from-clipboard.bin") {
+		t.Fatalf("%v", got)
+	}
+	p.waitJS(`document.querySelector('[data-testid=tab-grabber]').classList.contains('active')`)
+
+	p.eval(`window.__godl.store.links.size`, nil)
+	p.click("tb-clipboard")
+	p.waitJS(`!document.querySelector('[data-testid=tb-clipboard]').classList.contains('pressed')`)
+	p.eval(fmt.Sprintf(`window.__clip = '%s'; true`, p.fileURL("/files/ignored.bin")), nil)
+	time.Sleep(2500 * time.Millisecond)
+	if n := p.count("#panel-grabber tr.link"); n != 1 {
+		t.Fatalf("a disabled observer must not add links, grabber has %d", n)
+	}
 }

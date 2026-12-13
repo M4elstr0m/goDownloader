@@ -19,7 +19,7 @@ const toolbar = [
   ["move-down", "down", "Move selected down", () => move("down")],
   ["move-bottom", "bottom", "Move selected to bottom", () => move("bottom")],
   "|",
-  ["clipboard", "clipboard", "Clipboard observer (not implemented yet)", null],
+  ["clipboard", "clipboard", "Clipboard observer: add links copied to the clipboard", () => toggleClipboard()],
   ["reconnect", "reconnect", "Automatic reconnect (not implemented yet)", null],
   ["premium", "premium", "Use premium accounts (not implemented yet)", null],
   ["clear", "clear", "Remove finished downloads", () => call("ClearFinished")],
@@ -27,6 +27,46 @@ const toolbar = [
   ["update", "update", "Check for updates (not implemented yet)", null],
   ["help", "help", "About", () => openAbout()],
 ];
+
+let clipboardOn = localStorage.getItem("clipboardObserver") === "1";
+let lastClip = null;
+let clipTimer = null;
+const linkRe = /\b(?:https?|ftp):\/\/[^\s<>"'`]+/gi;
+
+async function readClipboard() {
+  try {
+    return await navigator.clipboard.readText();
+  } catch {
+    return null;
+  }
+}
+
+async function pollClipboard() {
+  if (!clipboardOn || document.visibilityState !== "visible") return;
+  const text = await readClipboard();
+  if (text == null || text === lastClip) return;
+  lastClip = text;
+  if (!(text.match(linkRe) || []).length) return;
+  try {
+    const links = (await call("Grab", text, { dir: "", package: "", comment: "" })) || [];
+    if (links.length) selectTab("grabber");
+  } catch (e) {
+    err(e);
+  }
+}
+
+function applyClipboardState() {
+  document.querySelector('[data-testid="tb-clipboard"]')?.classList.toggle("pressed", clipboardOn);
+  clearInterval(clipTimer);
+  clipTimer = clipboardOn ? setInterval(pollClipboard, 1000) : null;
+}
+
+async function toggleClipboard() {
+  clipboardOn = !clipboardOn;
+  localStorage.setItem("clipboardObserver", clipboardOn ? "1" : "0");
+  lastClip = clipboardOn ? await readClipboard() : null;
+  applyClipboardState();
+}
 
 function move(where) {
   const ids = getSelected();
@@ -37,6 +77,7 @@ function renderToolbar() {
   $("toolbar").innerHTML = toolbar
     .map((t) => (t === "|" ? '<div class="tb-sep"></div>' : `<button class="tb ${t[3] ? "" : "unavailable"}" data-testid="tb-${t[0]}" title="${esc(t[2])}" ${t[3] ? "" : "disabled"}>${icon(t[1])}</button>`))
     .join("");
+  applyClipboardState();
   $("toolbar").addEventListener("click", (e) => {
     const b = e.target.closest("button.tb");
     if (!b) return;
