@@ -5032,5 +5032,196 @@
    ]
   },
   "match": "taiwebs\\.com/.+\\d+\\.html$"
+ },
+ {
+  "name": "fileshare.ro",
+  "class": "FileshareRo",
+  "hosts": [
+   "fileshare.ro"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*Acest fisier nu exista"
+   },
+   {
+    "op": "re",
+    "re": "<title>FileShare Download ([^<>\\\"]*?)</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<H3>([^<>\\\"]*?)</H3>"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "(/download/[^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "http://fileshare.ro/e123",
+   "pages": {
+    "/e123": "<title>FileShare Download doc.pdf</title><a href=\"/download/abc/doc.pdf\">dl</a>"
+   },
+   "file": "http://fileshare.ro/download/abc/doc.pdf",
+   "name": "doc.pdf"
+  },
+  "match": "fileshare\\.ro/e\\d+"
+ },
+ {
+  "name": "files.inbox.lv",
+  "class": "InboxLv",
+  "hosts": [
+   "inbox.lv"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<>\\\"]+) - Inbox\\.lv Files</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "\"([^\"]*/download/[^\"]+)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://files.inbox.lv/ticket/abc123",
+   "pages": {
+    "/ticket/abc123": "<title>notes.txt - Inbox.lv Files</title><a href=\"/download/abc123/notes.txt\">"
+   },
+   "file": "https://files.inbox.lv/download/abc123/notes.txt",
+   "name": "notes.txt"
+  },
+  "match": "files\\.inbox\\.lv/(?:ticket|shared/file)/[a-f0-9]+"
+ },
+ {
+  "name": "easypaste.org",
+  "class": "PrzeklejOrg",
+  "hosts": [
+   "przeklej.org",
+   "easypaste.org"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{origin}{path}?lang=en"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*file was removed\\s*<|>File does not exist<"
+   },
+   {
+    "op": "re",
+    "re": "\"name\":\\s*\"(.*?)\",",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "(?i)\"(/file/download/\\w+.*?)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://easypaste.org/file/AbC12",
+   "pages": {
+    "/file/AbC12": "\"name\": \"data.bin\",<script>x</script> \"/file/download/AbC12?x=1\""
+   },
+   "file": "https://easypaste.org/file/download/AbC12?x=1",
+   "name": "data.bin"
+  },
+  "match": "/file/[A-Za-z0-9]+"
+ },
+ {
+  "name": "upfiles.io-folder",
+  "class": "UpfilesIoFolder",
+  "hosts": [
+   "upfiles.io"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<h3>Folder\\s*: ([^<]+)</h3>",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "/f/"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://upfiles.io/f/Ab12",
+   "pages": {
+    "/f/Ab12": "<h3>Folder : Stuff</h3><a href=\"https://upfiles.io/Zz9\">f</a>"
+   },
+   "links": [
+    "https://upfiles.io/Zz9"
+   ]
+  },
+  "match": "upfiles\\.io/f/[A-Za-z0-9]+"
  }
 ]
