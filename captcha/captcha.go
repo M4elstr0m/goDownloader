@@ -21,6 +21,7 @@ type Challenge struct {
 	Kind    string    `json:"kind"`
 	Prompt  string    `json:"prompt"`
 	Image   string    `json:"image"`
+	SiteKey string    `json:"sitekey,omitempty"`
 	Created time.Time `json:"created"`
 }
 

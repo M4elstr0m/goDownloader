@@ -43,11 +43,12 @@ type Capabilities struct {
 }
 
 type Service struct {
-	Version  string
-	themeDir string
-	picker   FolderPicker
-	upd      *updater.Client
-	updRel   *updater.Release
+	Version       string
+	themeDir      string
+	picker        FolderPicker
+	upd           *updater.Client
+	captchaScript string
+	updRel        *updater.Release
 
 	eng          *engine.Engine
 	accounts     *accounts.Manager

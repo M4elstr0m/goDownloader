@@ -3,8 +3,10 @@
 package uitest
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"godownloader/captcha"
 	"io"
 	"net/http"
 	"os"
@@ -59,4 +61,14 @@ func TestLiveStopStartThroughTheUI(t *testing.T) {
 		t.Fatalf("resumed file differs (stopped with %d bytes)", stoppedAt)
 	}
 	t.Logf("stopped at %d bytes, resumed to %d", stoppedAt, len(got))
+}
+
+func TestLiveRecaptchaWidgetRendersWithGoogleTestKey(t *testing.T) {
+	if _, err := http.Get("https://www.google.com/recaptcha/api.js"); err != nil {
+		t.Skip("network unavailable")
+	}
+	p := newPage(t)
+	go p.svc.Engine().Captcha().Solve(context.Background(), captcha.Challenge{Host: "demo.example", Kind: "recaptcha2", SiteKey: "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"})
+	p.waitJS(`document.querySelector('[data-testid=captcha-dialog]').open`)
+	p.waitJS(`document.querySelector('[data-testid=captcha-frame]').contentDocument?.querySelector('iframe[src*="recaptcha"]')`)
 }

@@ -24,6 +24,7 @@ func (s *Service) Handler() (http.Handler, error) {
 		return nil, err
 	}
 	mux := http.NewServeMux()
+	mux.Handle("/captcha/widget", s.WidgetHandler())
 	mux.Handle("/", http.FileServerFS(sub))
 	mux.HandleFunc("GET /api/events", s.serveEvents)
 	mux.HandleFunc("POST /api/{method}", s.serveCall)

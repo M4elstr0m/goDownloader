@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; script-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>goDownloader</title>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="style.css">
@@ -35,7 +35,7 @@
     <h2>Captcha required <span id="captchaCount" data-testid="captcha-count"></span></h2>
     <p id="captchaWhat" data-testid="captcha-what"></p>
     <p id="captchaPrompt" data-testid="captcha-prompt"></p>
-    <div class="captcha-image"><img id="captchaImage" data-testid="captcha-image" alt="captcha"></div>
+    <div class="captcha-image"><img id="captchaImage" data-testid="captcha-image" alt="captcha"><iframe id="captchaFrame" data-testid="captcha-frame" title="captcha" hidden sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe></div>
     <input id="captchaAnswer" data-testid="captcha-answer" type="text" autocomplete="off" spellcheck="false">
     <div class="dialog-actions">
       <button id="captchaLater" data-testid="captcha-later">Later</button>
