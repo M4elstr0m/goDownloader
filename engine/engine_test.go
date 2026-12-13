@@ -365,3 +365,26 @@ func TestOverwriteReplacesExisting(t *testing.T) {
 		t.Fatal("not overwritten")
 	}
 }
+
+func TestGrabExpandsDirectoryIndex(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/pub/" {
+			w.Header().Set("Content-Type", "text/html")
+			w.Write([]byte(`<h1>Index of /pub/</h1><a href="one.bin">one</a><a href="two.bin">two</a>`))
+			return
+		}
+		http.ServeContent(w, r, "f", time.Time{}, bytes.NewReader([]byte("12345")))
+	}))
+	defer srv.Close()
+	e := newEngine(t, t.TempDir())
+	got := e.Grab(context.Background(), []string{srv.URL + "/pub/", srv.URL + "/solo.bin"}, engine.Options{})
+	if len(got) != 3 {
+		t.Fatalf("want 3 links, got %d: %+v", len(got), got)
+	}
+	if got[0].Package != "pub" || got[1].Package != "pub" || got[2].Package != "Various Package" {
+		t.Fatalf("packages: %q %q %q", got[0].Package, got[1].Package, got[2].Package)
+	}
+	if got[0].Name != "one.bin" || got[0].Size != 5 || !got[0].Online {
+		t.Fatalf("%+v", got[0])
+	}
+}

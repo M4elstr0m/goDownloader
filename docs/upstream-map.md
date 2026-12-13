@@ -45,3 +45,31 @@ BouncyCastle, brotli, jna, Rhino JS, zip4j, 7zip bindings, sqljet, svnkit, UPnP 
 8. Extensions (archive extraction), scripter, MyJDownloader-like API (only if wanted).
 
 Status: this order is a proposal. It was not approved before work continued, see ADR 0002.
+
+## Measured source sizes (svn checkout, 2026-12-13)
+
+Source: `svn://svn.jdownloader.org/jdownloader/trunk`, checked out into `upstream/trunk` (gitignored, about 3 GB). Lines are Java lines, files in parentheses.
+
+| Package | Lines | Files |
+|---|---|---|
+| `jd/plugins/hoster` | 323,423 | 1,136 |
+| `jd/plugins/decrypter` | 159,542 | 660 |
+| `org/jdownloader/gui` | 67,916 | 439 |
+| `org/jdownloader/plugins` (shared components) | 61,404 | 374 |
+| `org/jdownloader/extensions` | 45,720 | 297 |
+| `org/jdownloader/api` | 27,869 | 243 |
+| `org/jdownloader/captcha` | 20,155 | 127 |
+| `org/jdownloader/controlling` | 19,714 | 154 |
+| `jd/controlling/downloadcontroller` | 13,897 | 43 |
+| `jd/controlling/reconnect` | 13,418 | 91 |
+| `jd/controlling/linkcrawler` | 7,810 | 35 |
+| `jd/plugins/download` | 7,412 | 24 |
+| `jd/controlling/linkcollector` | 5,966 | 25 |
+| `org/jdownloader/settings` | 5,856 | 41 |
+| `org/jdownloader/downloader` | 5,605 | 13 |
+| `jd/controlling/proxy` | 2,937 | 17 |
+| `jd/controlling/packagecontroller` | 2,019 | 12 |
+| `org/jdownloader/scripting` | 1,892 | 4 |
+| `jd/controlling/captcha` | 827 | 11 |
+
+Observation: plugins are 483k of roughly 750k lines, so parity is mostly a plugin effort. A single hoster is typically 300 to 1,500 lines of Java, most of it error handling and account code that collapses in Go.
