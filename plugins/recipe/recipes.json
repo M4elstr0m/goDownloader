@@ -6765,5 +6765,320 @@
    "name": "12.mp4"
   },
   "match": "boysfood\\.com/(?:(?:free-porn-videos|videos)/\\d+/[a-z0-9\\-]+|embed/\\d+/?)"
+ },
+ {
+  "name": "terabytez.org",
+  "class": "TerabytezOrgHelper",
+  "kind": "decrypter",
+  "hosts": [
+   "terabytez.org"
+  ],
+  "match": "/[a-f0-9]{16}(?:/[^/]+)?$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://terabytez.org/0123456789abcdef",
+   "pages": {
+    "/0123456789abcdef": "REDIRECT https://hoster.example/f/7"
+   },
+   "links": [
+    "https://hoster.example/f/7"
+   ]
+  }
+ },
+ {
+  "name": "kshared.com-folder",
+  "class": "KsharedComFolder",
+  "hosts": [
+   "kshared.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<h2 class=\"name wordwrap s18 b font\"[^>]*>([^<]+)</h2>",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "/folder/"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://www.kshared.com/folder/Ab12",
+   "pages": {
+    "/folder/Ab12": "<h2 class=\"name wordwrap s18 b font\">Pack</h2><a href=\"https://www.kshared.com/file/Zz9/a.zip\">a</a>"
+   },
+   "links": [
+    "https://www.kshared.com/file/Zz9/a.zip"
+   ]
+  },
+  "match": "/folder/[A-Za-z0-9]+(?:/[^/]+)?$"
+ },
+ {
+  "name": "ufile.io-folder",
+  "class": "UfileIoFolder",
+  "hosts": [
+   "ufile.io",
+   "uploadfiles.io"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<h2>([^<]+)</h2>",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "/f/"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://ufile.io/f/Ab12",
+   "pages": {
+    "/f/Ab12": "<h2>Folder</h2><a href=\"https://ufile.io/abc123\">f</a>"
+   },
+   "links": [
+    "https://ufile.io/abc123"
+   ]
+  },
+  "match": "/f/[A-Za-z0-9]+$"
+ },
+ {
+  "name": "send.now-folder",
+  "class": "SendNowFolder",
+  "hosts": [
+   "send.now",
+   "send.cm",
+   "sendit.cloud",
+   "usersfiles.com",
+   "tusfiles.com",
+   "tusfiles.net",
+   "userscloud.com",
+   "usercdn.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "href=\"(/[a-z0-9]{12})\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://send.now/s/Folder",
+   "pages": {
+    "/s/Folder": "<a href=\"/abcdefghij12\">a</a><a href=\"/klmnopqrst34\">b</a>"
+   },
+   "links": [
+    "https://send.now/abcdefghij12",
+    "https://send.now/klmnopqrst34"
+   ]
+  },
+  "match": "/(?:e|s)/.+"
+ },
+ {
+  "name": "pixhost-gallery",
+  "class": "PixhostToGallery",
+  "hosts": [
+   "pixhost.cc",
+   "pixhost.to",
+   "pixho.st",
+   "workingproxy.link"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<h2>\\s*([^<]+)\\s*</h2>",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "/gallery/|pixhost\\.to/?$"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://pixhost.to/gallery/AbC",
+   "pages": {
+    "/gallery/AbC": "<h2>Holiday</h2><a href=\"https://pixhost.to/show/1/a.jpg\">a</a>"
+   },
+   "links": [
+    "https://pixhost.to/show/1/a.jpg"
+   ]
+  },
+  "match": "/gallery/[A-Za-z0-9]+"
+ },
+ {
+  "name": "hotpic.cc-album",
+  "class": "HotpicCcGallery",
+  "hosts": [
+   "hotpic.cc",
+   "hotpic.me"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<]+?)(?:\\s*[-|]\\s*HotPic\\.[A-Za-z]+)?\\s*</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "<a[^>]*href=\"(https?://[^\"]+/i/[A-Za-z0-9]+)\"[^>]*title=\"[^\"]*\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://hotpic.cc/album/Ab1",
+   "pages": {
+    "/album/Ab1": "<title>Album - HotPic.cc</title><a href=\"https://hotpic.cc/i/Zz1\" title=\"x\">"
+   },
+   "links": [
+    "https://hotpic.cc/i/Zz1"
+   ]
+  },
+  "match": "/album/[A-Za-z0-9]+"
+ },
+ {
+  "name": "swiftuploads-folder",
+  "class": "SwiftuploadsComFolder",
+  "hosts": [
+   "swiftuploads.com",
+   "uploadzap.com",
+   "akirabox.com",
+   "akirabox.to",
+   "filearn.top",
+   "up4share.org"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "/folder"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://swiftuploads.com/Ab12/folder",
+   "pages": {
+    "/Ab12/folder": "<a href=\"https://swiftuploads.com/Zz9a\">f</a>"
+   },
+   "links": [
+    "https://swiftuploads.com/Zz9a"
+   ]
+  },
+  "match": "/[A-Za-z0-9]+/folder$"
  }
 ]
