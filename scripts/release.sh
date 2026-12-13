@@ -37,6 +37,18 @@ for t in "${targets[@]}"; do
       echo "  desktop UI not built for $name (needs GTK and WebKitGTK dev packages)"
     fi
   fi
+  if [ "$os" = windows ]; then
+    if CGO_ENABLED=0 GOOS=windows GOARCH="$arch" go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=$version -X godownloader/updater.Repo=$repo -X godownloader/updater.PublicKey=$pubkey" -o "$stage/godownloader.exe" ./cmd/godownloader 2>/dev/null; then
+      echo "  with desktop UI ($name)"
+    else
+      echo "  desktop UI not built for $name"
+    fi
+  fi
+  if [ "$os" = darwin ] && [ "$(go env GOHOSTOS)" = darwin ] && [ "$arch" = "$(go env GOHOSTARCH)" ]; then
+    if CGO_ENABLED=1 GOOS=darwin GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo -X godownloader/updater.PublicKey=$pubkey" -o "$stage/godownloader" ./cmd/godownloader 2>/dev/null; then
+      echo "  with desktop UI ($name)"
+    fi
+  fi
   cp README.md DISCLAIMER.md LICENSE "$stage/"
   cp assets/godownloader.svg "$stage/"
   if [ "$os" = windows ]; then
