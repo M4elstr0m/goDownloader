@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"godownloader/plugin"
+	"godownloader/transfer"
 )
 
 func (e *Engine) SetPriority(ids []int, priority int) {
@@ -97,6 +98,53 @@ func (e *Engine) Rename(id int, name string) error {
 	}
 	l.Name = name
 	e.emitLocked(EventState, l)
+	e.saveLocked()
+	return nil
+}
+
+func (e *Engine) SetPackage(ids []int, name string) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return errors.New("enter a package name")
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, id := range ids {
+		if l := e.find(id); l != nil {
+			l.Package = name
+			e.emitLocked(EventState, l)
+		}
+	}
+	e.saveLocked()
+	e.publishLocked(Event{Kind: EventOrder})
+	return nil
+}
+
+func (e *Engine) SetFolder(ids []int, dir string) error {
+	dir = strings.TrimSpace(dir)
+	if dir == "" {
+		return errors.New("enter a folder")
+	}
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(e.settings.DownloadDir, dir)
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, id := range ids {
+		l := e.find(id)
+		if l == nil {
+			continue
+		}
+		if l.State == Downloading || l.State == Finished || fileExists(transfer.PartPath(l.Dest)) {
+			return fmt.Errorf("%s was already started, only waiting links can change folder", l.Name)
+		}
+	}
+	for _, id := range ids {
+		if l := e.find(id); l != nil {
+			l.Dest = filepath.Join(dir, filepath.Base(l.Dest))
+			e.emitLocked(EventState, l)
+		}
+	}
 	e.saveLocked()
 	return nil
 }

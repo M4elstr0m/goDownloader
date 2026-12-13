@@ -434,3 +434,7 @@ func (s *Service) SetEnabled(ids []int, enabled bool) { s.eng.SetEnabled(ids, en
 func (s *Service) SetPassword(ids []int, password string) { s.eng.SetPassword(ids, password) }
 
 func (s *Service) Rename(id int, name string) error { return s.eng.Rename(id, name) }
+
+func (s *Service) SetPackage(ids []int, name string) error { return s.eng.SetPackage(ids, name) }
+
+func (s *Service) SetFolder(ids []int, dir string) error { return s.eng.SetFolder(ids, dir) }
