@@ -115,6 +115,12 @@ func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, er
 		return nil, err
 	}
 	e := engine.New(engine.Config{
+		OnSettings: func(st engine.Settings) {
+			if b, err := json.MarshalIndent(st, "", "  "); err == nil {
+				os.MkdirAll(filepath.Dir(settingsPath), 0o755)
+				os.WriteFile(settingsPath, b, 0o600)
+			}
+		},
 		Accounts:  acc,
 		Settings:  settings,
 		Registry:  reg,
@@ -287,12 +293,7 @@ func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) 
 }
 
 func (s *Service) SetSettings(in engine.Settings) engine.Settings {
-	out := s.eng.SetSettings(in)
-	if b, err := json.MarshalIndent(out, "", "  "); err == nil {
-		os.MkdirAll(filepath.Dir(s.settingsPath), 0o755)
-		os.WriteFile(s.settingsPath, b, 0o600)
-	}
-	return out
+	return s.eng.SetSettings(in)
 }
 
 func (s *Service) SetNotifier(f func(title, body string)) { s.notify = f }

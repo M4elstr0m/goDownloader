@@ -33,16 +33,13 @@ Last updated: 2026-12-13, end of the second autonomous session (about one hour o
 - Tests: see `testing.md`. All pass with `go test -race ./...`, plus `scripts/smoke-desktop.sh`.
 - Release tooling: `just release <tag>` dry run default, `--draft`, `--publish`; Linux package includes the UI; installers for Linux/macOS/Windows.
 
-## Known gaps (deliberate, see ADR 0010)
-- Clipboard observer works through `navigator.clipboard` (tested with a stubbed clipboard); it is unverified in the Wails window, where WebKitGTK may require a permission or secure context. A native clipboard read through Wails is the fallback to try.
-- Controls without backend are rendered disabled with a tooltip: premium toggle, update check, Load Linkcontainer, Backup, Restart, Exit, Extract Files, online help, and the Settings categories other than General and Account Manager.
-- Browse buttons exist only in the Wails window (native folder dialog); web mode hides them. The native dialog itself is not automated (blocked.md B5).
-- Web mode is loopback-only with host, origin and content-type guards (ADR 0012).
-- Not implemented: Contribute tab and ad banner (omitted on purpose), My.JDownloader, tray icon, notifications, log view, packagizer, advanced filters and packagizer conditions (only regex rules exist), proxies, extraction, reconnect, scripter, HLS/DASH, ffmpeg muxing.
-- reCAPTCHA/hCaptcha challenge types (image and text work).
-- Plugins still to port, by fame (no honest way to do all ~1,800 upstream classes; many are variants of a few site engines, XFileSharing first): YouTube, Mega, Imgur, Reddit, Twitter/X, Vimeo, Twitch, SoundCloud, TikTok, Instagram, Facebook, GoFile, 1fichier, Rapidgator, Turbobit, Nitroflare, Katfile, WeTransfer, OneDrive, Box, FTP.
-- Windows and macOS: only the CLI is packaged, UI builds untested. Windows install script untested.
-- Upstream comparison tests: behavior was read from source (`upstream/trunk`), no automated diff against the Java app yet.
+## Known gaps (only things that cannot be done from here)
+- macOS UI binary: needs a Mac (CGO and Xcode). The Windows UI is cross-built, Linux builds natively.
+- GoFile (client identity check), Twitter/X, Twitch, TikTok, YouTube, SoundCloud and Reddit live use: blocked.md B7 and B9. SoundCloud, Mega, XFileSharing, YetiShare, paste sites and Bandcamp are only verified against fake sites.
+- Mega MAC integrity check (cannot be verified without a real file), Mega folders.
+- reCAPTCHA keys bound to a site's domain only work where the vendor allows our origin.
+- Instagram and Facebook need a login.
+- Contribute tab and ad banner are omitted on purpose.
 
 ## Next
 1. Maintainer: review `upstream-map.md` port order and ADRs 0008 to 0011.
