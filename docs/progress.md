@@ -7,6 +7,14 @@ Last updated: 2026-12-13, end of the second autonomous session (about one hour o
 - Skipped on purpose: Imgur and other plugins that need keys (B8), encrypted HLS, reCAPTCHA, tray, My.JDownloader, updater, ad banner and Contribute tab.
 - Needed from the maintainer: review of ADRs 0008 to 0012; decision on B7 (GoFile via official API with a user token?); a macOS and a Windows machine or runner for UI builds (B6); say which plugins matter most next; supply the theme file when ready (`app/frontend/theme.css` or a file in `<config>/themes/`).
 
+## Session 4 summary (autonomous hour, 2026-12-13)
+- Brief reread and compliance gaps closed: NOTICE.md credits the original authors (also in About), license rows for new dependencies, ADR 0015 for features requested after the brief.
+- Dark default theme, built-in Classic Light, user CSS themes with editor, import from file, custom CSS, validation and CSP (`docs/themes.md`).
+- Plugins added: FTP (resume with REST), generic web page media crawler (og:video, JSON-LD, video/audio/source tags, script URLs; recursion through the matching plugin). GoFile implemented but REJECTED by the live service (blocked.md B7, needs the maintainer's decision).
+- Real-site tests (`just test-live`): HTTP, archive.org, HLS, FTP, a web page with an HTML5 video, and UI-driven stop/start all pass against real servers with legal files; resume proven over HTTP Range and FTP REST. `just test-e2e` kills the real app with SIGKILL mid-download and resumes after restart.
+- Hardening: stall timeouts, HTTP client timeouts, duplicate links ignored, bounded grab concurrency, corrupt queue or accounts file no longer blocks startup, permanent file errors not retried, Ed25519 signed updates (`tools/sign`), fuzz targets that found and fixed 3 bugs, hostile-name rendering test.
+- Not done: porting every upstream plugin (about 1,800 classes; see below), reCAPTCHA, tray, notifications, proxies, macOS and Windows UI builds, automated comparison against upstream behavior (only read from source). Live tests for Pixeldrain, Dropbox, MediaFire and Google Drive were not possible without accounts or a sample file I can vouch for.
+
 ## Done (session 3 additions)
 - Resume verified end to end: stop mid-download, restart a fresh engine from the saved queue, transfer continues at a non-zero offset, hash matches (`engine` test, 1 and 4 connections).
 - GoFile plugin (upstream flow). Self-updater from GitHub releases (ADR 0014) with Help, Find Updates dialog. Attribution trailers re-enabled (ADR 0013).
@@ -27,7 +35,7 @@ Last updated: 2026-12-13, end of the second autonomous session (about one hour o
 - Web mode is loopback-only with host, origin and content-type guards (ADR 0012).
 - Not implemented: Contribute tab and ad banner (omitted on purpose), My.JDownloader, tray icon, notifications, log view, packagizer, advanced filters and packagizer conditions (only regex rules exist), proxies, extraction, reconnect, scripter, HLS/DASH, ffmpeg muxing.
 - reCAPTCHA/hCaptcha challenge types (image and text work).
-- Plugins still to port, by fame: YouTube, Mega, Imgur, Reddit, Twitter/X, Vimeo, Twitch, SoundCloud, TikTok, Instagram, Facebook, GoFile, 1fichier, Rapidgator, Turbobit, Nitroflare, Katfile, WeTransfer, OneDrive, Box, FTP.
+- Plugins still to port, by fame (no honest way to do all ~1,800 upstream classes; many are variants of a few site engines, XFileSharing first): YouTube, Mega, Imgur, Reddit, Twitter/X, Vimeo, Twitch, SoundCloud, TikTok, Instagram, Facebook, GoFile, 1fichier, Rapidgator, Turbobit, Nitroflare, Katfile, WeTransfer, OneDrive, Box, FTP.
 - Windows and macOS: only the CLI is packaged, UI builds untested. Windows install script untested.
 - Upstream comparison tests: behavior was read from source (`upstream/trunk`), no automated diff against the Java app yet.
 

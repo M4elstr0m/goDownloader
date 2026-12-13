@@ -658,3 +658,22 @@ func TestFindUpdatesInADevelopmentBuild(t *testing.T) {
 		t.Fatal("no update button without an update")
 	}
 }
+
+func TestHostileNamesAreShownAsTextOnly(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(p.fileURL("/files/a.bin"), [2]string{"add-package", `<img src=x onerror="window.__pwned=1">`}, [2]string{"add-comment", `"><svg onload="window.__pwned=2">`})
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=finished]')`)
+	var pwned any
+	p.eval(`window.__pwned ?? null`, &pwned)
+	if pwned != nil {
+		t.Fatalf("script injected through a package or comment: %v", pwned)
+	}
+	if n := p.count("#panel-downloads img, #panel-downloads svg[onload]"); n != 0 {
+		t.Fatalf("markup from user data became elements: %d", n)
+	}
+	if got := p.texts("#panel-downloads tr.package td.name"); len(got) != 1 || !strings.Contains(got[0], `<img src=x`) {
+		t.Fatalf("the text must be displayed literally: %v", got)
+	}
+}
