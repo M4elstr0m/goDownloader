@@ -588,3 +588,31 @@ func TestSkipExistingFile(t *testing.T) {
 		t.Fatal("existing file must be left alone")
 	}
 }
+
+func TestLinkFilters(t *testing.T) {
+	srv := rangeServer(randomBytes(10))
+	defer srv.Close()
+	e := newEngine(t, t.TempDir())
+	s := e.Settings()
+	s.Filters = []engine.FilterRule{
+		{Enabled: true, Field: "name", Pattern: `\.(txt|nfo)$`},
+		{Enabled: false, Field: "name", Pattern: `\.mkv$`},
+		{Enabled: true, Field: "url", Pattern: `/ads/`},
+		{Enabled: true, Field: "name", Pattern: `(unclosed`},
+	}
+	e.SetSettings(s)
+	got := e.Grab(context.Background(), []string{srv.URL + "/a.mkv", srv.URL + "/readme.TXT", srv.URL + "/ads/b.zip", srv.URL + "/c.zip"}, engine.Options{})
+	var names []string
+	for _, l := range got {
+		names = append(names, l.Name)
+	}
+	if strings.Join(names, ",") != "a.mkv,c.zip" {
+		t.Fatalf("kept %v", names)
+	}
+	if err := engine.ValidateFilters(s.Filters); err == nil {
+		t.Fatal("invalid regex must be reported")
+	}
+	if err := engine.ValidateFilters([]engine.FilterRule{{Enabled: true, Field: "bogus", Pattern: "x"}}); err == nil {
+		t.Fatal("unknown field must be reported")
+	}
+}

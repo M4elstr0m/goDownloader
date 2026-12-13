@@ -5,7 +5,7 @@ import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
   ["General", "home", true], ["Reconnect", "reconnect"], ["Connection Manager", "download"], ["Account Manager", "premium", true],
-  ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings"], ["Notifications", "help"],
+  ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings"], ["Notifications", "help"], ["Linkgrabber Filter", "grabber", true],
 ];
 
 export async function saveSettings(patch) {
@@ -32,6 +32,34 @@ function accountsBody() {
   </div>`;
 }
 
+let filterError = "";
+
+function filtersBody() {
+  const rules = store.settings.filters || [];
+  const rows = rules.length
+    ? rules.map((r, i) => `<tr data-testid="filter-row-${i}"><td><input type="checkbox" data-filter-toggle="${i}" data-testid="filter-enabled-${i}" ${r.enabled ? "checked" : ""}></td><td>${esc(r.field)}</td><td><code>${esc(r.pattern)}</code></td><td><button data-filter-remove="${i}" data-testid="filter-remove-${i}">Remove</button></td></tr>`).join("")
+    : '<tr><td colspan="4" class="empty" data-testid="filter-empty">No filters yet.</td></tr>';
+  return `<div class="settings-body" data-testid="settings-filters">
+    <h2>${icon("grabber")}Linkgrabber Filter</h2>
+    <p class="hint">Links matching an enabled rule are dropped while collecting links. Patterns are case-insensitive regular expressions.</p>
+    <table class="plain" data-testid="filters-table"><thead><tr><th>On</th><th>Match</th><th>Pattern</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <h2>Add filter</h2>
+    <div class="srow"><span>Match against</span><select data-testid="filter-field"><option value="name">File name</option><option value="url">URL</option><option value="host">Hoster</option></select></div>
+    <div class="srow"><span>Regular expression</span><input type="text" data-testid="filter-pattern" placeholder="\\.(nfo|txt)$"></div>
+    <div class="srow"><span class="error" data-testid="filter-error">${esc(filterError)}</span><button data-testid="filter-add">Add filter</button></div>
+  </div>`;
+}
+
+async function saveFilters(root, rules) {
+  try {
+    await saveSettings({ filters: rules });
+    filterError = "";
+  } catch (err) {
+    filterError = err.message || String(err);
+  }
+  render(root);
+}
+
 async function refreshAccounts(root) {
   accountList = (await call("Accounts")) || [];
   render(root);
@@ -42,7 +70,7 @@ function render(root) {
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
     <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    ${current === "Account Manager" ? accountsBody() : `<div class="settings-body" data-testid="settings-general">
+    ${current === "Account Manager" ? accountsBody() : current === "Linkgrabber Filter" ? filtersBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>
@@ -86,6 +114,22 @@ export function initSettings() {
       current = cat.dataset.cat;
       accountError = "";
       return current === "Account Manager" ? refreshAccounts(root) : render(root);
+    }
+    const ft = e.target.closest("[data-filter-toggle]");
+    if (ft) {
+      const rules = (store.settings.filters || []).map((r, i) => (i === Number(ft.dataset.filterToggle) ? { ...r, enabled: ft.checked } : r));
+      return saveFilters(root, rules);
+    }
+    const fr = e.target.closest("[data-filter-remove]");
+    if (fr) return saveFilters(root, (store.settings.filters || []).filter((_, i) => i !== Number(fr.dataset.filterRemove)));
+    if (e.target.closest("[data-testid=filter-add]")) {
+      const pattern = root.querySelector("[data-testid=filter-pattern]").value;
+      const field = root.querySelector("[data-testid=filter-field]").value;
+      if (!pattern.trim()) {
+        filterError = "Enter a regular expression.";
+        return render(root);
+      }
+      return saveFilters(root, [...(store.settings.filters || []), { enabled: true, field, pattern }]);
     }
     if (e.target.closest("[data-browse]")) {
       const input = root.querySelector("[data-testid=set-dir]");

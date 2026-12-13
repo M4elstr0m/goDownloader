@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -88,18 +89,19 @@ type Event struct {
 }
 
 type Settings struct {
-	DownloadDir    string `json:"downloadDir"`
-	MaxParallel    int    `json:"maxParallel"`
-	MaxPerHostOn   bool   `json:"maxPerHostOn"`
-	MaxPerHost     int    `json:"maxPerHost"`
-	Chunks         int    `json:"chunks"`
-	SpeedLimitOn   bool   `json:"speedLimitOn"`
-	SpeedLimit     int64  `json:"speedLimit"`
-	RemoveFinished string `json:"removeFinished"`
-	IfExists       string `json:"ifExists"`
-	Autostart      string `json:"autostart"`
-	Paused         bool   `json:"paused"`
-	Rev            int    `json:"rev"`
+	DownloadDir    string       `json:"downloadDir"`
+	MaxParallel    int          `json:"maxParallel"`
+	MaxPerHostOn   bool         `json:"maxPerHostOn"`
+	MaxPerHost     int          `json:"maxPerHost"`
+	Chunks         int          `json:"chunks"`
+	SpeedLimitOn   bool         `json:"speedLimitOn"`
+	SpeedLimit     int64        `json:"speedLimit"`
+	RemoveFinished string       `json:"removeFinished"`
+	IfExists       string       `json:"ifExists"`
+	Autostart      string       `json:"autostart"`
+	Filters        []FilterRule `json:"filters"`
+	Paused         bool         `json:"paused"`
+	Rev            int          `json:"rev"`
 }
 
 func (s *Settings) normalize() {
@@ -139,6 +141,47 @@ func (s *Settings) normalize() {
 	default:
 		s.IfExists = IfExistsRename
 	}
+}
+
+type FilterRule struct {
+	Enabled bool   `json:"enabled"`
+	Field   string `json:"field"`
+	Pattern string `json:"pattern"`
+}
+
+func (r FilterRule) compile() (*regexp.Regexp, error) {
+	switch r.Field {
+	case "name", "url", "host":
+	default:
+		return nil, fmt.Errorf("unknown filter field %q", r.Field)
+	}
+	return regexp.Compile("(?i)" + r.Pattern)
+}
+
+func ValidateFilters(rules []FilterRule) error {
+	for i, r := range rules {
+		if _, err := r.compile(); err != nil {
+			return fmt.Errorf("filter %d: %w", i+1, err)
+		}
+	}
+	return nil
+}
+
+func (e *Engine) filteredLocked(rawURL, host, name string) bool {
+	for _, r := range e.settings.Filters {
+		if !r.Enabled {
+			continue
+		}
+		re, err := r.compile()
+		if err != nil {
+			continue
+		}
+		subject := map[string]string{"url": rawURL, "host": host, "name": name}[r.Field]
+		if subject != "" && re.MatchString(subject) {
+			return true
+		}
+	}
+	return false
 }
 
 type Config struct {
@@ -361,6 +404,17 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 			}
 		}
 		for _, r := range o.items {
+			host := ""
+			if u, err := url.Parse(r.raw); err == nil {
+				host = u.Hostname()
+			}
+			name := ""
+			if r.err == nil {
+				name = r.res.Name
+			}
+			if e.filteredLocked(r.raw, host, name) {
+				continue
+			}
 			l := &Link{ID: e.nextID, URL: r.raw, Package: pkg, Comment: opts.Comment, SHA256: opts.SHA256, State: Grabbed}
 			e.nextID++
 			if u, err := url.Parse(r.raw); err == nil {

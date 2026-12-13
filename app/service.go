@@ -217,6 +217,9 @@ func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) 
 	if err := json.Unmarshal(b, &next); err != nil {
 		return engine.Settings{}, err
 	}
+	if err := engine.ValidateFilters(next.Filters); err != nil {
+		return engine.Settings{}, err
+	}
 	return s.SetSettings(next), nil
 }
 

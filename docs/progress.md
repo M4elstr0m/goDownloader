@@ -4,17 +4,17 @@ Last updated: 2026-12-13, end of the second autonomous session.
 
 ## Done
 - Docs, ADRs 0001-0011, frozen brief, upstream map with measured line counts. Upstream source checked out in `upstream/trunk`, reference screenshots in `upstream/refs` (both gitignored).
-- Engine (`engine`, `transfer`): chunked resumable HTTP, rate limiter (speed limit, "pause" = 10 KiB/s like upstream), packages, LinkGrabber stage (grab, offline entries, commit), start/stop/pause, per-host limit, settings with revisions and persistence, retries with backoff for temporary errors, queue persistence, event stream, link extraction from text.
+- Engine (`engine`, `transfer`): autostart policy, skip/rename/overwrite for existing files, link filter rules, chunked resumable HTTP, rate limiter (speed limit, "pause" = 10 KiB/s like upstream), packages, LinkGrabber stage (grab, offline entries, commit), start/stop/pause, per-host limit, settings with revisions and persistence, retries with backoff for temporary errors, queue persistence, event stream, link extraction from text.
 - Plugins: DirectHTTP (+ directory index crawler, basic auth, HTML rejection), Pixeldrain, Dropbox, archive.org, MediaFire, Google Drive (files). See `plugins.md`.
 - Captcha broker and in-app dialog (image and text challenges), accounts in the OS keychain with Account Manager page, basic auth from stored accounts.
-- UI (Wails window and `-web` mode share `app/frontend`): menu bar, toolbar, tabs, Downloads and LinkGrabber tables with packages, selection (ctrl, shift, Ctrl+A), Delete key, sorting, search, filters, context menus, overview panels, Add New Links dialog, Settings tab (General, Account Manager), About with disclaimer, captcha dialog. Theme only in `theme.css`.
+- UI (Wails window and `-web` mode share `app/frontend`): menu bar, toolbar, tabs, Downloads and LinkGrabber tables with packages, selection (ctrl, shift, Ctrl+A), Delete key, sorting, search, filters, context menus, overview panels, Add New Links dialog, Settings tab (General, Account Manager, Linkgrabber Filter), About with disclaimer, captcha dialog. Theme only in `theme.css`.
 - Tests: see `testing.md`. All pass with `go test -race ./...`, plus `scripts/smoke-desktop.sh`.
 - Release tooling: `just release <tag>` dry run default, `--draft`, `--publish`; Linux package includes the UI; installers for Linux/macOS/Windows.
 
 ## Known gaps (deliberate, see ADR 0010)
 - Controls without backend are rendered disabled with a tooltip: clipboard observer, auto reconnect, premium toggle, update check, Load Linkcontainer, Backup, Restart, Exit, Extract Files, online help, and the Settings categories other than General and Account Manager.
-- No Browse button in the Add Links dialog and Settings (a native folder picker needs a Wails dialog call and web mode has none).
-- Not implemented: Contribute tab and ad banner (omitted on purpose), My.JDownloader, tray icon, notifications, log view, packagizer, link filters, proxies, extraction, reconnect, scripter, HLS/DASH, ffmpeg muxing.
+- Browse buttons exist only in the Wails window (native folder dialog); web mode hides them. The native dialog itself is not automated (blocked.md B5).
+- Not implemented: Contribute tab and ad banner (omitted on purpose), My.JDownloader, tray icon, notifications, log view, packagizer, advanced link filters (only regex drop rules exist), proxies, extraction, reconnect, scripter, HLS/DASH, ffmpeg muxing.
 - reCAPTCHA/hCaptcha challenge types (image and text work).
 - Plugins still to port, by fame: YouTube, Mega, Imgur, Reddit, Twitter/X, Vimeo, Twitch, SoundCloud, TikTok, Instagram, Facebook, GoFile, 1fichier, Rapidgator, Turbobit, Nitroflare, Katfile, WeTransfer, OneDrive, Box, FTP.
 - Windows and macOS: only the CLI is packaged, UI builds untested. Windows install script untested.
