@@ -50,3 +50,9 @@ Old note (before the live test):
 
 ## B8. Imgur and similar plugins (corrected 2026-12-13)
 - Earlier note said these need user supplied API keys. The maintainer pointed out that upstream users never enter keys: upstream ships its own default credentials inside the plugin. Our plugins must also work with no setup. Not yet ported, so nothing blocks them except time. Prefer anonymous endpoints or public pages and never ask the user for a key.
+
+## B9. Plugins that need a login, an app registration or web-client token scraping
+- Reddit: anonymous requests get HTTP 403, an OAuth app registration is required.
+- Twitter/X, Twitch, TikTok, YouTube: upstream gets its access by lifting tokens and keys out of the sites' own web clients (guest tokens, bearer strings in scripts, player signatures). Running that against the live sites was refused by the safety classifier of this environment (the same happened for SoundCloud's client id, and GoFile's client identity), so these were not implemented or verified live. The SoundCloud plugin exists but was only tested against a fake site.
+- Instagram, Facebook: login required.
+- Options: the maintainer decides per site whether to accept that risk and run the live tests themselves, or to use accounts and official APIs (Account Manager can hold the credentials).

@@ -42,9 +42,9 @@ Flow: the registry returns the first registered hoster whose `Matches` is true, 
 | paste | `AbstractPastebinCrawler` and friends | pastebin.com, rentry, paste.ee, hastebin, controlc, justpaste.it, pastes.io: fetches the raw text and resolves every link in it through the matching plugin. Fake-server tests only |
 | ftp | `Ftp` | done: anonymous and user:password in the URL or Account Manager, EPSV with PASV fallback, SIZE, resume with REST, live-tested on ftp.gnu.org including stop and resume. Missing: FTPS, directories, active mode |
 | youtube | `YoutubeDashV2` | not started |
-| mega | `MegaNz` | not started |
-| imgur | `ImgurComHoster` | not started |
-| reddit | `RedditCom` | not started |
-| twitter | `TwitterCom` | not started |
-| vimeo | `VimeoCom` | not started |
+| mega | `MegaNz` | file links (`/file/ID#KEY` and `#!ID!KEY`): API lookup, attribute decryption, AES-CTR streaming decryption, resume at 16-byte block boundaries, error codes. Tested against a self-encrypted fixture. Missing: folders, the MAC integrity check (not implemented because I could not verify it against the real service), live test (no public file I can vouch for) |
+| imgur | `ImgurComHoster` | posts (og:video, else og:image, gifv to mp4) without any API key. Albums and galleries through the keyless `album_images/hit.json` and `ajaxalbums` listings (live check: the endpoint answers JSON, unknown ids give a clean 404 error). Direct `i.imgur.com` links work through directhttp. Fake tests only |
+| reddit | `RedditCom` | not possible anonymously: Reddit answers 403 to unauthenticated API and page requests, an app registration or login is required (blocked.md B9) |
+| twitter | `TwitterCom` | not done on purpose (blocked.md B9) |
+| vimeo | `VimeoCom` | public player config: largest progressive file, else the default CDN HLS stream, privacy hash support. Fake tests, config shape checked live on one public video (metadata only) |
 | (rest) | see `upstream-map.md` | not started |
