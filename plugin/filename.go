@@ -36,7 +36,7 @@ func Sanitize(name string) string {
 		}
 		return r
 	}, name)
-	name = strings.TrimSpace(strings.TrimLeft(name, "."))
+	name = strings.TrimRight(strings.TrimLeft(name, ". \t\r\n"), ". \t\r\n")
 	if name == "" || name == "." || name == ".." {
 		return ""
 	}

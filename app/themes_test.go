@@ -146,3 +146,17 @@ func TestBrokenUserThemeFilesAreIgnored(t *testing.T) {
 		t.Fatal("a theme file that was edited by hand to include @import must not load")
 	}
 }
+
+func FuzzValidateThemeCSSNeverPanics(f *testing.F) {
+	for _, s := range []string{"a{}", "@import 'x'", "url(", "/* name: ", strings.Repeat("{", 1000)} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		if ValidateThemeCSS(s) == nil {
+			info := themeMeta("x", s)
+			if info.ID != "x" {
+				t.Fatal("metadata parsing must keep the id")
+			}
+		}
+	})
+}

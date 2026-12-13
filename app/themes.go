@@ -47,12 +47,16 @@ func ValidateThemeCSS(css string) error {
 
 func themeMeta(id, css string) ThemeInfo {
 	info := ThemeInfo{ID: id, Name: id}
-	start := strings.Index(css, "/*")
-	end := strings.Index(css, "*/")
-	if start != 0 && strings.TrimSpace(css[:max(start, 0)]) != "" || start < 0 || end < 0 {
+	trimmed := strings.TrimLeft(css, " \t\r\n\ufeff")
+	if !strings.HasPrefix(trimmed, "/*") {
 		return info
 	}
-	for _, line := range strings.Split(css[start+2:end], "\n") {
+	end := strings.Index(trimmed[2:], "*/")
+	if end < 0 {
+		return info
+	}
+	comment := trimmed[2 : 2+end]
+	for _, line := range strings.Split(comment, "\n") {
 		if m := metaLine.FindStringSubmatch(line); m != nil {
 			switch m[1] {
 			case "name":

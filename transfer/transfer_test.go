@@ -294,3 +294,14 @@ func TestStalledSingleStreamFails(t *testing.T) {
 		t.Fatal("a stalled stream must fail instead of hanging forever")
 	}
 }
+
+func FuzzContentRangeTotal(f *testing.F) {
+	for _, s := range []string{"bytes 0-0/10", "bytes */5", "", "bytes 1-2/", "bytes 0-0/-4", "/", "bytes 0-0/99999999999999999999"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		if n, ok := parseContentRangeTotal(s); ok && n < 0 {
+			t.Fatalf("negative total from %q", s)
+		}
+	})
+}
