@@ -1,0 +1,212 @@
+package transfer
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func init() { retryDelay = time.Millisecond }
+
+func payload(t *testing.T, n int) []byte {
+	t.Helper()
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+type limitWriter struct {
+	http.ResponseWriter
+	budget *atomic.Int64
+}
+
+func (w limitWriter) Write(p []byte) (int, error) {
+	if w.budget.Add(-int64(len(p))) < 0 {
+		return 0, errors.New("simulated drop")
+	}
+	return w.ResponseWriter.Write(p)
+}
+
+type server struct {
+	*httptest.Server
+	data   atomic.Pointer[[]byte]
+	etag   atomic.Pointer[string]
+	budget atomic.Int64
+	served atomic.Int64
+}
+
+func newServer(t *testing.T, data []byte) *server {
+	s := &server{}
+	s.data.Store(&data)
+	e := `"v1"`
+	s.etag.Store(&e)
+	s.budget.Store(1 << 60)
+	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.budget.Load() <= 0 {
+			http.Error(w, "down", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("ETag", *s.etag.Load())
+		cw := &countWriter{ResponseWriter: w, n: &s.served}
+		http.ServeContent(limitWriter{cw, &s.budget}, r, "f.bin", time.Time{}, bytes.NewReader(*s.data.Load()))
+	}))
+	t.Cleanup(s.Close)
+	return s
+}
+
+type countWriter struct {
+	http.ResponseWriter
+	n *atomic.Int64
+}
+
+func (w *countWriter) Write(p []byte) (int, error) {
+	w.n.Add(int64(len(p)))
+	return w.ResponseWriter.Write(p)
+}
+
+func sum(b []byte) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
+}
+
+func TestChunkedDownload(t *testing.T) {
+	data := payload(t, 5<<20+123)
+	s := newServer(t, data)
+	dest := filepath.Join(t.TempDir(), "out.bin")
+	err := Download(context.Background(), http.DefaultClient, Request{URL: s.URL, Dest: dest, Chunks: 4, SHA256: sum(data)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(dest)
+	if !bytes.Equal(got, data) {
+		t.Fatal("content differs")
+	}
+	if _, err := os.Stat(PartPath(dest)); !os.IsNotExist(err) {
+		t.Fatal("part file left behind")
+	}
+}
+
+func TestResumeUsesPartialData(t *testing.T) {
+	data := payload(t, 4<<20)
+	s := newServer(t, data)
+	dest := filepath.Join(t.TempDir(), "out.bin")
+	req := Request{URL: s.URL, Dest: dest, Chunks: 4}
+
+	s.budget.Store(2 << 20)
+	if err := Download(context.Background(), http.DefaultClient, req); err == nil {
+		t.Fatal("expected failure while server drops")
+	}
+	if _, err := os.Stat(dest); !os.IsNotExist(err) {
+		t.Fatal("destination must not exist after failure")
+	}
+	if _, err := os.Stat(statePath(dest)); err != nil {
+		t.Fatal("state sidecar missing:", err)
+	}
+
+	s.budget.Store(1 << 60)
+	s.served.Store(0)
+	req.SHA256 = sum(data)
+	if err := Download(context.Background(), http.DefaultClient, req); err != nil {
+		t.Fatal(err)
+	}
+	if s.served.Load() >= int64(len(data)) {
+		t.Fatalf("resume re-downloaded everything: served %d of %d", s.served.Load(), len(data))
+	}
+}
+
+func TestChangedRemoteRestarts(t *testing.T) {
+	old := payload(t, 3<<20)
+	s := newServer(t, old)
+	dest := filepath.Join(t.TempDir(), "out.bin")
+	req := Request{URL: s.URL, Dest: dest, Chunks: 3}
+
+	s.budget.Store(1 << 20)
+	if err := Download(context.Background(), http.DefaultClient, req); err == nil {
+		t.Fatal("expected failure")
+	}
+
+	fresh := payload(t, 3<<20)
+	s.data.Store(&fresh)
+	e := `"v2"`
+	s.etag.Store(&e)
+	s.budget.Store(1 << 60)
+	req.SHA256 = sum(fresh)
+	if err := Download(context.Background(), http.DefaultClient, req); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestServerWithoutRanges(t *testing.T) {
+	data := payload(t, 700_000)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "700000")
+		w.Write(data)
+	}))
+	defer srv.Close()
+	dest := filepath.Join(t.TempDir(), "sub", "plain.bin")
+	if err := Download(context.Background(), http.DefaultClient, Request{URL: srv.URL, Dest: dest, Chunks: 8, SHA256: sum(data)}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(dest)
+	if !bytes.Equal(got, data) {
+		t.Fatal("content differs")
+	}
+}
+
+func TestChecksumMismatch(t *testing.T) {
+	data := payload(t, 2<<20)
+	s := newServer(t, data)
+	dest := filepath.Join(t.TempDir(), "out.bin")
+	err := Download(context.Background(), http.DefaultClient, Request{URL: s.URL, Dest: dest, Chunks: 2, SHA256: "00"})
+	if !errors.Is(err, ErrChecksum) {
+		t.Fatalf("want ErrChecksum, got %v", err)
+	}
+	if _, err := os.Stat(dest); !os.IsNotExist(err) {
+		t.Fatal("bad file must not be published")
+	}
+	if _, err := os.Stat(PartPath(dest)); !os.IsNotExist(err) {
+		t.Fatal("bad part must be removed")
+	}
+}
+
+func TestEmptyFile(t *testing.T) {
+	s := newServer(t, nil)
+	dest := filepath.Join(t.TempDir(), "empty")
+	if err := Download(context.Background(), http.DefaultClient, Request{URL: s.URL, Dest: dest}); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Stat(dest); err != nil || fi.Size() != 0 {
+		t.Fatal("empty file not created", err)
+	}
+}
+
+func TestCancelKeepsResumableState(t *testing.T) {
+	data := payload(t, 4<<20)
+	s := newServer(t, data)
+	dest := filepath.Join(t.TempDir(), "out.bin")
+	ctx, cancel := context.WithCancel(context.Background())
+	s.budget.Store(1 << 20)
+	req := Request{URL: s.URL, Dest: dest, Chunks: 4, OnProgress: func(d, _ int64) {
+		if d > 0 {
+			cancel()
+		}
+	}}
+	if err := Download(ctx, http.DefaultClient, req); err == nil {
+		t.Fatal("expected error")
+	}
+	if _, err := os.Stat(statePath(dest)); err != nil {
+		t.Fatal(err)
+	}
+}
