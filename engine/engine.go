@@ -896,7 +896,7 @@ func (e *Engine) worker(ctx context.Context) {
 		}
 		var err error
 		if d, ok := e.cfg.Registry.ByName(snapshot.Plugin).(plugin.Downloader); ok {
-			err = d.Download(lctx, e.cfg.Client, &plugin.Resolved{Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header}, snapshot.Dest, e.limiter, onProgress)
+			err = d.Download(lctx, e.cfg.Client, &plugin.Resolved{Source: snapshot.URL, Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header}, snapshot.Dest, e.limiter, onProgress)
 			if err == nil {
 				if _, serr := os.Stat(snapshot.Dest); serr != nil {
 					err = serr
