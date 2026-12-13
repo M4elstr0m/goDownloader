@@ -910,3 +910,26 @@ func TestWatchFolderAndClipboardSettings(t *testing.T) {
 	p.setValue("set-watchdir", "/tmp/godl-watch-test")
 	p.waitJS(`window.__godl.store.settings.watchDir === '/tmp/godl-watch-test'`)
 }
+
+func TestSchedulerPage(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-Scheduler")
+	p.waitJS(`document.querySelector('[data-testid=sched-empty]')`)
+	p.setValue("sched-time", "23:15")
+	p.click("sched-day-1")
+	p.click("sched-day-5")
+	p.setValue("sched-action", "speedlimit")
+	p.setValue("sched-value", "250")
+	p.click("sched-add")
+	p.waitJS(`document.querySelector('[data-testid=sched-row-0]') && document.querySelector('[data-testid=sched-row-0]').innerText.includes('23:15') && document.querySelector('[data-testid=sched-row-0]').innerText.includes('Mon Fri') && document.querySelector('[data-testid=sched-row-0]').innerText.includes('250')`)
+	got := p.svc.Settings().Schedules
+	if len(got) != 1 || got[0].Time != "23:15" || got[0].Action != "speedlimit" || got[0].Value != 250 || len(got[0].Days) != 2 {
+		t.Fatalf("%+v", got)
+	}
+	p.click("sched-enabled-0")
+	p.waitJS(`window.__godl.store.settings.schedules[0].enabled === false`)
+	p.click("sched-remove-0")
+	p.waitJS(`document.querySelector('[data-testid=sched-empty]')`)
+}

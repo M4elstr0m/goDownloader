@@ -71,6 +71,8 @@ type Service struct {
 	settingsMu sync.Mutex
 	subs       map[chan engine.Event]struct{}
 
+	schedMu   sync.Mutex
+	schedLast map[int]string
 	clipMu    sync.Mutex
 	lastClip  string
 	cnlMu     sync.Mutex
@@ -182,6 +184,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 		s.eng.Logf("Click'n'Load could not start: %v", err)
 	}
 	s.runWatchFolder(ctx, 2*time.Second)
+	s.RunScheduler(ctx, time.Now, 5*time.Second)
 	go func() {
 		defer unsub()
 		for {
@@ -343,6 +346,9 @@ func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) 
 		return engine.Settings{}, err
 	}
 	if err := engine.ValidatePackagizer(next.Packagizer); err != nil {
+		return engine.Settings{}, err
+	}
+	if err := engine.ValidateSchedules(next.Schedules); err != nil {
 		return engine.Settings{}, err
 	}
 	if err := engine.ValidateProxy(next); err != nil {
