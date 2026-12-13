@@ -78,3 +78,18 @@ func TestExpandList(t *testing.T) {
 		t.Fatal("file links are not expandable")
 	}
 }
+
+func TestMirrorDomainsUseTheirOwnAPI(t *testing.T) {
+	h := New()
+	for _, host := range []string{"pixeldrain.net", "www.pixeldra.in", "pixeldrain.dev"} {
+		u, _ := url.Parse("https://" + host + "/u/abc123")
+		if !h.Matches(u) {
+			t.Fatalf("%s must match", host)
+		}
+		api, site := h.bases(u)
+		bare := strings.TrimPrefix(host, "www.")
+		if api != "https://"+bare+"/api" || site != "https://"+bare {
+			t.Errorf("%s: %s %s", host, api, site)
+		}
+	}
+}

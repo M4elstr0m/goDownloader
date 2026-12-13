@@ -50,12 +50,34 @@ func TestMatches(t *testing.T) {
 		"https://www.dropbox.com/s/abc/file.zip?dl=0":          true,
 		"https://dropbox.com/scl/fi/abc/file.zip?rlkey=k&dl=0": true,
 		"https://www.dropbox.com/home":                         false,
-		"https://www.dropbox.com/sh/abc/def":                   false,
+		"https://www.dropbox.com/sh/abc/def?dl=0":              true,
+		"https://www.dropbox.com/scl/fo/abc/folder?rlkey=k":    true,
+		"https://www.dropbox.com/sh/abc":                       false,
 		"https://example.com/s/abc/file.zip":                   false,
 	} {
 		p, _ := url.Parse(u)
 		if h.Matches(p) != want {
 			t.Errorf("%s", u)
 		}
+	}
+}
+
+func TestSharedFolderIsDownloadedAsZip(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("dl") != "1" {
+			t.Errorf("folders must be requested with dl=1, got %q", r.URL.RawQuery)
+		}
+		w.Header().Set("Content-Disposition", `attachment; filename="My Folder.zip"`)
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Content-Length", "1234")
+		w.Write(make([]byte, 1234))
+	}))
+	defer srv.Close()
+	host, _ := url.Parse(srv.URL)
+	h := &Hoster{Hosts: []string{host.Hostname()}}
+	u, _ := url.Parse(srv.URL + "/sh/abc123/AADfolder?dl=0")
+	r, err := h.Resolve(context.Background(), http.DefaultClient, u)
+	if err != nil || r.Name != "My Folder.zip" || r.Size != 1234 {
+		t.Fatalf("%+v %v", r, err)
 	}
 }
