@@ -11,7 +11,9 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"godownloader"
+	"godownloader/captcha"
 	"godownloader/engine"
+	"godownloader/plugin"
 	"godownloader/plugins/all"
 )
 
@@ -67,6 +69,10 @@ func DefaultPaths() (Paths, error) {
 }
 
 func NewService(version string, p Paths) (*Service, error) {
+	return NewServiceWith(version, p, all.Registry())
+}
+
+func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, error) {
 	settings := engine.Settings{DownloadDir: p.Downloads, MaxParallel: 3, Chunks: 1}
 	settingsPath := filepath.Join(p.Config, "settings.json")
 	if b, err := os.ReadFile(settingsPath); err == nil {
@@ -77,7 +83,7 @@ func NewService(version string, p Paths) (*Service, error) {
 	}
 	e := engine.New(engine.Config{
 		Settings:  settings,
-		Registry:  all.Registry(),
+		Registry:  reg,
 		StatePath: filepath.Join(p.Config, "queue.json"),
 	})
 	if err := e.Load(); err != nil {
@@ -198,6 +204,16 @@ func (s *Service) SetSettings(in engine.Settings) engine.Settings {
 	}
 	return out
 }
+
+func (s *Service) Captchas() []captcha.Challenge { return s.eng.Captcha().Pending() }
+
+func (s *Service) AnswerCaptcha(id int, answer string) error {
+	return s.eng.Captcha().Answer(id, answer)
+}
+
+func (s *Service) SkipCaptcha(id int) error { return s.eng.Captcha().Skip(id) }
+
+func (s *Service) Engine() *engine.Engine { return s.eng }
 
 func (s *Service) About() About {
 	return About{Unofficial: godownloader.Unofficial, Disclaimer: godownloader.Disclaimer, Version: s.Version}

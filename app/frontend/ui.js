@@ -1,6 +1,7 @@
 import { call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { bytes, speed, eta, esc, statusText, fileType } from "./format.js";
+import { captchaCount, reopenCaptchas } from "./captcha.js";
 import { store, subscribe, changed, linksIn, groups, matches, packageKey } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
@@ -39,6 +40,12 @@ export function openSettings() {
 function closeSettings() {
   settingsOpen = false;
   selectTab("downloads");
+}
+
+export function initStatusbar() {
+  $("statusbar").addEventListener("click", (e) => {
+    if (e.target.closest("[data-testid=status-captcha]")) reopenCaptchas();
+  });
 }
 
 export function initTabs() {
@@ -354,5 +361,6 @@ function updateToolbar() {
   if (clear) clear.disabled = !linksIn("downloads").some((l) => l.state === "finished");
   const sb = $("statusbar");
   const run = linksIn("downloads").filter((l) => l.state === "downloading");
-  sb.innerHTML = `<span class="unavailable" data-testid="status-premium" title="Accounts are not implemented yet">+ Add a Premium Account...</span><span style="margin-left:auto" data-testid="status-summary">${run.length} running, ${speed(run.reduce((n, l) => n + l.speed, 0))}${store.settings.speedLimitOn ? " (limited)" : ""}${store.settings.paused ? " (paused)" : ""}</span>`;
+  const nc = captchaCount();
+  sb.innerHTML = `${nc ? `<span class="statuslink" data-testid="status-captcha">${nc} captcha${nc > 1 ? "s" : ""} waiting</span>` : ""}<span class="unavailable" data-testid="status-premium" title="Accounts are not implemented yet">+ Add a Premium Account...</span><span style="margin-left:auto" data-testid="status-summary">${run.length} running, ${speed(run.reduce((n, l) => n + l.speed, 0))}${store.settings.speedLimitOn ? " (limited)" : ""}${store.settings.paused ? " (paused)" : ""}</span>`;
 }

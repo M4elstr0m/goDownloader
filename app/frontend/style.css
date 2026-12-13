@@ -125,3 +125,8 @@ dialog pre { white-space: pre-wrap; max-height: 40vh; overflow: auto; user-selec
 .error { margin-right: auto; color: var(--color-danger); }
 .empty { padding: var(--space-5); color: var(--color-text-muted); }
 .srow.full { grid-template-columns: 1fr; }
+.captcha-image { display: grid; place-items: center; min-height: 90px; margin: var(--space-3) 0; background: var(--color-surface-alt); border: 1px solid var(--color-border); }
+.captcha-image img { max-width: 100%; max-height: 240px; }
+#captchaAnswer { width: 100%; font-size: 16px; }
+#captchaDialog { width: 420px; }
+.statuslink { cursor: pointer; color: var(--color-danger); font-weight: bold; }

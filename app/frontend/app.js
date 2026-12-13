@@ -1,7 +1,8 @@
 import { call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { store, start, reload, changed } from "./store.js";
-import { initTabs, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
+import { initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
+import { initCaptcha } from "./captcha.js";
 import { initSettings, saveSettings, renderSettingsNow } from "./settings.js";
 import { esc } from "./format.js";
 
@@ -225,6 +226,8 @@ renderToolbar();
 initTabs();
 initTables({ openAdd, startAllGrabbed, contextMenu: showContext });
 initSettings();
+initCaptcha();
+initStatusbar();
 $("addContinue").addEventListener("click", submitAdd);
 $("addCancel").addEventListener("click", () => $("addDialog").close());
 $("aboutClose").addEventListener("click", () => $("aboutDialog").close());

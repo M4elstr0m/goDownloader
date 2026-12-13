@@ -16,6 +16,8 @@ import (
 	"github.com/chromedp/chromedp"
 
 	"godownloader/app"
+	"godownloader/plugin"
+	"godownloader/plugins/all"
 )
 
 type page struct {
@@ -82,13 +84,21 @@ func fileHandler() http.Handler {
 
 func newPage(t *testing.T) *page {
 	t.Helper()
+	return newPageWith(t, nil)
+}
+
+func newPageWith(t *testing.T, reg *plugin.Registry) *page {
+	t.Helper()
 	exe := chromium(t)
 	p := &page{t: t, dl: t.TempDir(), cfg: t.TempDir()}
 	files := httptest.NewServer(fileHandler())
 	t.Cleanup(files.Close)
 	p.files = files.URL
 
-	svc, err := app.NewService("test", app.Paths{Config: p.cfg, Downloads: p.dl})
+	if reg == nil {
+		reg = all.Registry()
+	}
+	svc, err := app.NewServiceWith("test", app.Paths{Config: p.cfg, Downloads: p.dl}, reg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +139,7 @@ func (p *page) run(actions ...chromedp.Action[chromedp.Void]) {
 
 func (p *page) eval(js string, out any) {
 	p.t.Helper()
-	raw, err := chromedp.Run(p.ctx, chromedp.Evaluate[json.RawMessage](js))
+	raw, err := chromedp.Run(p.ctx, chromedp.Evaluate[json.RawMessage](js, chromedp.EvalAwaitPromise))
 	if err != nil {
 		p.t.Fatalf("eval %s: %v", js, err)
 	}
@@ -217,4 +227,10 @@ func (p *page) settingsFile() map[string]any {
 	var m map[string]any
 	json.Unmarshal(b, &m)
 	return m
+}
+
+func fileHandlerServer(t *testing.T) string {
+	srv := httptest.NewServer(fileHandler())
+	t.Cleanup(srv.Close)
+	return srv.URL
 }

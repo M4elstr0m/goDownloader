@@ -27,4 +27,7 @@ export async function onEvent(handler) {
   }
   const es = new EventSource("/api/events");
   es.onmessage = (m) => handler(JSON.parse(m.data));
+  await new Promise((resolve) => {
+    es.onopen = resolve;
+  });
 }
