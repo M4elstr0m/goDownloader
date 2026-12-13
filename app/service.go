@@ -441,3 +441,5 @@ func (s *Service) Rename(id int, name string) error { return s.eng.Rename(id, na
 func (s *Service) SetPackage(ids []int, name string) error { return s.eng.SetPackage(ids, name) }
 
 func (s *Service) SetFolder(ids []int, dir string) error { return s.eng.SetFolder(ids, dir) }
+
+func (s *Service) Recheck(ctx context.Context, ids []int) int { return s.eng.Recheck(ctx, ids) }

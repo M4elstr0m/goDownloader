@@ -193,6 +193,7 @@ function showContext(tab, x, y) {
           ["Stop", () => Promise.all(ids.map((id) => call("Pause", id))), "ctx-stop"],
           ["Reset", () => Promise.all(ids.map((id) => call("Reset", id))), "ctx-reset"],
           ["Extract", async () => { await openExtract(); }, "ctx-extract"],
+          ["Check Online Status", () => call("Recheck", ids), "ctx-recheck"],
           ["Open Folder", () => call("OpenFolder", ids[0]), "ctx-open-folder"],
           ["Open File", () => call("OpenFile", ids[0]), "ctx-open-file"],
           ["Priority: Highest", () => call("SetPriority", ids, 3), "ctx-prio-3"],
@@ -232,6 +233,7 @@ function showContext(tab, x, y) {
       : [
           ["Add to downloadlist", () => call("Commit", ids, false), "ctx-add"],
           ["Start Downloads", () => call("Commit", ids, true), "ctx-start-grabbed"],
+          ["Check Online Status", () => call("Recheck", ids), "ctx-recheck"],
           ["Copy URLs", async () => {
             await promptDialog("URLs", "Select and copy", [...store.links.values()].filter((l) => ids.includes(l.id)).map((l) => l.url).join("\n"), { rows: 8, readonly: true, okText: "Close" });
           }, "ctx-copy-urls"],

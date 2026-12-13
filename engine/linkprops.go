@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -147,4 +148,62 @@ func (e *Engine) SetFolder(ids []int, dir string) error {
 	}
 	e.saveLocked()
 	return nil
+}
+
+func (e *Engine) Recheck(ctx context.Context, ids []int) int {
+	type target struct {
+		id  int
+		url string
+	}
+	var targets []target
+	e.mu.Lock()
+	for _, id := range ids {
+		if l := e.find(id); l != nil && l.State != Downloading && l.State != Finished {
+			targets = append(targets, target{id, l.URL})
+		}
+	}
+	e.mu.Unlock()
+	online := 0
+	for _, t := range targets {
+		o := e.resolveOne(ctx, t.url, 0)
+		var found *grabItem
+		var firstErr error
+		for i := range o.items {
+			it := &o.items[i]
+			if it.err != nil {
+				if firstErr == nil {
+					firstErr = it.err
+				}
+				continue
+			}
+			if it.raw == t.url || found == nil {
+				found = it
+			}
+		}
+		e.mu.Lock()
+		if l := e.find(t.id); l != nil {
+			if found != nil {
+				l.Online = true
+				l.Error = ""
+				l.Plugin = found.h.Name()
+				l.Direct = found.res.URL
+				l.Header = found.res.Header
+				if found.res.Size > 0 {
+					l.Size = found.res.Size
+				}
+				online++
+			} else {
+				l.Online = false
+				if firstErr != nil {
+					l.Error = firstErr.Error()
+				}
+			}
+			e.emitLocked(EventState, l)
+		}
+		e.mu.Unlock()
+	}
+	e.mu.Lock()
+	e.saveLocked()
+	e.mu.Unlock()
+	return online
 }
