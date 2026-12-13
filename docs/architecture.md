@@ -13,8 +13,35 @@ cmd/godl  ---->  engine  <----  app.Service  <----  cmd/godownloader (Wails wind
 - Data flow: URL -> `plugin.Registry.Find` -> `Hoster.Resolve` -> `transfer.Download` -> `.part` -> verify -> rename -> `EventFinished`.
 - Persistence: queue snapshot as JSON in the user config dir (`os.UserConfigDir()/godownloader`). Credentials will go to the OS keychain, never to this file.
 
-## UI shell (done: first slice)
+## Packages
+
+| Package | Role |
+|---|---|
+| `transfer` | Resumable chunked HTTP download, rate limiter. No knowledge of plugins or UI. |
+| `plugin` | `Hoster`, optional `Expander` and `Linker`, registry, credential and filename helpers. |
+| `plugins/*` | One package per hoster, `plugins/all` builds the default registry. |
+| `captcha` | Broker that turns plugin captcha requests into UI challenges. |
+| `accounts` | Account metadata plus keychain-backed secrets. |
+| `engine` | Link model (packages), grab stage, queue, scheduler, settings, persistence, event stream. |
+| `app` | `Service`: the only API the frontend sees. Also an HTTP/SSE adapter (`Handler`) used by web mode and tests. |
+| `cmd/godl` | CLI. |
+| `cmd/godownloader` | Wails window, or `-web <addr>` to serve the same UI over HTTP. |
+| `ui_test` | Headless Chromium tests of the real frontend against the real Go service. |
+
+## Data flow
+
+```
+paste text -> engine.ExtractLinks -> Grab (resolve or expand per URL, in parallel)
+  -> LinkGrabber list (state grabbed; offline entries keep the error)
+  -> Commit (to download list) / Start all
+  -> worker: Linker.Link (fresh URL, may ask a captcha) -> transfer.Download
+  -> events (added, state, progress, order, settings, captcha, removed) -> UI
+```
+
+State lives in the engine; the UI is a pure view fed by `reload()` plus events. Settings carry a revision number so late events never overwrite newer state.
+
+## UI shell
 - `app/service.go`: `Service` is the only object bound to the frontend. It owns the engine, forwards engine events as the Wails event `link` (payload `{Kind, Link}`), and exposes `Add(text)`, `Links()`, `Pause`, `Resume`, `Remove`, `About()`. State file: `<user config dir>/godownloader/queue.json`. Download dir: `~/Downloads`, override with env `GODL_DIR`.
-- `app/frontend/`: see ADR 0007. Tabs mirror upstream (Downloads, LinkGrabber, Captchas, Settings, Log), only Downloads works. Theme: replace `theme.css` only.
+- `app/frontend/`: see ADR 0007. Tabs: Downloads, LinkGrabber and a closable Settings tab (General, Account Manager). The layout was matched to screenshots of the real app (ADR 0010). Theme: replace `theme.css` only.
 - Root package `godownloader` (`about.go`) embeds `DISCLAIMER.md` for the About dialog.
 - `cmd/godownloader` needs CGO, GTK and WebKitGTK on Linux. `cmd/godl` is pure Go and cross-compiles.

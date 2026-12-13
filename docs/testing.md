@@ -1,7 +1,12 @@
 # Testing
 
-`just test` runs `go test -race ./...`. All tests are offline, using `httptest` servers that support `Range`, `ETag` and failure injection (see `transfer/transfer_test.go`). No test touches the network or the real home directory.
+`just test` runs `go test -race ./...`. Everything is offline and automated:
 
-Covered: chunked download, resume after a dropped connection (asserts less than the full size is re-served), restart when the remote ETag changes, servers without Range, checksum mismatch, empty files, cancel keeps state, engine end to end, pause/resume, failure reporting, queue persistence.
+- `transfer`, `engine`, `plugin`, `plugins/*`, `captcha`, `accounts`, `app`, `cmd/godl`: unit and integration tests with `httptest` servers that support `Range`, `ETag`, failure injection, rate limits, basic auth, fake hoster APIs.
+- `ui_test` (`just test-ui`): headless Chromium (chromedp) drives the real frontend served by the real Go service, with a fake file server. It asserts layout against the reference (menus, toolbar, columns, overview labels), the whole flow (paste text, LinkGrabber, start, progress, finished files on disk), selection, move, sorting, search, filters, context menus, keyboard shortcuts, settings (engine and persisted file), Account Manager, About, and the in-app captcha dialog with a fake locked hoster. Skipped automatically when no Chromium is installed.
+- `scripts/smoke-desktop.sh` (`just test-desktop`): starts the real Wails window under Xvfb, opens the Add Links dialog with Ctrl+L, types a URL, and checks that the link reached the engine through the Wails bridge. Linux only; needs xvfb-run, xdotool, ImageMagick, python3.
+- Screenshots: `just shots` writes PNGs of the main screens to `build/shots` for visual comparison with the reference screenshots in `upstream/refs/` (not committed).
 
-Upstream comparison tests (brief section 3) are not possible until upstream source or captured behavior fixtures exist, see `blocked.md` B1. Plan: record filename and size resolution cases from the installed DirectHTTP behavior as fixtures.
+Rules: a UI element is only added together with a test that exercises it (ADR 0009). Controls without a backend are rendered disabled with an explanatory tooltip and a test checks that they are disabled.
+
+Reference for parity: a clean copy of the installed upstream app was run in an isolated virtual display without network and without user data, and screenshotted. Reproducing that is described in ADR 0010.
