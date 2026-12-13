@@ -12,6 +12,10 @@ case "$mode" in --dry-run|--draft|--publish) ;; *) echo "unknown mode $mode" >&2
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 repo="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || true)"
+pubkey=""
+if [ -n "${GODL_SIGNING_KEY:-}" ]; then
+  pubkey="$(go run ./tools/sign pub "$GODL_SIGNING_KEY")"
+fi
 dist="dist/$version"
 rm -rf "$dist"
 mkdir -p "$dist"
@@ -25,9 +29,9 @@ for t in "${targets[@]}"; do
   mkdir -p "$stage"
   bin=godl; [ "$os" = windows ] && bin=godl.exe
   CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
-    -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo" -o "$stage/$bin" ./cmd/godl
+    -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo -X godownloader/updater.PublicKey=$pubkey" -o "$stage/$bin" ./cmd/godl
   if [ "$os" = linux ] && [ "$arch" = "$(go env GOHOSTARCH)" ] && [ "$(go env GOHOSTOS)" = linux ]; then
-    if CGO_ENABLED=1 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo" -o "$stage/godownloader" ./cmd/godownloader 2>/dev/null; then
+    if CGO_ENABLED=1 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo -X godownloader/updater.PublicKey=$pubkey" -o "$stage/godownloader" ./cmd/godownloader 2>/dev/null; then
       echo "  with desktop UI ($name)"
     else
       echo "  desktop UI not built for $name (needs GTK and WebKitGTK dev packages)"
@@ -48,6 +52,13 @@ done
 rm -rf "$dist/stage"
 
 (cd "$dist" && sha256sum -- *.tar.gz *.zip > checksums.txt)
+signed=0
+if [ -n "${GODL_SIGNING_KEY:-}" ]; then
+  go run ./tools/sign sign "$GODL_SIGNING_KEY" "$dist/checksums.txt"
+  signed=1
+else
+  echo "warning: GODL_SIGNING_KEY not set, this release is unsigned and builds will accept unsigned updates"
+fi
 
 {
   echo "# goDownloader $version"
@@ -78,4 +89,4 @@ git diff --quiet || { echo "working tree is dirty" >&2; exit 1; }
 git rev-parse "$version" >/dev/null 2>&1 || git tag -a "$version" -m "$version"
 flags=(--title "goDownloader $version" --notes-file "$dist/RELEASE_NOTES.md")
 [ "$mode" = "--draft" ] && flags+=(--draft)
-gh release create "$version" "${flags[@]}" "$dist"/*.tar.gz "$dist"/*.zip "$dist/checksums.txt"
+gh release create "$version" "${flags[@]}" "$dist"/*.tar.gz "$dist"/*.zip "$dist/checksums.txt" $([ "$signed" = 1 ] && echo "$dist/checksums.txt.sig")
