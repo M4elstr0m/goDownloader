@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 429 | 707 |
+| hoster | 1136 | 436 | 700 |
 | decrypter | 660 | 124 | 536 |
-| **total** | **1796** | **553** | **1243** |
+| **total** | **1796** | **560** | **1236** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -33,7 +33,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | AndroidFileHostCom | androidfilehost.com |  |  |
 | hoster | AniStreamCom | ani-stream.com | xfilesharing |  |
 | hoster | AnimeUltimeNet | anime-ultime.net |  |  |
-| hoster | AnimegalleriesNet | animegalleries.net |  |  |
+| hoster | AnimegalleriesNet | animegalleries.net | recipes |  |
 | hoster | AnimeggOrg | animegg.org |  |  |
 | hoster | AnimeoutCom | animeout.com, animeout.xyz |  |  |
 | hoster | AnonfileDe | anonfile.de | xfilesharing |  |
@@ -129,7 +129,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | CloudgenicNet | cloudgenic.net |  |  |
 | hoster | CloudghostNet | cloudghost.net, elephantafiles.com | xfilesharing |  |
 | hoster | CloudhungerCom | cloudhunger.com | xfilesharing |  |
-| hoster | ClypIt | clyp.it |  |  |
+| hoster | ClypIt | clyp.it | recipes |  |
 | hoster | CnetCom | cnet.com |  |  |
 | hoster | CnubisCom | cnubis.com | yetishare |  |
 | hoster | CocoleechCom | cocoleech.com |  |  |
@@ -324,7 +324,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | FilesterMe | filester.gg, filester.me, filester.sh, filester.si |  |  |
 | hoster | FilestoreMe | filestore.me | xfilesharing |  |
 | hoster | FilestoreTo | filestore.to |  |  |
-| hoster | FiletransferIo | filetransfer.io |  |  |
+| hoster | FiletransferIo | filetransfer.io | recipes |  |
 | hoster | FileuploadPw | fileupload.pw | xfilesharing |  |
 | hoster | FilextrasCom | filextras.com | xfilesharing |  |
 | hoster | FilezogCom | filezog.com | yetishare |  |
@@ -358,7 +358,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | FreeFuckVidzCom | freefuckvidz.com |  |  |
 | hoster | FreediscussionsCom | freediscussions.com | nzb (generic Usenet provider) |  |
 | hoster | FreedlInk | frdl.io, frdl.is, frdl.my, frdl.to ... | xfilesharing |  |
-| hoster | FreetpOrg | freetp.org |  |  |
+| hoster | FreetpOrg | freetp.org | recipes |  |
 | hoster | FromsmashCom | fromsmash.com |  |  |
 | hoster | FstoreBiz | 2speed.net, fstore.biz, uploadfree.info |  |  |
 | hoster | FsvidLol | fsvid.lol | xfilesharing |  |
@@ -643,7 +643,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | NovelcoolCom | novelcool.com |  |  |
 | hoster | NowplayTo | nowplay.to | xfilesharing |  |
 | hoster | NtvDe | n-tv.de |  |  |
-| hoster | NubilefilmsCom | nubilefilms.com |  |  |
+| hoster | NubilefilmsCom | nubilefilms.com | recipes |  |
 | hoster | NxtfiledropCom | nxtfiledrop.com | xfilesharing |  |
 | hoster | ORFMediathek | orf.at |  |  |
 | hoster | ObligaoCom | obligao.com | xfilesharing |  |
@@ -912,7 +912,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | TnaFlixCom | tnaflix.com |  | blocked (B9) |
 | hoster | TokyomotionNet | osakamotion.net, tokyomotion.net |  |  |
 | hoster | TokyvideoCom | tokyvideo.com |  |  |
-| hoster | TookapicCom | tookapic.com |  |  |
+| hoster | TookapicCom | tookapic.com | recipes |  |
 | hoster | Top4topIo | top4top.io, top4top.net |  |  |
 | hoster | ToplikPl | toplik.pl |  |  |
 | hoster | TorboxApp | torbox.app | nzb (generic Usenet provider) |  |
@@ -1136,7 +1136,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | YourporntubeCom | yourporntube.com |  |  |
 | hoster | YoutubeDashV2 | youtube.com |  | blocked (B9) |
 | hoster | YoutvDe | youtv.de |  |  |
-| hoster | YuvutuCom | yuvutu.com |  |  |
+| hoster | YuvutuCom | yuvutu.com | recipes |  |
 | hoster | ZMagsCom | zmags.com |  |  |
 | hoster | ZapiszSe | zapisz.se |  |  |
 | hoster | ZapuploadTop | zapupload.top |  |  |
