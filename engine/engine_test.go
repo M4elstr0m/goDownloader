@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -387,4 +390,66 @@ func TestGrabExpandsDirectoryIndex(t *testing.T) {
 	if got[0].Name != "one.bin" || got[0].Size != 5 || !got[0].Online {
 		t.Fatalf("%+v", got[0])
 	}
+}
+
+type linkerPlugin struct {
+	real string
+	fail bool
+}
+
+func (linkerPlugin) Name() string { return "linker" }
+func (linkerPlugin) Matches(u *url.URL) bool {
+	return u.Host == "files.invalid"
+}
+func (p linkerPlugin) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Resolved, error) {
+	return &plugin.Resolved{Name: "late.bin", Size: 3000, URL: "http://never.invalid/page"}, nil
+}
+func (p linkerPlugin) Link(ctx context.Context, c *http.Client, src *url.URL, r *plugin.Resolved) (*plugin.Resolved, error) {
+	if p.fail {
+		return nil, errors.New("captcha required")
+	}
+	out := *r
+	out.URL = p.real
+	return &out, nil
+}
+
+func TestLinkerSuppliesDownloadURLAtStart(t *testing.T) {
+	data := randomBytes(3000)
+	srv := rangeServer(data)
+	defer srv.Close()
+	reg := &plugin.Registry{}
+	reg.Register(linkerPlugin{real: srv.URL + "/real"})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir()}, Registry: reg})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	if _, err := e.Add(ctx, "http://files.invalid/x", engine.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, e)
+	l := e.Links()[0]
+	if l.State != engine.Finished {
+		t.Fatalf("%+v", l)
+	}
+	if got, _ := os.ReadFile(l.Dest); !bytes.Equal(got, data) {
+		t.Fatal("content")
+	}
+}
+
+func TestLinkerFailureFailsTheLink(t *testing.T) {
+	reg := &plugin.Registry{}
+	reg.Register(linkerPlugin{fail: true})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir()}, Registry: reg})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	if _, err := e.Add(ctx, "http://files.invalid/x", engine.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, e)
+	l := e.Links()[0]
+	if l.State != engine.Failed || !strings.Contains(l.Error, "captcha required") {
+		t.Fatalf("%+v", l)
+	}
+	e.StopAll()
 }

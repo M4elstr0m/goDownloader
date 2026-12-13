@@ -4,20 +4,30 @@
 type Hoster interface {
     Name() string
     Matches(u *url.URL) bool
-    Resolve(ctx context.Context, c *Client, u *url.URL) (*Resolved, error)
+    Resolve(ctx context.Context, c *http.Client, u *url.URL) (*Resolved, error)
+}
+
+type Expander interface { // optional: containers (folders, lists, index pages)
+    Expand(ctx context.Context, c *http.Client, u *url.URL) (*Expansion, error)
+}
+
+type Linker interface { // optional: fetch the real download URL right before a download starts
+    Link(ctx context.Context, c *http.Client, source *url.URL, r *Resolved) (*Resolved, error)
 }
 ```
 
-`Resolved` carries file name, size (or -1), the final direct URL, extra request headers, and whether Range is supported. Plugins are ported one at a time, one package each under `plugins/`, with an offline test using `httptest`.
+Flow: the registry returns the first registered hoster whose `Matches` is true, else the fallback (DirectHTTP). During a grab the engine calls `Expand` (if implemented; `nil, nil` means "not a container"), otherwise `Resolve`. `Resolve` returns name, size and a URL; failures become offline entries in the LinkGrabber with the error text. When a download starts the engine calls `Link` (if implemented) so short-lived URLs are fresh. Plugins are one package each under `plugins/`, with offline `httptest` tests; `plugins/all` registers them. Base URLs are struct fields so tests point plugins at a fake server.
 
 | Plugin | Upstream class | Status |
 |---|---|---|
-| directhttp | `DirectHTTP` | done for http(s): redirects, Content-Disposition, size. Missing: auth, cookies, referer rules |
+| directhttp | `DirectHTTP` | done: redirects, Content-Disposition, Content-Range size, HTML page rejection, 401, basic auth in URL, Apache/nginx directory index expansion. Missing: cookies, referer rules, HEAD preference, rate limit handling |
+| pixeldrain | `PixeldrainCom`, `PixeldrainComFolder` | done for `/u/`, `/api/file/`, `/l/` lists (+`#item=N`). Missing: filesystem links, API key account, captcha/speed limit actions |
+| dropbox | `DropboxCom` | done for `/s/` and `/scl/fi/` file links (forces `dl=1`). Missing: folders (`/sh/`), accounts |
+| archive.org | `ArchiveOrg`, `ArchiveOrgCrawler` | done for `/details/<id>` (original files only). Direct `/download/` links go through directhttp. Missing: account, collections, search |
+| mediafire | `MediafireCom` | done for `/file/` links: API info and page scraping (`kNO`, `downloadButton`, scrambled URL) at download start. Missing: password files, folders, accounts |
 | youtube | `YoutubeDashV2` | not started |
 | googledrive | `GoogleDrive` | not started |
 | mega | `MegaNz` | not started |
-| dropbox | `DropboxCom` | not started |
-| mediafire | `MediafireCom` | not started |
 | imgur | `ImgurComHoster` | not started |
 | reddit | `RedditCom` | not started |
 | twitter | `TwitterCom` | not started |
