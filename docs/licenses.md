@@ -7,6 +7,8 @@ Project license: GPLv3 (upstream JDownloader2 is GPLv3, see its `license.txt`). 
 | Go standard library | BSD-3-Clause | yes | |
 | JDownloader2 source and binaries | GPLv3 | behavioral reference, possible code port | Unofficial project, not affiliated with AppWork. |
 | Wails v3 | MIT | planned UI shell | Verify exact version license when added to `go.mod`. |
+| `LICENSE` (GPLv3 text) | GPLv3 text, verbatim from the FSF | yes | Fetched from gnu.org. |
+| `assets/godownloader.svg` | original work, GPLv3 | yes | Placeholder icon drawn for this project. |
 | Icons8, Synthetica, JxBrowser | commercial | not used | See `excluded.md`. |
 
 Rule: every new dependency, icon, font or asset gets a row here in the same commit that adds it. Current direct dependencies: none.

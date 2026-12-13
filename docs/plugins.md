@@ -12,7 +12,7 @@ type Hoster interface {
 
 | Plugin | Upstream class | Status |
 |---|---|---|
-| directhttp | `DirectHTTP` | in progress |
+| directhttp | `DirectHTTP` | done for http(s): redirects, Content-Disposition, size. Missing: auth, cookies, referer rules |
 | youtube | `YoutubeDashV2` | not started |
 | googledrive | `GoogleDrive` | not started |
 | mega | `MegaNz` | not started |
