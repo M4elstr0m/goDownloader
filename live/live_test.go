@@ -454,3 +454,30 @@ func TestLiveWallhavenRecipe(t *testing.T) {
 		t.Fatalf("not an image: %x", head)
 	}
 }
+
+func TestLiveStreamableRecipe(t *testing.T) {
+	h, u, err := all.Registry().Find("https://streamable.com/moo")
+	if err != nil || h.Name() != "recipes" {
+		t.Fatalf("%v %v", h, err)
+	}
+	exp, err := h.(interface {
+		Expand(context.Context, *http.Client, *url.URL) (*plugin.Expansion, error)
+	}).Expand(context.Background(), http.DefaultClient, u)
+	if err != nil || exp == nil || len(exp.Items) != 1 {
+		t.Skipf("video gone or API changed: %v", err)
+	}
+	if !strings.HasPrefix(exp.Items[0].URL, "https://") || strings.Contains(exp.Items[0].URL, "https:https") || !strings.HasSuffix(exp.Items[0].Name, ".mp4") {
+		t.Fatalf("%+v", exp.Items[0])
+	}
+	req, _ := http.NewRequest("GET", exp.Items[0].URL, nil)
+	req.Header.Set("Range", "bytes=0-31")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	head, _ := io.ReadAll(io.LimitReader(resp.Body, 32))
+	if len(head) < 12 || string(head[4:8]) != "ftyp" {
+		t.Fatalf("not an mp4: %q", head)
+	}
+}
