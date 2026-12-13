@@ -724,7 +724,7 @@ func (e *Engine) worker(ctx context.Context) {
 			e.cond.Wait()
 		}
 		e.active++
-		lctx, cancel := context.WithCancel(ctx)
+		lctx, cancel := context.WithCancel(plugin.WithCredentials(ctx, e.cfg.Accounts))
 		e.cancels[l.ID] = cancel
 		l.State = Downloading
 		l.Error = ""
