@@ -1,0 +1,264 @@
+//go:build live
+
+package live
+
+import (
+	"bytes"
+	"context"
+	"crypto/md5"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"godownloader/engine"
+	"godownloader/plugins/all"
+)
+
+const (
+	ovhFile    = "https://proof.ovh.net/files/1Mb.dat"
+	githubFile = "https://raw.githubusercontent.com/git/git/master/README.md"
+	nasaItem   = "https://archive.org/details/NIX-PIA02291"
+	hlsList    = "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/gear1/prog_index.m3u8"
+	gofileLink = "https://gofile.io/d/PkOMBAOI"
+	gofileMD5  = "bbc6ce0f41f7a638f8cb0a8a9d3f696f"
+)
+
+func fetch(t *testing.T, url string) []byte {
+	t.Helper()
+	resp, err := http.Get(url)
+	if err != nil {
+		t.Skipf("network unavailable: %v", err)
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func newEngine(t *testing.T, dir string, settings engine.Settings) *engine.Engine {
+	settings.DownloadDir = dir
+	if settings.MaxParallel == 0 {
+		settings.MaxParallel = 2
+	}
+	if settings.Chunks == 0 {
+		settings.Chunks = 4
+	}
+	return engine.New(engine.Config{Settings: settings, Registry: all.Registry(), StatePath: filepath.Join(dir, "queue.json")})
+}
+
+func waitIdle(t *testing.T, e *engine.Engine, d time.Duration) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), d)
+	defer cancel()
+	if err := e.WaitIdle(ctx); err != nil {
+		t.Fatalf("still busy after %v: %+v", d, e.Links())
+	}
+}
+
+func grabAll(t *testing.T, e *engine.Engine, ctx context.Context, urls ...string) []engine.Link {
+	t.Helper()
+	got := e.Grab(ctx, urls, engine.Options{})
+	var ids []int
+	for _, l := range got {
+		if !l.Online {
+			t.Fatalf("%s is offline: %s", l.URL, l.Error)
+		}
+		ids = append(ids, l.ID)
+	}
+	if err := e.Commit(ids, true); err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
+func sha(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
+
+func TestRealHTTPFilesDownloadAndMatchAnIndependentFetch(t *testing.T) {
+	for _, url := range []string{githubFile, ovhFile} {
+		want := fetch(t, url)
+		dir := t.TempDir()
+		e := newEngine(t, dir, engine.Settings{})
+		ctx, cancel := context.WithCancel(context.Background())
+		e.Start(ctx)
+		links := grabAll(t, e, ctx, url)
+		if links[0].Size != int64(len(want)) {
+			t.Errorf("%s: resolved size %d, real size %d", url, links[0].Size, len(want))
+		}
+		waitIdle(t, e, 60*time.Second)
+		l := e.Links()[0]
+		if l.State != engine.Finished {
+			t.Fatalf("%s: %+v", url, l)
+		}
+		got, _ := os.ReadFile(l.Dest)
+		if sha(got) != sha(want) {
+			t.Errorf("%s: content differs from an independent download", url)
+		}
+		cancel()
+	}
+}
+
+func TestRealStopAndResumeOnARealServer(t *testing.T) {
+	want := fetch(t, ovhFile)
+	dir := t.TempDir()
+	settings := engine.Settings{Chunks: 4, SpeedLimitOn: true, SpeedLimit: 150 << 10, MaxParallel: 1}
+	e := newEngine(t, dir, settings)
+	ctx, cancel := context.WithCancel(context.Background())
+	e.Start(ctx)
+	links := grabAll(t, e, ctx, ovhFile)
+
+	deadline := time.Now().Add(60 * time.Second)
+	var stoppedAt int64
+	for {
+		l := e.Links()[0]
+		if l.Done > 200_000 {
+			stoppedAt = l.Done
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no progress: %+v", l)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	e.StopAll()
+	for e.Links()[0].State == engine.Downloading {
+		time.Sleep(20 * time.Millisecond)
+	}
+	cancel()
+	part := links[0].Dest + ".part"
+	if fi, err := os.Stat(part); err != nil || fi.Size() == 0 {
+		t.Fatalf("partial file missing after stop: %v", err)
+	}
+	t.Logf("stopped after %d of %d bytes", stoppedAt, len(want))
+
+	settings.SpeedLimitOn = false
+	again := newEngine(t, dir, settings)
+	if err := again.Load(); err != nil {
+		t.Fatal(err)
+	}
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	defer cancel2()
+	again.Start(ctx2)
+	waitIdle(t, again, 90*time.Second)
+	l := again.Links()[0]
+	if l.State != engine.Finished {
+		t.Fatalf("%+v", l)
+	}
+	got, _ := os.ReadFile(l.Dest)
+	if !bytes.Equal(got, want) {
+		t.Fatal("resumed file differs from the real file")
+	}
+}
+
+func TestRealArchiveOrgItem(t *testing.T) {
+	dir := t.TempDir()
+	e := newEngine(t, dir, engine.Settings{})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	links := grabAll(t, e, ctx, nasaItem)
+	if len(links) != 1 || links[0].Name != "PIA02291.jpg" || links[0].Plugin != "archive.org" {
+		t.Fatalf("%+v", links)
+	}
+	waitIdle(t, e, 60*time.Second)
+	l := e.Links()[0]
+	b, _ := os.ReadFile(l.Dest)
+	if l.State != engine.Finished || len(b) != 3037 || !bytes.HasPrefix(b, []byte{0xff, 0xd8, 0xff}) {
+		t.Fatalf("%+v size=%d", l, len(b))
+	}
+}
+
+func TestRealGoFileUploadedByTheMaintainersTestRun(t *testing.T) {
+	dir := t.TempDir()
+	e := newEngine(t, dir, engine.Settings{})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	got := e.Grab(ctx, []string{gofileLink}, engine.Options{})
+	if len(got) != 1 {
+		t.Fatalf("%+v", got)
+	}
+	if !got[0].Online {
+		t.Skipf("the test file is gone or GoFile rejected us: %s", got[0].Error)
+	}
+	if got[0].Plugin != "gofile" || got[0].Name != "livefile.txt" || got[0].Size != 40527 {
+		t.Fatalf("%+v", got[0])
+	}
+	e.Commit([]int{got[0].ID}, true)
+	waitIdle(t, e, 60*time.Second)
+	l := e.Links()[0]
+	b, _ := os.ReadFile(l.Dest)
+	if l.State != engine.Finished || fmt.Sprintf("%x", md5.Sum(b)) != gofileMD5 {
+		t.Fatalf("%+v md5=%x", l, md5.Sum(b))
+	}
+}
+
+func TestRealHLSPlaylist(t *testing.T) {
+	dir := t.TempDir()
+	e := newEngine(t, dir, engine.Settings{})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	links := grabAll(t, e, ctx, hlsList)
+	if links[0].Plugin != "hls" || !strings.HasSuffix(links[0].Name, ".ts") {
+		t.Fatalf("%+v", links[0])
+	}
+	waitIdle(t, e, 120*time.Second)
+	l := e.Links()[0]
+	b, _ := os.ReadFile(l.Dest)
+	if l.State != engine.Finished || len(b) < 100_000 || b[0] != 0x47 {
+		t.Fatalf("%+v size=%d first=%x", l, len(b), b[:1])
+	}
+}
+
+func TestRealFTPDownloadFromAGNUMirror(t *testing.T) {
+	const ftpURL = "ftp://ftp.gnu.org/gnu/hello/hello-2.12.1.tar.gz"
+	dir := t.TempDir()
+	e := newEngine(t, dir, engine.Settings{SpeedLimitOn: true, SpeedLimit: 300 << 10})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	links := grabAll(t, e, ctx, ftpURL)
+	if links[0].Plugin != "ftp" || links[0].Size != 1033297 {
+		t.Fatalf("%+v", links[0])
+	}
+	deadline := time.Now().Add(60 * time.Second)
+	for e.Links()[0].Done < 150_000 {
+		if time.Now().After(deadline) {
+			t.Fatalf("no progress %+v", e.Links()[0])
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	e.StopAll()
+	for e.Links()[0].State == engine.Downloading {
+		time.Sleep(20 * time.Millisecond)
+	}
+	cancel()
+	fi, err := os.Stat(links[0].Dest + ".part")
+	if err != nil || fi.Size() == 0 || fi.Size() >= 1033297 {
+		t.Fatalf("partial file: %v %v", fi, err)
+	}
+	t.Logf("stopped with %d bytes on disk", fi.Size())
+
+	again := newEngine(t, dir, engine.Settings{})
+	if err := again.Load(); err != nil {
+		t.Fatal(err)
+	}
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	defer cancel2()
+	again.Start(ctx2)
+	waitIdle(t, again, 90*time.Second)
+	l := again.Links()[0]
+	b, _ := os.ReadFile(l.Dest)
+	if l.State != engine.Finished || len(b) != 1033297 || b[0] != 0x1f || b[1] != 0x8b {
+		t.Fatalf("%+v size=%d", l, len(b))
+	}
+}

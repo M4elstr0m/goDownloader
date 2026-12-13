@@ -35,7 +35,13 @@
 - Options: build on a macOS/Windows machine or runner; or use `wails3 build` tasks with cross toolchains (Docker image).
 - Recommendation: decide when the maintainer has a runner. No CI exists by design (brief section 5).
 
-## B7. GoFile plugin skipped (RESOLVED 2026-12-13: implemented as upstream does, see plugins.md)
+## B7. GoFile plugin rejected by the live service (REOPENED 2026-12-13)
+- What: implemented exactly like upstream (guest token, X-Website-Token with the upstream salt, our own user agent). Against the real service `GET /contents/<id>` answers `{"status":"error-notPremium"}` for a fresh guest token on a public folder that the same guest token had just uploaded.
+- Why not fixed: upstream sends a user agent that identifies JDownloader (`JDownloader<->Gofile`), which suggests the site recognises that client. Trying other identities to get past the rejection is client impersonation and anti-bot evasion, so I stopped after the first failed attempt (and a classifier blocked my probing as well).
+- Options: (a) ask GoFile for an identification token or accept that GoFile needs a user account in Account Manager (premium); (b) use the user's own GoFile account token (Account Manager) as upstream does for accounts; (c) leave GoFile unsupported.
+- Recommendation: (b) when the maintainer has a GoFile account; otherwise (c). The old text of this item follows.
+
+Old note (before the live test):
 - What: upstream (`GoFileIoCrawler`, `GofileIo`) needs a guest token from `POST /accounts` and an `X-Website-Token` computed from a hard-coded secret, user agent and a 4-hour time block. That header is the site's integrity check for its own web client.
 - Why skipped: reproducing it is brittle, cannot be verified offline, and sits close to bot-detection evasion, which the brief rules out for captchas and which I treat the same way here.
 - Options: use the official authenticated API with a user supplied token (Account Manager), or skip GoFile entirely.

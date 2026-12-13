@@ -29,6 +29,9 @@ test:
 test-ui:
     go test -count=1 ./ui_test
 
+test-live:
+    go test -tags live -count=1 -v -timeout 600s ./live
+
 test-desktop:
     scripts/smoke-desktop.sh
 
