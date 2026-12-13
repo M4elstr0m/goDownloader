@@ -705,3 +705,19 @@ func TestConnectionManagerProxySettings(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+func TestNotificationSettingToggle(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.waitJS(`document.querySelector('[data-testid=set-notify]')`)
+	var checked bool
+	p.eval(`document.querySelector('[data-testid=set-notify]').checked`, &checked)
+	if !checked {
+		t.Fatal("notifications are on by default")
+	}
+	p.click("set-notify")
+	p.waitJS(`window.__godl.store.settings.notifyOff === true`)
+	p.click("set-notify")
+	p.waitJS(`window.__godl.store.settings.notifyOff === false`)
+}

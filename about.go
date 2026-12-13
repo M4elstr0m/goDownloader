@@ -2,6 +2,9 @@ package godownloader
 
 import _ "embed"
 
+//go:embed assets/godownloader.png
+var Icon []byte
+
 //go:embed DISCLAIMER.md
 var Disclaimer string
 

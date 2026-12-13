@@ -218,6 +218,7 @@ function render(root) {
       <h2>${icon("play")}Autostart Downloads</h2>
       <p class="hint">Choose if, and when the application should start pending downloads without user interaction.</p>
       <div class="srow"><span>Autostart downloads at application start</span><select data-testid="set-autostart" data-key="autostart">${sel(s.autostart, [["lastsession", "Only if downloads were running at last Session's end"], ["always", "Always"], ["never", "Never"]])}</select></div>
+      <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-notify" data-key="notifyOff" data-invert="1" ${s.notifyOff ? "" : "checked"}>Show a notification when downloads finish</span><span></span></div>
       <div class="srow"><span>Max. simultaneous Downloads</span><input type="number" min="1" max="32" data-testid="set-parallel" data-key="maxParallel" value="${s.maxParallel}"></div>
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-perhost-on" data-key="maxPerHostOn" ${s.maxPerHostOn ? "checked" : ""}>Maximum of simultaneous downloads per host</span><input type="number" min="1" max="32" data-testid="set-perhost" data-key="maxPerHost" value="${s.maxPerHost}"></div>
       <div class="srow"><span>Max. Chunks per Download</span><input type="number" min="1" max="20" data-testid="set-chunks" data-key="chunks" value="${s.chunks}"></div>
@@ -231,7 +232,7 @@ const dirty = new Set();
 
 function desired(el, s) {
   const v = s[el.dataset.key];
-  if (el.type === "checkbox") return Boolean(v);
+  if (el.type === "checkbox") return el.dataset.invert ? !v : Boolean(v);
   return el.dataset.scale ? String(Math.round(v / Number(el.dataset.scale))) : String(v);
 }
 
@@ -374,6 +375,7 @@ export function initSettings() {
     if (!key) return;
     let v = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value;
     if (el.dataset.scale) v = Math.max(0, v) * Number(el.dataset.scale);
+    if (el.dataset.invert) v = !v;
     try {
       await saveSettings({ [key]: v });
       connError = "";
