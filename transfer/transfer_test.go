@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -237,5 +238,59 @@ func TestStatusErrorClassification(t *testing.T) {
 		if !errors.As(err, &se) || se.Code != code || se.Temporary() != temporary {
 			t.Errorf("%d: %v", code, err)
 		}
+	}
+}
+
+func TestStalledServerTimesOutAndRetries(t *testing.T) {
+	old := stallTimeout
+	stallTimeout = 300 * time.Millisecond
+	defer func() { stallTimeout = old }()
+	data := payload(t, 2<<20)
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var start, end int64
+		fmt.Sscanf(r.Header.Get("Range"), "bytes=%d-%d", &start, &end)
+		if end >= int64(len(data)) {
+			end = int64(len(data)) - 1
+		}
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end, len(data)))
+		w.WriteHeader(http.StatusPartialContent)
+		if start == 0 && end == 0 {
+			w.Write(data[:1])
+			return
+		}
+		if hits.Add(1) == 1 {
+			w.Write(data[start : start+100_000])
+			w.(http.Flusher).Flush()
+			<-r.Context().Done()
+			return
+		}
+		w.Write(data[start : end+1])
+	}))
+	defer srv.Close()
+	dest := filepath.Join(t.TempDir(), "out.bin")
+	begin := time.Now()
+	if err := Download(context.Background(), http.DefaultClient, Request{URL: srv.URL, Dest: dest, Chunks: 1, SHA256: sum(data)}); err != nil {
+		t.Fatal(err)
+	}
+	if time.Since(begin) > 10*time.Second {
+		t.Fatal("stall detection too slow")
+	}
+}
+
+func TestStalledSingleStreamFails(t *testing.T) {
+	old := stallTimeout
+	stallTimeout = 200 * time.Millisecond
+	defer func() { stallTimeout = old }()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "1000000")
+		w.Write(make([]byte, 1000))
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+	err := Download(context.Background(), http.DefaultClient, Request{URL: srv.URL, Dest: filepath.Join(t.TempDir(), "x")})
+	if err == nil {
+		t.Fatal("a stalled stream must fail instead of hanging forever")
 	}
 }

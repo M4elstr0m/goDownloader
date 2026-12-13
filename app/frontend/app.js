@@ -267,7 +267,7 @@ async function submitAdd() {
   try {
     const links = (await call("Grab", text, { dir: $("addDir").value.trim(), package: $("addPackage").value.trim(), comment: $("addComment").value.trim() })) || [];
     if (!links.length) {
-      $("addError").textContent = "No links found in the text.";
+      $("addError").textContent = "No new links found (the text has none, or they are already in the list).";
       return;
     }
     $("addText").value = "";

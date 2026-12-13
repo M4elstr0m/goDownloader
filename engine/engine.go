@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -288,7 +289,11 @@ func New(cfg Config) *Engine {
 	cfg.Settings.normalize()
 	if cfg.Client == nil {
 		jar, _ := cookiejar.New(nil)
-		cfg.Client = &http.Client{Jar: jar}
+		tr := http.DefaultTransport.(*http.Transport).Clone()
+		tr.ResponseHeaderTimeout = 45 * time.Second
+		tr.TLSHandshakeTimeout = 15 * time.Second
+		tr.DialContext = (&net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}).DialContext
+		cfg.Client = &http.Client{Jar: jar, Transport: tr}
 	}
 	if cfg.Registry == nil {
 		cfg.Registry = &plugin.Registry{}
@@ -427,12 +432,30 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 		items []item
 		pkg   string
 	}
+	e.mu.Lock()
+	known := map[string]bool{}
+	for _, l := range e.links {
+		known[l.URL] = true
+	}
+	e.mu.Unlock()
+	var fresh []string
+	seen := map[string]bool{}
+	for _, u := range urls {
+		if !known[u] && !seen[u] {
+			fresh = append(fresh, u)
+			seen[u] = true
+		}
+	}
+	urls = fresh
 	results := make([]outcome, len(urls))
 	var wg sync.WaitGroup
+	sem := make(chan struct{}, 8)
 	for i, raw := range urls {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
 			h, u, err := e.cfg.Registry.Find(raw)
 			if err != nil {
 				results[i] = outcome{items: []item{{raw: raw, err: err}}}
