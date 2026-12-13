@@ -34,7 +34,7 @@ Last updated: 2026-12-13, end of the second autonomous session (about one hour o
 - Release tooling: `just release <tag>` dry run default, `--draft`, `--publish`; Linux package includes the UI; installers for Linux/macOS/Windows.
 
 ## Plugin coverage (measured, see `docs/plugin-coverage.md`)
-Of 1,796 upstream plugin classes (1,136 hosters, 660 decrypters) 278 are covered through our plugins (262 hosters, 16 decrypters). 1,518 are not: about 1,290 are single-site classes (`PluginForHost`/`PluginForDecrypt`) with their own login, token, captcha or JavaScript flow, 87 are KernelVideoSharing sites, 26 Usenet, 25 porn embed parsers, 17 Evilangel, 12 link-protector sites. Porting them is a per-site effort that has to be verified against each live site, which is mostly not possible here (see blocked.md B9). Regenerate the report with `python3 scripts/plugin-coverage.py`.
+Of 1,796 upstream plugin classes (1,136 hosters, 660 decrypters) 421 are covered through our plugins and generic engines (375 hosters, 46 decrypters): XFileSharing, YetiShare, Kernel Video Sharing, Usenet providers, embed parsers and about 25 individual hosters. The other 1,375 are single-site classes with their own login, token, captcha or JavaScript flow. The generic page crawler follows links of known hosters on any page, which replaces decrypters that only collect links, but not sites that hide links behind forms or scripts. Regenerate the exact list with `python3 scripts/plugin-coverage.py` (docs/plugin-coverage.md).
 
 ## Known gaps (only things that cannot be done from here)
 - macOS UI binary: needs a Mac (CGO and Xcode). The Windows UI is cross-built, Linux builds natively.
