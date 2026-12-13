@@ -379,6 +379,11 @@ func TestSortingAndKeyboard(t *testing.T) {
 }
 
 func TestAccountManagerPage(t *testing.T) {
+	pageForHint := newPage(t)
+	pageForHint.click("menu-title-Settings")
+	pageForHint.click("menu-Settings-Settings")
+	pageForHint.click("cat-Account Manager")
+	pageForHint.waitJS(`document.querySelector('[data-testid=acc-token-hint]') && document.querySelector('[data-testid=acc-token-hint]').innerText.includes('real-debrid.com') && document.querySelector('[data-testid=acc-token-hint]').innerText.includes('1fichier.com')`)
 	p := newPage(t)
 	p.click("menu-title-Settings")
 	p.click("menu-Settings-Settings")
