@@ -2481,5 +2481,557 @@
    "name": "f.mp4"
   },
   "match": "fuqer\\.com/videos/[a-z0-9\\-]+-\\d+\\.html"
+ },
+ {
+  "name": "alfafile.net-folder",
+  "class": "AlfafileNetFolder",
+  "hosts": [
+   "alfafile.net"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"ico_folder\"[^>]*>\\s*</span>([^<]+)<em",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "/folder/"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://alfafile.net/folder/AbC",
+   "pages": {
+    "/folder/AbC": "<span class=\"ico_folder\"></span>Stuff<em> <a href=\"https://alfafile.net/file/Zz1/a.zip\">a</a> <a href=\"https://alfafile.net/file/Yy2/b.zip\">b</a>"
+   },
+   "links": [
+    "https://alfafile.net/file/Zz1/a.zip",
+    "https://alfafile.net/file/Yy2/b.zip"
+   ]
+  },
+  "match": "alfafile\\.net/folder/[A-Za-z0-9]+"
+ },
+ {
+  "name": "file-upload.net-folder",
+  "class": "FileUploadNetFolder",
+  "hosts": [
+   "file-upload.net"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>File-Upload\\.net - Ordner ([^<]+)</title>",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "/gal-"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://www.file-upload.net/gal-1/abc/1.html",
+   "pages": {
+    "/gal-1/abc/1.html": "<title>File-Upload.net - Ordner Pics</title><a href=\"https://www.file-upload.net/download-1/a.jpg.html\">x</a>"
+   },
+   "links": [
+    "https://www.file-upload.net/download-1/a.jpg.html"
+   ]
+  },
+  "match": "file-upload\\.net/gal-\\d+/[a-z0-9]+/\\d+\\.html"
+ },
+ {
+  "name": "get-to.link",
+  "class": "GetToLink",
+  "hosts": [
+   "get-to.link"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"entry-title\"[^>]*>\\s*<strong>(.*?)<",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "re",
+    "re": "<div> </p>(.*?)</div>\\s+</div>",
+    "var": "region",
+    "optional": true
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "in": "region",
+    "skip": "get-to\\.link"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://get-to.link/some-post",
+   "pages": {
+    "/some-post": "<h1 class=\"entry-title\"><strong>Rel<div> </p>https://hoster.example/f/1 https://hoster.example/f/2</div> </div>"
+   },
+   "links": [
+    "https://hoster.example/f/1",
+    "https://hoster.example/f/2"
+   ]
+  },
+  "match": "get-to\\.link/[a-z0-9\\-]+"
+ },
+ {
+  "name": "hdporn92.com",
+  "class": "HdPorn92Com",
+  "hosts": [
+   "hdporn92.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<meta[^>]+property\\s*=\\s*\"og:title\"[^>]+content\\s*=\\s*\"([^\"]*)",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "<a[^>]+href\\s*=\\s*\"([^\"]*)\"[^>]+rel\\s*=\\s*\"noopener\"|<IFRAME SRC=\"(https?://[^\"]+)\"|<meta[^>]+itemprop\\s*=\\s*\"embedURL\"[^>]+content\\s*=\\s*\"([^\"]*)",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://hdporn92.com/some-video/",
+   "pages": {
+    "/some-video/": "<meta property=\"og:title\" content=\"Some Video\"><IFRAME SRC=\"https://player.example/e/1\"></IFRAME>"
+   },
+   "links": [
+    "https://player.example/e/1"
+   ]
+  },
+  "match": "hdporn92\\.com/[A-Za-z0-9\\-]+/?"
+ },
+ {
+  "name": "pornpics.com",
+  "class": "PornpicsCom",
+  "hosts": [
+   "pornpics.com",
+   "pornpics.de"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<h1>\\s*([^<]+?)\\s*</h1>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "class='[^']*thumbwook[^']*'[^>]*>\\s*<a class='rel-link' href='(https?://[^']+)",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://www.pornpics.com/galleries/some-title-123/",
+   "pages": {
+    "/galleries/some-title-123/": "<h1>Some Title</h1><li class='thumbwook'> <a class='rel-link' href='https://cdn.pornpics.com/a.jpg'>"
+   },
+   "links": [
+    "https://cdn.pornpics.com/a.jpg"
+   ]
+  },
+  "match": "pornpics\\.(?:com|de)/galleries/[a-z0-9\\-]+-\\d+/?"
+ },
+ {
+  "name": "porncomix.info",
+  "class": "PornComixInfo",
+  "hosts": [
+   "porncomix.info",
+   "bestporncomix.com",
+   "porncomix.online"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<>\\\"]+) - \\| 18\\+ Porn Comics</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "data-pswp-src=\"(https[^\"]+)",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://porncomix.info/gallery/some-comic/",
+   "pages": {
+    "/gallery/some-comic/": "<title>Some Comic - | 18+ Porn Comics</title><a data-pswp-src=\"https://cdn.porncomix.info/1.jpg\"><a data-pswp-src=\"https://cdn.porncomix.info/2.jpg\">"
+   },
+   "links": [
+    "https://cdn.porncomix.info/1.jpg",
+    "https://cdn.porncomix.info/2.jpg"
+   ]
+  },
+  "match": "/gallery/[a-z0-9\\-]+/?"
+ },
+ {
+  "name": "elitebabes.com",
+  "class": "EliteBabesCom",
+  "hosts": [
+   "elitebabes.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "\"(https?://[^\"]+)\" data-width=\"\\d+|<source src=\"(https?://[^\"]+)\" type=\"video/mp4",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://www.elitebabes.com/some-gal/",
+   "pages": {
+    "/some-gal/": "<a href=\"x\" data-a><img src=\"y\"><a href=\"https://cdn.elitebabes.com/1.jpg\" data-width=\"1200\">"
+   },
+   "links": [
+    "https://cdn.elitebabes.com/1.jpg"
+   ]
+  },
+  "match": "elitebabes\\.com/[a-z0-9\\-]+/?"
+ },
+ {
+  "name": "xvideos.com",
+  "class": "XvideosCom",
+  "hosts": [
+   "xvideos.com",
+   "xvideos.es",
+   "xvideos2.com",
+   "xvideos2.es",
+   "xvideos3.com",
+   "xvideos3.es",
+   "xvideos4.com",
+   "xvideos5.com",
+   "xvideos.red",
+   "xvv1deos.com"
+  ],
+  "match": "/(?:video\\d+/|video\\.[a-z0-9]+/|embedframe/\\d+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*This video has been deleted|>\\s*Sorry, this video is not available"
+   },
+   {
+    "op": "re",
+    "re": "\"video_title_ori\"\\s*:\\s*\"(.*?)\"",
+    "var": "title",
+    "optional": true,
+    "alt": [
+     "\"video_title\"\\s*:\\s*\"(.*?)\"",
+     "<title>([^<>\\\"]*?)- XVIDEOS\\.COM</title>"
+    ],
+    "decode": "js"
+   },
+   {
+    "op": "re",
+    "re": "setVideoHLS\\('(.*?)'\\)",
+    "var": "hls",
+    "optional": true
+   },
+   {
+    "op": "re",
+    "re": "html5player\\.setVideoUrlHigh\\('(.*?)'\\)",
+    "var": "high",
+    "optional": true,
+    "alt": [
+     "html5player\\.setVideoUrlLow\\('(.*?)'\\)"
+    ]
+   },
+   {
+    "op": "link",
+    "var": "hls"
+   },
+   {
+    "op": "file",
+    "url": "{high}",
+    "name": "{title}.mp4",
+    "if": "empty:hls",
+    "optional": true
+   }
+  ],
+  "test": {
+   "url": "https://www.xvideos.com/video12345/some_title",
+   "pages": {
+    "/video12345/some_title": "html5player.setVideoTitle('x');setVideoHLS('https://cdn.xv.example/hls/master.m3u8');\"video_title\":\"Some Title\""
+   },
+   "links": [
+    "https://cdn.xv.example/hls/master.m3u8"
+   ]
+  }
+ },
+ {
+  "name": "xnxx.com",
+  "class": "XnxxCom",
+  "hosts": [
+   "xnxx.com",
+   "xnxx.cc"
+  ],
+  "match": "/(?:video-[a-z0-9\\-]+/[^/]+|embedframe/\\d+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*This video has been deleted|>\\s*Sorry, this video is not available"
+   },
+   {
+    "op": "re",
+    "re": "\"video_title_ori\"\\s*:\\s*\"(.*?)\"",
+    "var": "title",
+    "optional": true,
+    "alt": [
+     "\"video_title\"\\s*:\\s*\"(.*?)\"",
+     "<title>([^<>\\\"]*?)- XVIDEOS\\.COM</title>"
+    ],
+    "decode": "js"
+   },
+   {
+    "op": "re",
+    "re": "setVideoHLS\\('(.*?)'\\)",
+    "var": "hls",
+    "optional": true
+   },
+   {
+    "op": "re",
+    "re": "html5player\\.setVideoUrlHigh\\('(.*?)'\\)",
+    "var": "high",
+    "optional": true,
+    "alt": [
+     "html5player\\.setVideoUrlLow\\('(.*?)'\\)"
+    ]
+   },
+   {
+    "op": "link",
+    "var": "hls"
+   },
+   {
+    "op": "file",
+    "url": "{high}",
+    "name": "{title}.mp4",
+    "if": "empty:hls",
+    "optional": true
+   }
+  ],
+  "test": {
+   "url": "https://www.xnxx.com/video-abc12/some_title",
+   "pages": {
+    "/video-abc12/some_title": "setVideoHLS('https://cdn.xn.example/hls.m3u8');"
+   },
+   "links": [
+    "https://cdn.xn.example/hls.m3u8"
+   ]
+  }
+ },
+ {
+  "name": "xnxx.gold",
+  "class": "XnxxGold",
+  "hosts": [
+   "xnxx.gold"
+  ],
+  "match": "/(?:video-[a-z0-9\\-]+/[^/]+|embedframe/\\d+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*This video has been deleted|>\\s*Sorry, this video is not available"
+   },
+   {
+    "op": "re",
+    "re": "\"video_title_ori\"\\s*:\\s*\"(.*?)\"",
+    "var": "title",
+    "optional": true,
+    "alt": [
+     "\"video_title\"\\s*:\\s*\"(.*?)\"",
+     "<title>([^<>\\\"]*?)- XVIDEOS\\.COM</title>"
+    ],
+    "decode": "js"
+   },
+   {
+    "op": "re",
+    "re": "setVideoHLS\\('(.*?)'\\)",
+    "var": "hls",
+    "optional": true
+   },
+   {
+    "op": "re",
+    "re": "html5player\\.setVideoUrlHigh\\('(.*?)'\\)",
+    "var": "high",
+    "optional": true,
+    "alt": [
+     "html5player\\.setVideoUrlLow\\('(.*?)'\\)"
+    ]
+   },
+   {
+    "op": "link",
+    "var": "hls"
+   },
+   {
+    "op": "file",
+    "url": "{high}",
+    "name": "{title}.mp4",
+    "if": "empty:hls",
+    "optional": true
+   }
+  ],
+  "test": {
+   "url": "https://xnxx.gold/video-abc12/some_title",
+   "pages": {
+    "/video-abc12/some_title": "html5player.setVideoUrlHigh('https://cdn.gold.example/h.mp4');\"video_title_ori\":\"Gold T\""
+   },
+   "file": "https://cdn.gold.example/h.mp4",
+   "name": "Gold T.mp4"
+  }
  }
 ]
