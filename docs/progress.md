@@ -29,4 +29,4 @@ Last updated: 2026-12-13 (end of first autonomous session).
 Read `CLAUDE.md`, `blocked.md`, then item 3 above. Branch state is described in `git log`; see "Git state" below.
 
 ## Git state
-Work was done on stacked local branches `docs/initial-mapping`, `feat/engine-core`, `feat/release-tooling`, `feat/ui-shell`. Pushing and PR merging happen at the end of the session; check `git branch -a` and `gh pr list` for what is merged.
+All work is merged into `main` through PRs 1 to 4 (rebase merges, so history is linear). Nothing is tagged or released. The local branches `docs/initial-mapping`, `feat/engine-core`, `feat/release-tooling`, `feat/ui-shell` are stale copies from before the rebase merge and can be deleted by the maintainer.
