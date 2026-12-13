@@ -33,6 +33,7 @@ add("imgur", ["imgur.com"])
 add("paste", ["pastebin.com", "rentry.co", "rentry.org", "paste.ee", "hastebin.com", "controlc.com", "justpaste.it", "pastes.io"])
 add("kvs", go_strings("plugins/kvs/domains.go"))
 add("hls", ["m3u8"])
+add("ardmediathek (live-tested)", ["ardmediathek.de"])
 add("1fichier (fake-site tested)", ["1fichier.com", "alterupload.com", "cjoint.net", "desfichiers.net", "desfichiers.com", "dfichiers.com", "megadl.fr", "mesfichiers.org", "piecejointe.net", "pjointe.com", "tenvoi.com", "dl4free.com"])
 add("debrid (needs your account token)", ["real-debrid.com", "alldebrid.com", "premiumize.me"])
 
