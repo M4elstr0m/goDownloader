@@ -986,3 +986,73 @@ func TestUnwritableDestinationFailsAtOnceWithAClearError(t *testing.T) {
 		t.Fatalf("a destination that is not a folder must fail immediately, not wait for retries: %+v", l)
 	}
 }
+
+func archiveServer(t *testing.T) *httptest.Server {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := filepath.Base(r.URL.Path)
+		b, err := os.ReadFile(filepath.Join("..", "extract", "testdata", name))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(b))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestAutoExtractTriesTheConfiguredPasswords(t *testing.T) {
+	srv := archiveServer(t)
+	dir := t.TempDir()
+	e := newEngine(t, dir)
+	s := e.Settings()
+	s.AutoExtract = true
+	s.ExtractPasswords = "nope\n\n  secret  \n"
+	e.SetSettings(s)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	if _, err := e.Add(ctx, srv.URL+"/enc.7z", engine.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, e)
+	deadline := time.Now().Add(10 * time.Second)
+	for e.Links()[0].Extracted == "" {
+		if time.Now().After(deadline) {
+			t.Fatalf("not extracted: %+v", e.Links()[0])
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if got := e.Links()[0].Extracted; got != "2 files" {
+		t.Fatalf("%s", got)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "enc", "src", "a.txt")); !strings.HasPrefix(string(b), "hello seven") {
+		t.Fatalf("extracted into a folder named after the archive: %q", b)
+	}
+}
+
+func TestManualExtractReportsMissingPasswordAndNonArchives(t *testing.T) {
+	srv := archiveServer(t)
+	e := newEngine(t, t.TempDir())
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	a, _ := e.Add(ctx, srv.URL+"/enc2.7z", engine.Options{})
+	waitIdle(t, e)
+	plain, _ := e.Add(ctx, srv.URL+"/a.txt", engine.Options{})
+	waitIdle(t, e)
+	res := e.Extract(ctx, []int{a.ID, plain.ID, 999}, "")
+	if !strings.Contains(res[0].Error, "password") {
+		t.Fatalf("%+v", res[0])
+	}
+	if res[1].Error != "not an archive" || res[2].Error != "no such link" {
+		t.Fatalf("%+v", res)
+	}
+	res = e.Extract(ctx, []int{a.ID}, "secret")
+	if res[0].Error != "" || res[0].Files != 2 {
+		t.Fatalf("%+v", res[0])
+	}
+	if got := e.Links()[0].Extracted; got != "2 files" {
+		t.Fatalf("status must be remembered: %q", got)
+	}
+}

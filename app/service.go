@@ -236,6 +236,10 @@ func (s *Service) ClearFinished() int { return s.eng.ClearFinished() }
 
 func (s *Service) Move(ids []int, where string) { s.eng.Move(ids, where) }
 
+func (s *Service) Extract(ctx context.Context, ids []int, password string) []engine.ExtractResult {
+	return s.eng.Extract(ctx, ids, password)
+}
+
 func (s *Service) Running() bool { return s.eng.Running() }
 
 func (s *Service) Settings() engine.Settings { return s.eng.Settings() }

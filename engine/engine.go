@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"godownloader/captcha"
+	"godownloader/extract"
 	"godownloader/plugin"
 	"godownloader/transfer"
 )
@@ -73,6 +74,7 @@ type Link struct {
 	SHA256      string      `json:"sha256,omitempty"`
 	State       State       `json:"state"`
 	Error       string      `json:"error,omitempty"`
+	Extracted   string      `json:"extracted,omitempty"`
 }
 
 type EventKind string
@@ -96,25 +98,27 @@ type Event struct {
 }
 
 type Settings struct {
-	DownloadDir    string           `json:"downloadDir"`
-	MaxParallel    int              `json:"maxParallel"`
-	MaxPerHostOn   bool             `json:"maxPerHostOn"`
-	MaxPerHost     int              `json:"maxPerHost"`
-	Chunks         int              `json:"chunks"`
-	SpeedLimitOn   bool             `json:"speedLimitOn"`
-	SpeedLimit     int64            `json:"speedLimit"`
-	RemoveFinished string           `json:"removeFinished"`
-	IfExists       string           `json:"ifExists"`
-	Autostart      string           `json:"autostart"`
-	Theme          string           `json:"theme"`
-	NotifyOff      bool             `json:"notifyOff"`
-	Filters        []FilterRule     `json:"filters"`
-	Packagizer     []PackagizerRule `json:"packagizer"`
-	ProxyMode      string           `json:"proxyMode"`
-	ProxyURL       string           `json:"proxyUrl"`
-	ProxyBypass    string           `json:"proxyBypass"`
-	Paused         bool             `json:"paused"`
-	Rev            int              `json:"rev"`
+	DownloadDir      string           `json:"downloadDir"`
+	MaxParallel      int              `json:"maxParallel"`
+	MaxPerHostOn     bool             `json:"maxPerHostOn"`
+	MaxPerHost       int              `json:"maxPerHost"`
+	Chunks           int              `json:"chunks"`
+	SpeedLimitOn     bool             `json:"speedLimitOn"`
+	SpeedLimit       int64            `json:"speedLimit"`
+	RemoveFinished   string           `json:"removeFinished"`
+	IfExists         string           `json:"ifExists"`
+	Autostart        string           `json:"autostart"`
+	Theme            string           `json:"theme"`
+	NotifyOff        bool             `json:"notifyOff"`
+	AutoExtract      bool             `json:"autoExtract"`
+	ExtractPasswords string           `json:"extractPasswords"`
+	Filters          []FilterRule     `json:"filters"`
+	Packagizer       []PackagizerRule `json:"packagizer"`
+	ProxyMode        string           `json:"proxyMode"`
+	ProxyURL         string           `json:"proxyUrl"`
+	ProxyBypass      string           `json:"proxyBypass"`
+	Paused           bool             `json:"paused"`
+	Rev              int              `json:"rev"`
 }
 
 func ValidateProxy(s Settings) error {
@@ -1009,6 +1013,12 @@ func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 		return
 	}
 	e.emitLocked(EventState, l)
+	if l.State == Finished && e.settings.AutoExtract {
+		if _, ok := extract.KindOf(l.Name); ok && extract.IsFirstVolume(l.Name) && !e.volumesPending(l) && e.settings.RemoveFinished != RemoveImmediately {
+			id := l.ID
+			go e.extractOne(context.Background(), id, "")
+		}
+	}
 	if l.State == Finished && e.settings.RemoveFinished == RemoveImmediately {
 		e.removeLocked(l.ID)
 	}
@@ -1321,4 +1331,92 @@ func (e *Engine) Load() error {
 	e.links = links
 	e.cond.Broadcast()
 	return nil
+}
+
+type ExtractResult struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Files int    `json:"files"`
+	Error string `json:"error,omitempty"`
+}
+
+func (e *Engine) volumesPending(l *Link) bool {
+	base := strings.ToLower(extract.BaseName(l.Name))
+	for _, o := range e.links {
+		if o == l || o.Package != l.Package || o.State == Finished {
+			continue
+		}
+		if strings.HasPrefix(strings.ToLower(o.Name), base) {
+			return true
+		}
+	}
+	return false
+}
+
+func (e *Engine) extractOne(ctx context.Context, id int, password string) ExtractResult {
+	e.mu.Lock()
+	l := e.find(id)
+	if l == nil {
+		e.mu.Unlock()
+		return ExtractResult{ID: id, Error: "no such link"}
+	}
+	name, dest, state := l.Name, l.Dest, l.State
+	passwords := []string{""}
+	if password != "" {
+		passwords = []string{password}
+	}
+	for _, p := range strings.Split(e.settings.ExtractPasswords, "\n") {
+		if p = strings.TrimSpace(p); p != "" {
+			passwords = append(passwords, p)
+		}
+	}
+	e.mu.Unlock()
+	res := ExtractResult{ID: id, Name: name}
+	if _, ok := extract.KindOf(name); !ok {
+		res.Error = "not an archive"
+		return res
+	}
+	if state != Finished {
+		res.Error = "the download is not finished"
+		return res
+	}
+	if !extract.IsFirstVolume(name) {
+		res.Error = "not the first part of a multi-part archive"
+		return res
+	}
+	out := filepath.Join(filepath.Dir(dest), extract.BaseName(name))
+	var files []string
+	var err error
+	for _, p := range passwords {
+		files, err = extract.Extract(ctx, dest, out, p)
+		if !errors.Is(err, extract.ErrPassword) {
+			break
+		}
+	}
+	e.mu.Lock()
+	if l := e.find(id); l != nil {
+		if err != nil {
+			l.Extracted = "failed: " + err.Error()
+			e.logLocked("extraction failed: %s: %v", name, err)
+		} else {
+			l.Extracted = fmt.Sprintf("%d files", len(files))
+			e.logLocked("extracted %s (%d files)", name, len(files))
+		}
+		e.emitLocked(EventState, l)
+		e.saveLocked()
+	}
+	e.mu.Unlock()
+	res.Files = len(files)
+	if err != nil {
+		res.Error = err.Error()
+	}
+	return res
+}
+
+func (e *Engine) Extract(ctx context.Context, ids []int, password string) []ExtractResult {
+	var out []ExtractResult
+	for _, id := range ids {
+		out = append(out, e.extractOne(ctx, id, password))
+	}
+	return out
 }

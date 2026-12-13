@@ -7,6 +7,9 @@ Last updated: 2026-12-13, end of the second autonomous session (about one hour o
 - Skipped on purpose: Imgur and other plugins that need keys (B8), encrypted HLS, reCAPTCHA, tray, My.JDownloader, updater, ad banner and Contribute tab.
 - Needed from the maintainer: review of ADRs 0008 to 0012; decision on B7 (GoFile via official API with a user token?); a macOS and a Windows machine or runner for UI builds (B6); say which plugins matter most next; supply the theme file when ready (`app/frontend/theme.css` or a file in `<config>/themes/`).
 
+## Session 5 additions
+- Proxies, reCAPTCHA/hCaptcha window, tray and notifications, Windows UI package, upstream pattern comparison, archive extraction (zip, tar, rar, 7z), plugins: Mega, Dailymotion, Vimeo, SoundCloud, XFileSharing (484 domains), YetiShare (66), paste sites, Imgur albums. Sites that need a login or web-client token scraping are in `blocked.md` B7 and B9.
+
 ## Session 4 summary (autonomous hour, 2026-12-13)
 - Brief reread and compliance gaps closed: NOTICE.md credits the original authors (also in About), license rows for new dependencies, ADR 0015 for features requested after the brief.
 - Dark default theme, built-in Classic Light, user CSS themes with editor, import from file, custom CSS, validation and CSP (`docs/themes.md`).

@@ -1,6 +1,8 @@
 package uitest
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -49,6 +51,14 @@ func fileHandler() http.Handler {
 	mux.HandleFunc("/files/", func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/files/")
 		http.ServeContent(w, r, name, time.Time{}, strings.NewReader(string(body(name, 200_000))))
+	})
+	mux.HandleFunc("/arc/", func(w http.ResponseWriter, r *http.Request) {
+		var buf bytes.Buffer
+		zw := zip.NewWriter(&buf)
+		f, _ := zw.Create("inside/hello.txt")
+		f.Write([]byte("zipped hello"))
+		zw.Close()
+		http.ServeContent(w, r, "x.zip", time.Time{}, bytes.NewReader(buf.Bytes()))
 	})
 	mux.HandleFunc("/slow/", func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/slow/")
