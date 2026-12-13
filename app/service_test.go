@@ -260,3 +260,38 @@ func TestAccountsAPIAndBasicAuthDownload(t *testing.T) {
 		t.Fatalf("account not removed: %s", raw)
 	}
 }
+
+func TestAutostartPolicies(t *testing.T) {
+	srv := fileServer(t)
+	for _, tc := range []struct {
+		policy string
+		want   bool
+	}{{engine.AutostartLastSession, true}, {engine.AutostartNever, false}, {engine.AutostartAlways, true}} {
+		cfg, dl := t.TempDir(), t.TempDir()
+		paths := Paths{Config: cfg, Downloads: dl, Secrets: &accounts.MemoryStore{}}
+		first, err := NewService("t", paths)
+		if err != nil {
+			t.Fatal(err)
+		}
+		first.UpdateSettings(map[string]any{"autostart": tc.policy})
+		links := first.Grab(context.Background(), srv.URL+"/a.bin", GrabOptions{})
+		first.Commit([]int{links[0].ID}, tc.policy == engine.AutostartLastSession)
+		first.eng.StopAll()
+		if tc.policy == engine.AutostartLastSession {
+			first.Start()
+			first.Stop()
+			first.Start()
+		}
+
+		second, err := NewService("t", paths)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		second.Run(ctx, nil)
+		if got := second.Running(); got != tc.want {
+			t.Errorf("%s: running=%v want %v", tc.policy, got, tc.want)
+		}
+		cancel()
+	}
+}

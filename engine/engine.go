@@ -35,6 +35,10 @@ const (
 	IfExistsOverwrite = "overwrite"
 	IfExistsSkip      = "skip"
 
+	AutostartNever       = "never"
+	AutostartAlways      = "always"
+	AutostartLastSession = "lastsession"
+
 	RemoveNever       = "never"
 	RemoveImmediately = "immediately"
 
@@ -93,6 +97,7 @@ type Settings struct {
 	SpeedLimit     int64  `json:"speedLimit"`
 	RemoveFinished string `json:"removeFinished"`
 	IfExists       string `json:"ifExists"`
+	Autostart      string `json:"autostart"`
 	Paused         bool   `json:"paused"`
 	Rev            int    `json:"rev"`
 }
@@ -124,6 +129,11 @@ func (s *Settings) normalize() {
 	default:
 		s.RemoveFinished = RemoveNever
 	}
+	switch s.Autostart {
+	case AutostartNever, AutostartAlways, AutostartLastSession:
+	default:
+		s.Autostart = AutostartLastSession
+	}
 	switch s.IfExists {
 	case IfExistsRename, IfExistsOverwrite, IfExistsSkip:
 	default:
@@ -153,18 +163,19 @@ type Engine struct {
 	limiter  *transfer.Limiter
 	settings Settings
 
-	mu        sync.Mutex
-	cond      *sync.Cond
-	running   bool
-	links     []*Link
-	nextID    int
-	active    int
-	retries   map[int]int
-	notBefore map[int]time.Time
-	cancels   map[int]context.CancelFunc
-	paused    map[int]bool
-	subs      map[int]chan Event
-	nextSub   int
+	mu         sync.Mutex
+	cond       *sync.Cond
+	running    bool
+	wasRunning bool
+	links      []*Link
+	nextID     int
+	active     int
+	retries    map[int]int
+	notBefore  map[int]time.Time
+	cancels    map[int]context.CancelFunc
+	paused     map[int]bool
+	subs       map[int]chan Event
+	nextSub    int
 }
 
 func New(cfg Config) *Engine {
@@ -399,6 +410,13 @@ func (e *Engine) Commit(ids []int, start bool) error {
 		if l.State != Grabbed || !l.Online {
 			continue
 		}
+		if e.settings.IfExists == IfExistsSkip && fileExists(l.Dest) {
+			l.State = Finished
+			l.Done = l.Size
+			l.Error = "skipped, file already exists"
+			e.emitLocked(EventState, l)
+			continue
+		}
 		l.Dest = e.destLocked(l)
 		l.State = Queued
 		e.emitLocked(EventState, l)
@@ -430,6 +448,11 @@ func (e *Engine) Add(ctx context.Context, rawURL string, opts Options) (Link, er
 		}
 	}
 	return got[0], nil
+}
+
+func fileExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
 }
 
 func (e *Engine) destLocked(l *Link) string {
@@ -516,6 +539,7 @@ func (e *Engine) StartAll() {
 	e.running = true
 	e.settings.Paused = false
 	e.applyLimiterLocked()
+	e.saveLocked()
 	e.cond.Broadcast()
 	e.publishSettingsLocked()
 }
@@ -524,6 +548,7 @@ func (e *Engine) StopAll() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.running = false
+	e.saveLocked()
 	for id, cancel := range e.cancels {
 		e.paused[id] = false
 		cancel()
@@ -918,11 +943,27 @@ func (e *Engine) idle() bool {
 	return true
 }
 
+type savedState struct {
+	Links   []*Link `json:"links"`
+	Running bool    `json:"running"`
+}
+
+func (e *Engine) Autostart() bool {
+	e.mu.Lock()
+	policy, was := e.settings.Autostart, e.wasRunning
+	e.mu.Unlock()
+	if policy == AutostartAlways || (policy == AutostartLastSession && was) {
+		e.StartAll()
+		return true
+	}
+	return false
+}
+
 func (e *Engine) saveLocked() {
 	if e.cfg.StatePath == "" {
 		return
 	}
-	b, err := json.MarshalIndent(e.links, "", "  ")
+	b, err := json.MarshalIndent(savedState{Links: e.links, Running: e.running}, "", "  ")
 	if err != nil {
 		return
 	}
@@ -947,7 +988,11 @@ func (e *Engine) Load() error {
 		return err
 	}
 	var links []*Link
-	if err := json.Unmarshal(b, &links); err != nil {
+	var st savedState
+	if err := json.Unmarshal(b, &st); err == nil && st.Links != nil {
+		links = st.Links
+		e.wasRunning = st.Running
+	} else if err := json.Unmarshal(b, &links); err != nil {
 		return fmt.Errorf("read queue: %w", err)
 	}
 	e.mu.Lock()

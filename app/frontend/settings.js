@@ -48,12 +48,15 @@ function render(root) {
       <div class="srow full"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}"></div>
       <h2>${icon("settings")}Download Management</h2>
       <p class="hint">Connection limits, Download order, Priorities, ...set up the Download controller details.</p>
+      <h2>${icon("play")}Autostart Downloads</h2>
+      <p class="hint">Choose if, and when the application should start pending downloads without user interaction.</p>
+      <div class="srow"><span>Autostart downloads at application start</span><select data-testid="set-autostart" data-key="autostart">${sel(s.autostart, [["lastsession", "Only if downloads were running at last Session's end"], ["always", "Always"], ["never", "Never"]])}</select></div>
       <div class="srow"><span>Max. simultaneous Downloads</span><input type="number" min="1" max="32" data-testid="set-parallel" data-key="maxParallel" value="${s.maxParallel}"></div>
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-perhost-on" data-key="maxPerHostOn" ${s.maxPerHostOn ? "checked" : ""}>Maximum of simultaneous downloads per host</span><input type="number" min="1" max="32" data-testid="set-perhost" data-key="maxPerHost" value="${s.maxPerHost}"></div>
       <div class="srow"><span>Max. Chunks per Download</span><input type="number" min="1" max="20" data-testid="set-chunks" data-key="chunks" value="${s.chunks}"></div>
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-limit-on" data-key="speedLimitOn" ${s.speedLimitOn ? "checked" : ""}>Speed Limit (KiB/s)</span><input type="number" min="0" data-testid="set-limit" data-key="speedLimit" data-scale="1024" value="${Math.round(s.speedLimit / 1024)}"></div>
       <div class="srow"><span>Remove finished downloads:</span><select data-testid="set-remove" data-key="removeFinished">${sel(s.removeFinished, [["never", "never"], ["immediately", "immediately"]])}</select></div>
-      <div class="srow"><span>If the file already exists:</span><select data-testid="set-exists" data-key="ifExists">${sel(s.ifExists, [["rename", "Rename new file"], ["overwrite", "Overwrite file"]])}</select></div>
+      <div class="srow"><span>If the file already exists:</span><select data-testid="set-exists" data-key="ifExists">${sel(s.ifExists, [["rename", "Rename new file"], ["overwrite", "Overwrite file"], ["skip", "Skip file"]])}</select></div>
     </div>`}</div>`;
 }
 
