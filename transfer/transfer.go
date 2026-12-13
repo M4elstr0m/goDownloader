@@ -38,6 +38,7 @@ type Request struct {
 	Dest       string
 	Chunks     int
 	SHA256     string
+	Limiter    *Limiter
 	OnProgress func(done, total int64)
 }
 
@@ -242,6 +243,9 @@ func single(ctx context.Context, c *http.Client, r Request) error {
 	for {
 		n, rerr := resp.Body.Read(buf)
 		if n > 0 {
+			if err := r.Limiter.WaitN(ctx, n); err != nil {
+				return err
+			}
 			if _, werr := f.Write(buf[:n]); werr != nil {
 				return werr
 			}
@@ -448,6 +452,9 @@ func (d *dl) fetchOnce(ctx context.Context, ch *chunk) error {
 		}
 		n, rerr := resp.Body.Read(want)
 		if n > 0 {
+			if err := d.r.Limiter.WaitN(ctx, n); err != nil {
+				return err
+			}
 			if _, werr := d.f.WriteAt(want[:n], pos); werr != nil {
 				return werr
 			}
