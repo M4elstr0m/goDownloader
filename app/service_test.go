@@ -292,6 +292,19 @@ func TestAutostartPolicies(t *testing.T) {
 		if got := second.Running(); got != tc.want {
 			t.Errorf("%s: running=%v want %v", tc.policy, got, tc.want)
 		}
+		second.Stop()
 		cancel()
+		for i := 0; i < 100; i++ {
+			busy := false
+			for _, l := range second.Links() {
+				if l.State == engine.Downloading {
+					busy = true
+				}
+			}
+			if !busy {
+				break
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
 	}
 }
