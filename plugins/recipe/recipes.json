@@ -4494,5 +4494,277 @@
    "file": "https://cdn.streamable.com/video/a.mp4?Expires=1",
    "name": "Please don't eat me!.mp4"
   }
+ },
+ {
+  "name": "postimages.org",
+  "class": "PostimagesOrg",
+  "hosts": [
+   "postimages.org",
+   "postimg.cc",
+   "postlmg.cc"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*Image not found|>\\s*404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"imagename\">([^<>\"]+)</",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "(https?://[^<>\"]+\\?dl=1)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://postimg.cc/AbCd1234",
+   "pages": {
+    "/AbCd1234": "<span class=\"imagename\">holiday.jpg</span><a id=\"download\" href=\"https://i.postimg.cc/AbCd1234/holiday.jpg?dl=1\">"
+   },
+   "file": "https://i.postimg.cc/AbCd1234/holiday.jpg?dl=1",
+   "name": "holiday.jpg"
+  },
+  "match": "/([A-Za-z0-9]+)$"
+ },
+ {
+  "name": "ibb.co",
+  "class": "ImgbbCo",
+  "hosts": [
+   "imgbb.com",
+   "ibb.co"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*Diese Seite existiert nicht\\s*<"
+   },
+   {
+    "op": "re",
+    "re": "download=\"([^\"]+)\"",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "href\\s*=\\s*\"(https?://[^\"]+)\"[^>]*download\\s*=",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://ibb.co/AbC123/some-name",
+   "pages": {
+    "/AbC123/some-name": "<a class=\"btn btn-download default\" href=\"https://i.ibb.co/AbC123/pic.png\" download=\"pic.png\">"
+   },
+   "file": "https://i.ibb.co/AbC123/pic.png",
+   "name": "pic.png"
+  },
+  "match": "(?:imgbb\\.com|ibb\\.co)/([A-Za-z0-9]+)(?:/.*)?$"
+ },
+ {
+  "name": "filmfans.org",
+  "class": "MovingImageFansOrg",
+  "kind": "decrypter",
+  "hosts": [
+   "filmfans.org",
+   "serienfans.org",
+   "serienfreaks.org"
+  ],
+  "match": "/external/(?:\\d+/)?[A-Za-z0-9]{32}",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=400"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://filmfans.org/external/12/0123456789abcdef0123456789abcdef",
+   "pages": {
+    "/external/12/0123456789abcdef0123456789abcdef": "REDIRECT https://hoster.example/f/9"
+   },
+   "links": [
+    "https://hoster.example/f/9"
+   ]
+  }
+ },
+ {
+  "name": "av-th.co",
+  "class": "AvThNet",
+  "hosts": [
+   "av-th.co",
+   "av-th.net"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "av-th\\.(?:co|net)"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://av-th.co/some-title/",
+   "pages": {
+    "/some-title/": "<a href=\"https://stream.example/v/1\">x</a>"
+   },
+   "links": [
+    "https://stream.example/v/1"
+   ]
+  },
+  "match": "av-th\\.(?:co|net)/[a-z0-9\\-%]+/?$"
+ },
+ {
+  "name": "xbooru.com-list",
+  "class": "XbooruCom",
+  "kind": "decrypter",
+  "hosts": [
+   "xbooru.com"
+  ],
+  "match": "xbooru\\.com/index\\.php\\?page=post&s=list&tags=([A-Za-z0-9_]+)",
+  "steps": [
+   {
+    "op": "package",
+    "value": "{id1}"
+   },
+   {
+    "op": "loop",
+    "max": 30,
+    "size": 42,
+    "steps": [
+     {
+      "op": "get",
+      "url": "https://xbooru.com/index.php?page=post&s=list&tags={id1}&pid={offset}"
+     },
+     {
+      "op": "re",
+      "re": "id=\"s(\\d+)\"",
+      "var": "ids",
+      "all": true
+     },
+     {
+      "op": "link",
+      "var": "ids",
+      "url": "https://xbooru.com/index.php?page=post&s=view&id={_}"
+     }
+    ]
+   }
+  ],
+  "test": {
+   "url": "https://xbooru.com/index.php?page=post&s=list&tags=cat",
+   "pages": {
+    "/index.php?page=post&s=list&tags=cat&pid=0": "<span id=\"s11\"></span><span id=\"s12\"></span>",
+    "/index.php?page=post&s=list&tags=cat&pid=42": "<span id=\"s13\"></span>",
+    "/index.php?page=post&s=list&tags=cat&pid=84": "<html></html>"
+   },
+   "links": [
+    "https://xbooru.com/index.php?page=post&s=view&id=11",
+    "https://xbooru.com/index.php?page=post&s=view&id=12",
+    "https://xbooru.com/index.php?page=post&s=view&id=13"
+   ]
+  }
+ },
+ {
+  "name": "xbooru.com-post",
+  "class": "XbooruCom",
+  "hosts": [
+   "xbooru.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>Xbooru - ([^<>\\\"]+) \\| \\d+</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "\"(https?[^<>\"]+)\" id=\"image\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "\"(https?://img\\.xbooru\\.com//images/\\d+/[^<>\"]+)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.jpg"
+   }
+  ],
+  "test": {
+   "url": "https://xbooru.com/index.php?page=post&s=view&id=11",
+   "pages": {
+    "/index.php": "<title>Xbooru - tag1 tag2 | 11</title><a href=\"https://img.xbooru.com//images/3/abc.jpg\" id=\"image\">"
+   },
+   "file": "https://img.xbooru.com//images/3/abc.jpg",
+   "name": "tag1 tag2.jpg"
+  },
+  "match": "xbooru\\.com/index\\.php\\?page=post&s=view&id=\\d+"
  }
 ]
