@@ -36,6 +36,5 @@ fmt:
 clean:
     rm -rf bin dist build
 
-release version *flags:
-    @echo "release not implemented yet, see docs/release.md"
-    @exit 1
+release tag mode="--dry-run":
+    scripts/release.sh {{tag}} {{mode}}
