@@ -1,6 +1,8 @@
 package uitest
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -14,6 +16,7 @@ import (
 	"github.com/chromedp/chromedp"
 
 	"godownloader/engine"
+	"godownloader/reconnect"
 	"godownloader/updater"
 )
 
@@ -67,7 +70,7 @@ func TestLayoutMatchesReference(t *testing.T) {
 		t.Fatal("Start all Downloads must be disabled while the grabber is empty")
 	}
 	var unavailable bool
-	p.eval(`document.querySelector('[data-testid=tb-reconnect]').disabled`, &unavailable)
+	p.eval(`document.querySelector('[data-testid=tb-premium]').disabled`, &unavailable)
 	if !unavailable {
 		t.Fatal("unimplemented toolbar toggles must be disabled")
 	}
@@ -757,4 +760,45 @@ func TestExtractFilesFromToolsMenuAndAutoExtractSetting(t *testing.T) {
 	p.waitJS(`window.__godl.store.settings.autoExtract === true`)
 	p.setValue("set-extract-passwords", "one\ntwo")
 	p.waitJS(`window.__godl.store.settings.extractPasswords === 'one\ntwo'`)
+}
+
+type fakeRouter struct{ calls int }
+
+func (f *fakeRouter) Reconnect(ctx context.Context, cfg reconnect.Config) (reconnect.Result, error) {
+	f.calls++
+	if cfg.Mode == "command" && cfg.Command == "fail" {
+		return reconnect.Result{}, errors.New("the command failed")
+	}
+	return reconnect.Result{OldIP: "198.51.100.1", NewIP: "198.51.100.2", Took: "3s"}, nil
+}
+
+func TestReconnectSettingsPageAndToolbarToggle(t *testing.T) {
+	p := newPage(t)
+	router := &fakeRouter{}
+	p.svc.Engine().SetReconnector(router)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-Reconnect")
+	p.waitJS(`document.querySelector('[data-testid=rc-mode]')`)
+	var nowDisabled bool
+	p.eval(`document.querySelector('[data-testid=rc-now]').disabled`, &nowDisabled)
+	if !nowDisabled {
+		t.Fatal("reconnect now needs a method")
+	}
+	p.setValue("rc-mode", "command")
+	p.waitJS(`!document.querySelector('[data-testid=rc-command]').disabled`)
+	p.setValue("rc-command", `"unclosed`)
+	p.waitJS(`document.querySelector('[data-testid=rc-error]').innerText.includes('quote')`)
+	p.setValue("rc-command", "/usr/bin/true --flag")
+	p.waitJS(`window.__godl.store.settings.reconnectCommand === '/usr/bin/true --flag'`)
+	p.click("rc-now")
+	p.waitJS(`document.querySelector('[data-testid=rc-result]').innerText.includes('198.51.100.1 to 198.51.100.2')`)
+	if router.calls != 1 {
+		t.Fatalf("%d", router.calls)
+	}
+	p.click("rc-auto")
+	p.waitJS(`window.__godl.store.settings.autoReconnect === true`)
+	p.waitJS(`document.querySelector('[data-testid=tb-reconnect]').classList.contains('pressed')`)
+	p.click("tb-reconnect")
+	p.waitJS(`window.__godl.store.settings.autoReconnect === false`)
 }

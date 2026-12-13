@@ -21,6 +21,7 @@ import (
 	"godownloader/captcha"
 	"godownloader/extract"
 	"godownloader/plugin"
+	"godownloader/reconnect"
 	"godownloader/transfer"
 )
 
@@ -112,6 +113,11 @@ type Settings struct {
 	NotifyOff        bool             `json:"notifyOff"`
 	AutoExtract      bool             `json:"autoExtract"`
 	ExtractPasswords string           `json:"extractPasswords"`
+	ReconnectMode    string           `json:"reconnectMode"`
+	ReconnectCommand string           `json:"reconnectCommand"`
+	ReconnectDevice  string           `json:"reconnectDevice"`
+	ReconnectIPCheck string           `json:"reconnectIpCheck"`
+	AutoReconnect    bool             `json:"autoReconnect"`
 	Filters          []FilterRule     `json:"filters"`
 	Packagizer       []PackagizerRule `json:"packagizer"`
 	ProxyMode        string           `json:"proxyMode"`
@@ -183,6 +189,11 @@ func (e *Engine) proxyFor(req *http.Request) (*url.URL, error) {
 }
 
 func (s *Settings) normalize() {
+	switch s.ReconnectMode {
+	case reconnect.ModeOff, reconnect.ModeUPnP, reconnect.ModeCommand:
+	default:
+		s.ReconnectMode = reconnect.ModeOff
+	}
 	if s.MaxParallel < 1 {
 		s.MaxParallel = 3
 	}
@@ -328,13 +339,15 @@ func (e *Engine) filteredLocked(rawURL, host, name string) bool {
 }
 
 type Config struct {
-	Settings    Settings
-	Registry    *plugin.Registry
-	Client      *http.Client
-	StatePath   string
-	Captcha     *captcha.Broker
-	Accounts    plugin.CredentialSource
-	RetryDelays []time.Duration
+	Settings          Settings
+	Registry          *plugin.Registry
+	Client            *http.Client
+	StatePath         string
+	Captcha           *captcha.Broker
+	Accounts          plugin.CredentialSource
+	Reconnector       Reconnector
+	ReconnectCooldown time.Duration
+	RetryDelays       []time.Duration
 }
 
 type Options struct {
@@ -349,20 +362,22 @@ type Engine struct {
 	limiter  *transfer.Limiter
 	settings Settings
 
-	mu         sync.Mutex
-	cond       *sync.Cond
-	running    bool
-	wasRunning bool
-	logLines   []string
-	links      []*Link
-	nextID     int
-	active     int
-	retries    map[int]int
-	notBefore  map[int]time.Time
-	cancels    map[int]context.CancelFunc
-	paused     map[int]bool
-	subs       map[int]chan Event
-	nextSub    int
+	mu            sync.Mutex
+	cond          *sync.Cond
+	running       bool
+	wasRunning    bool
+	logLines      []string
+	reconnecting  bool
+	lastReconnect time.Time
+	links         []*Link
+	nextID        int
+	active        int
+	retries       map[int]int
+	notBefore     map[int]time.Time
+	cancels       map[int]context.CancelFunc
+	paused        map[int]bool
+	subs          map[int]chan Event
+	nextSub       int
 }
 
 func New(cfg Config) *Engine {
@@ -927,6 +942,9 @@ func (e *Engine) download(ctx context.Context, snapshot Link, chunks int, onProg
 }
 
 func (e *Engine) nextQueuedLocked() *Link {
+	if e.reconnecting {
+		return nil
+	}
 	now := time.Now()
 	perHost := map[string]int{}
 	if e.settings.MaxPerHostOn {
@@ -987,6 +1005,11 @@ func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 		l.State = Paused
 	case errors.Is(err, context.Canceled) && (ctx.Err() != nil || !e.running):
 		l.State = Queued
+	case errors.Is(err, plugin.ErrIPBlocked) && e.settings.AutoReconnect && e.settings.ReconnectMode != reconnect.ModeOff:
+		l.State = Queued
+		l.Error = err.Error() + " (reconnecting)"
+		e.notBefore[l.ID] = time.Now().Add(time.Hour)
+		e.maybeAutoReconnectLocked()
 	case retryable(err) && e.retries[l.ID] < len(e.cfg.RetryDelays):
 		delay := e.cfg.RetryDelays[e.retries[l.ID]]
 		e.retries[l.ID]++
@@ -1419,4 +1442,67 @@ func (e *Engine) Extract(ctx context.Context, ids []int, password string) []Extr
 		out = append(out, e.extractOne(ctx, id, password))
 	}
 	return out
+}
+
+type Reconnector interface {
+	Reconnect(ctx context.Context, cfg reconnect.Config) (reconnect.Result, error)
+}
+
+func (e *Engine) reconnectConfig() reconnect.Config {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return reconnect.Config{Mode: e.settings.ReconnectMode, Command: e.settings.ReconnectCommand, DeviceURL: e.settings.ReconnectDevice, IPCheckURL: e.settings.ReconnectIPCheck}
+}
+
+func (e *Engine) SetReconnector(r Reconnector) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.cfg.Reconnector = r
+}
+
+func (e *Engine) ReconnectNow(ctx context.Context) (reconnect.Result, error) {
+	e.mu.Lock()
+	if e.reconnecting {
+		e.mu.Unlock()
+		return reconnect.Result{}, errors.New("a reconnect is already running")
+	}
+	e.reconnecting = true
+	e.logLocked("reconnecting")
+	e.mu.Unlock()
+	cfg := e.reconnectConfig()
+	e.mu.Lock()
+	rc := e.cfg.Reconnector
+	e.mu.Unlock()
+	if rc == nil {
+		rc = reconnect.New()
+	}
+	res, err := rc.Reconnect(ctx, cfg)
+	e.mu.Lock()
+	e.reconnecting = false
+	e.lastReconnect = time.Now()
+	if err != nil {
+		e.logLocked("reconnect failed: %v", err)
+	} else {
+		e.logLocked("reconnected: %s -> %s", res.OldIP, res.NewIP)
+		for id := range e.notBefore {
+			delete(e.notBefore, id)
+		}
+	}
+	e.cond.Broadcast()
+	e.mu.Unlock()
+	return res, err
+}
+
+func (e *Engine) maybeAutoReconnectLocked() {
+	if !e.settings.AutoReconnect || e.settings.ReconnectMode == reconnect.ModeOff || e.reconnecting || time.Since(e.lastReconnect) < e.reconnectCooldown() {
+		return
+	}
+	go e.ReconnectNow(context.Background())
+}
+
+func (e *Engine) reconnectCooldown() time.Duration {
+	if e.cfg.ReconnectCooldown > 0 {
+		return e.cfg.ReconnectCooldown
+	}
+	return time.Minute
 }

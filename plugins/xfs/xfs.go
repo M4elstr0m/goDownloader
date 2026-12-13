@@ -312,7 +312,7 @@ func (h *Hoster) imageDataURL(ctx context.Context, c *http.Client, base, src str
 
 func checkErrors(page string) error {
 	if limitRe.MatchString(page) {
-		return fmt.Errorf("%w: download limit or waiting period reached", plugin.ErrTemporary)
+		return fmt.Errorf("%w (download limit or waiting period reached)", plugin.ErrIPBlocked)
 	}
 	if regexp.MustCompile(`(?i)only (?:for )?premium|premium (?:members|users) only|requires? (?:a )?premium`).MatchString(page) {
 		return errors.New("this file can only be downloaded by premium users")

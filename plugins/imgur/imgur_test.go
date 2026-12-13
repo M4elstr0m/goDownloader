@@ -17,7 +17,7 @@ func TestMatches(t *testing.T) {
 		"https://imgur.com/AbC12dE":         true,
 		"https://imgur.com/gallery/AbC12dE": true,
 		"https://imgur.com/about":           false,
-		"https://imgur.com/a/AbC12dE": true,
+		"https://imgur.com/a/AbC12dE":       true,
 		"https://i.imgur.com/AbC12dE.jpg":   false,
 		"https://example.com/AbC12dE":       false,
 	} {

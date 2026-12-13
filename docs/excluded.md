@@ -6,7 +6,7 @@
 | JDClosed / JDBrowser (closed revisions in `build.json`) | Not open source. | Not ported. |
 | JxBrowser (embedded Chromium for captchas) | Proprietary license. | Replaced by the in-app captcha window, see ADR 0004. |
 | Synthetica look and feel, Icons8 icons (paid license) | Commercial licenses, not redistributable. | Not used. We use our own CSS theme and open-licensed icons. |
-| Router reconnect plugins (`jd/controlling/reconnect`) | Large, router specific, low value on modern networks. | Deferred. Revisit after parity. |
+| Router-specific reconnect scripts (`jd/controlling/reconnect` live-header, router models) | Hundreds of router model scripts, most obsolete. | Replaced by two generic methods: UPnP (standard IGD) and a custom command (`reconnect` package). |
 | Premium account "multihoster" integrations that require partner keys | Need AppWork keys or contracts. | Case by case, recorded here when hit. |
 | Anything that defeats DRM or copy protection | Out of scope per project brief. | Never implemented. |
 | Advertising banner, Contribute tab, donation and sponsor items | Promotion of third-party services and the upstream project, no function for users of this app. | Omitted from the UI on purpose (ADR 0010). |

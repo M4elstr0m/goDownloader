@@ -18,6 +18,7 @@ import (
 	"godownloader/engine"
 	"godownloader/plugin"
 	"godownloader/plugins/all"
+	"godownloader/reconnect"
 	"godownloader/updater"
 )
 
@@ -240,6 +241,10 @@ func (s *Service) Extract(ctx context.Context, ids []int, password string) []eng
 	return s.eng.Extract(ctx, ids, password)
 }
 
+func (s *Service) ReconnectNow(ctx context.Context) (reconnect.Result, error) {
+	return s.eng.ReconnectNow(ctx)
+}
+
 func (s *Service) Running() bool { return s.eng.Running() }
 
 func (s *Service) Settings() engine.Settings { return s.eng.Settings() }
@@ -271,6 +276,9 @@ func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) 
 		return engine.Settings{}, err
 	}
 	if err := engine.ValidateProxy(next); err != nil {
+		return engine.Settings{}, err
+	}
+	if err := reconnect.ValidateCommand(reconnect.Config{Mode: next.ReconnectMode, Command: next.ReconnectCommand}); err != nil {
 		return engine.Settings{}, err
 	}
 	return s.SetSettings(next), nil

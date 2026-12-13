@@ -23,6 +23,7 @@ import (
 	"godownloader/plugin"
 	"godownloader/plugins/directhttp"
 	"godownloader/plugins/web"
+	"godownloader/reconnect"
 )
 
 func newEngine(t *testing.T, dir string) *engine.Engine {
@@ -1054,5 +1055,100 @@ func TestManualExtractReportsMissingPasswordAndNonArchives(t *testing.T) {
 	}
 	if got := e.Links()[0].Extracted; got != "2 files" {
 		t.Fatalf("status must be remembered: %q", got)
+	}
+}
+
+type fakeReconnector struct {
+	mu    sync.Mutex
+	calls int
+	fail  bool
+}
+
+func (f *fakeReconnector) Reconnect(ctx context.Context, cfg reconnect.Config) (reconnect.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls++
+	if f.fail {
+		return reconnect.Result{}, errors.New("router said no")
+	}
+	return reconnect.Result{OldIP: "1.1.1.1", NewIP: "2.2.2.2"}, nil
+}
+
+func (f *fakeReconnector) count() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.calls
+}
+
+type blockedOnce struct{ hits *atomic.Int32 }
+
+func (blockedOnce) Name() string            { return "blockedonce" }
+func (blockedOnce) Matches(u *url.URL) bool { return u.Host == "blocked.invalid" }
+func (blockedOnce) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Resolved, error) {
+	return &plugin.Resolved{Name: "wait.bin", Size: 5, URL: "http://x.invalid/"}, nil
+}
+func (b blockedOnce) Link(ctx context.Context, c *http.Client, src *url.URL, r *plugin.Resolved) (*plugin.Resolved, error) {
+	if b.hits.Add(1) == 1 {
+		return nil, plugin.ErrIPBlocked
+	}
+	out := *r
+	out.URL = realURL.Load().(string)
+	return &out, nil
+}
+
+var realURL atomic.Value
+
+func TestIPBlockTriggersAReconnectAndTheDownloadThenSucceeds(t *testing.T) {
+	data := randomBytes(5)
+	srv := rangeServer(data)
+	defer srv.Close()
+	realURL.Store(srv.URL + "/f")
+	var hits atomic.Int32
+	reg := &plugin.Registry{}
+	reg.Register(blockedOnce{&hits})
+	fr := &fakeReconnector{}
+	dir := t.TempDir()
+	e := engine.New(engine.Config{
+		Settings:    engine.Settings{DownloadDir: dir, AutoReconnect: true, ReconnectMode: reconnect.ModeUPnP},
+		Registry:    reg,
+		Reconnector: fr,
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	if _, err := e.Add(ctx, "http://blocked.invalid/file", engine.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, e)
+	l := e.Links()[0]
+	if l.State != engine.Finished || fr.count() != 1 {
+		t.Fatalf("%+v reconnects=%d", l, fr.count())
+	}
+	if !strings.Contains(strings.Join(e.Log(), "\n"), "reconnected: 1.1.1.1 -> 2.2.2.2") {
+		t.Fatal(e.Log())
+	}
+}
+
+func TestNoReconnectWhenTheModeIsOffAndCooldownIsHonoured(t *testing.T) {
+	var hits atomic.Int32
+	reg := &plugin.Registry{}
+	reg.Register(blockedOnce{&hits})
+	fr := &fakeReconnector{}
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir(), AutoReconnect: true}, Registry: reg, Reconnector: fr, RetryDelays: []time.Duration{time.Millisecond}})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	e.Add(ctx, "http://blocked.invalid/file", engine.Options{})
+	time.Sleep(300 * time.Millisecond)
+	if fr.count() != 0 {
+		t.Fatal("mode off must never reconnect")
+	}
+	res, err := e.ReconnectNow(ctx)
+	if err != nil || res.NewIP != "2.2.2.2" {
+		t.Fatalf("%+v %v", res, err)
+	}
+	fr.fail = true
+	if _, err := e.ReconnectNow(ctx); err == nil {
+		t.Fatal("errors are reported")
 	}
 }

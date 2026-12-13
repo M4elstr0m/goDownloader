@@ -4,7 +4,7 @@ import { esc } from "./format.js";
 import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
-  ["General", "home", true], ["Reconnect", "reconnect"], ["Connection Manager", "download", true], ["Account Manager", "premium", true],
+  ["General", "home", true], ["Reconnect", "reconnect", true], ["Connection Manager", "download", true], ["Account Manager", "premium", true],
   ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings", true], ["Notifications", "help"], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
 ];
 
@@ -45,6 +45,24 @@ function restoreForm(root, snap) {
     const el = root.querySelector(`[data-testid="${id}"]`);
     if (el) el.value = v;
   }
+}
+
+let reconnectResult = "";
+
+function reconnectBody() {
+  const s = store.settings;
+  const mode = (v, t) => `<option value="${v}" ${s.reconnectMode === v ? "selected" : ""}>${t}</option>`;
+  return `<div class="settings-body" data-testid="settings-reconnect">
+    <h2>${icon("reconnect")}Reconnect</h2>
+    <p class="hint">Get a new IP address from your provider when a site limits the current one. UPnP asks the router directly (UPnP must be enabled on it). A command runs a program you choose, without a shell.</p>
+    <div class="srow"><span>Method</span><select data-testid="rc-mode" data-key="reconnectMode">${mode("off", "Off")}${mode("upnp", "UPnP router")}${mode("command", "Custom command")}</select></div>
+    <div class="srow"><span>Command (for example: /usr/local/bin/reconnect-router)</span><input type="text" data-testid="rc-command" data-key="reconnectCommand" value="${esc(s.reconnectCommand || "")}" ${s.reconnectMode === "command" ? "" : "disabled"}></div>
+    <div class="srow"><span>Router description URL (optional, found automatically)</span><input type="text" data-testid="rc-device" data-key="reconnectDevice" value="${esc(s.reconnectDevice || "")}" ${s.reconnectMode === "upnp" ? "" : "disabled"}></div>
+    <div class="srow"><span>Address check URL (optional, returns your IP as text)</span><input type="text" data-testid="rc-ipcheck" data-key="reconnectIpCheck" value="${esc(s.reconnectIpCheck || "")}" ${s.reconnectMode === "off" ? "disabled" : ""}></div>
+    <div class="srow"><span class="with-check"><input type="checkbox" data-testid="rc-auto" data-key="autoReconnect" ${s.autoReconnect ? "checked" : ""}>Reconnect automatically when a site blocks the IP address</span><span></span></div>
+    <div class="srow"><span class="error" data-testid="rc-error">${esc(connError)}</span><span class="with-browse"><button data-testid="rc-now" ${s.reconnectMode === "off" ? "disabled" : ""}>Reconnect now</button></span></div>
+    <p data-testid="rc-result">${esc(reconnectResult)}</p>
+  </div>`;
 }
 
 let connError = "";
@@ -209,7 +227,7 @@ function render(root) {
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
     <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    ${current === "Account Manager" ? accountsBody() : current === "Connection Manager" ? connBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
+    ${current === "Account Manager" ? accountsBody() : current === "Connection Manager" ? connBody() : current === "Reconnect" ? reconnectBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>
@@ -297,6 +315,19 @@ export function initSettings() {
           await applyTheme(store.settings.theme);
         });
       }
+    }
+    if (e.target.closest("[data-testid=rc-now]")) {
+      reconnectResult = "Reconnecting...";
+      render(root);
+      try {
+        const r = await call("ReconnectNow");
+        reconnectResult = `Done in ${r.took || "?"}: ${r.oldIp || "?"} to ${r.newIp || "?"}`;
+        connError = "";
+      } catch (err) {
+        reconnectResult = "";
+        connError = err.message || String(err);
+      }
+      return render(root);
     }
     const pt = e.target.closest("[data-pack-toggle]");
     if (pt) return savePackagizer(root, (store.settings.packagizer || []).map((r, i) => (i === Number(pt.dataset.packToggle) ? { ...r, enabled: pt.checked } : r)));
@@ -388,7 +419,7 @@ export function initSettings() {
     } finally {
       dirty.delete(key);
     }
-    if (current === "Connection Manager") return render(root);
+    if (current === "Connection Manager" || current === "Reconnect") return render(root);
     if (key === "theme") await applyTheme(store.settings.theme);
     sync(root);
   });
