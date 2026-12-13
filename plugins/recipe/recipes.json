@@ -3810,5 +3810,54 @@
     "https://cdn.ast.com/images/a/c-full-2.jpg"
    ]
   }
+ },
+ {
+  "name": "media.ccc.de",
+  "class": "MediaCCCde",
+  "kind": "decrypter",
+  "hosts": [
+   "media.ccc.de"
+  ],
+  "match": "media\\.ccc\\.de/v/[^/?#]+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<meta content=\"([^\"]*?)\"\\s*property=\"og:title\">",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "re",
+    "re": "class=\"[^\"]*\\bdownload\\b[^\"]*\"\\s+href=\"(https?://[^\"]+)\"",
+    "var": "files",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "var": "files"
+   }
+  ],
+  "test": {
+   "url": "https://media.ccc.de/v/2026-11-20-hl-lol-4-die-show",
+   "pages": {
+    "/v/2026-11-20-hl-lol-4-die-show": "<meta content=\"HL-lol 4 - die Show\" property=\"og:title\">\n<a class=\"btn btn-default download hq\" href=\"https://cdn.media.ccc.de/events/nook/2026/av1-hd/nook2026-1815-deu-HL-lol_4_-_die_Show_av1-hd.webm\">\n<div class=\"title\">Download 1080p</div>\n<span class=\"language\">deu</span>\n<span class=\"size\">312.1 MB</span>\n</a>\n<a class=\"btn btn-default download hq\" href=\"https://cdn.media.ccc.de/events/nook/2026/h264-hd/nook2026-1815-deu-HL-lol_4_-_die_Show_hd.mp4\">\n<div class=\"title\">Download 1080p</div>\n<span class=\"language\">deu</span>\n<span class=\"size\">283.0 MB</span>\n</a>\n<a class=\"btn btn-default download hq\" href=\"https://cdn.media.ccc.de/events/nook/2026/h264-sd/nook2026-1815-deu-HL-lol_4_-_die_Show_sd.mp4\">\n<div class=\"title\">Download 576p</div>\n<span class=\"language\">deu</span>\n<span class=\"size\">116.7 MB</span>\n</a>\n<a class=\"btn btn-default download hq\" href=\"https://cdn.media.ccc.de/events/nook/2026/webm-hd/nook2026-1815-deu-HL-lol_4_-_die_Show_webm-hd.webm\">\n<div class=\"title\">Download 1080p</div>\n<span class=\"language\">deu</span>\n<span class=\"size\">315.4 MB</span>\n</a>\n<a class=\"btn btn-default download hq\" href=\"https://cdn.media.ccc.de/events/nook/2026/webm-sd/nook2026-1815-deu-HL-lol_4_-_die_Show_webm-sd.webm\">\n<div class=\"title\">Download 576p</div>\n<span class=\"language\">deu</span>\n<span class=\"size\">144.0 MB</span>\n</a>\n<a class=\"btn btn-default download audio deu\" href=\"https://cdn.media.ccc.de/events/nook/2026/mp3/nook2026-1815-deu-HL-lol_4_-_die_Show_mp3.mp3\">\n<div class=\"title\">Download mp3</div>\n<span class=\"language\">deu</span>\n<span class=\"size\">54.0 MB</span>\n</a>\n<a class=\"btn btn-default download audio deu\" href=\"https://cdn.media.ccc.de/events/nook/2026/opus/nook2026-1815-deu-HL-lol_4_-_die_Show_opus.opus\">\n<div class=\"title\">Download opus</div>\n<span class=\"language\">deu</span>\n<span class=\"size\">35.8 MB</span>\n</a>"
+   },
+   "file": "https://cdn.media.ccc.de/events/nook/2026/av1-hd/nook2026-1815-deu-HL-lol_4_-_die_Show_av1-hd.webm",
+   "name": "nook2026-1815-deu-HL-lol_4_-_die_Show_av1-hd.webm"
+  }
  }
 ]
