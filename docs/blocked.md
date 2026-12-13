@@ -35,7 +35,7 @@
 - Options: build on a macOS/Windows machine or runner; or use `wails3 build` tasks with cross toolchains (Docker image).
 - Recommendation: decide when the maintainer has a runner. No CI exists by design (brief section 5).
 
-## B7. GoFile plugin skipped
+## B7. GoFile plugin skipped (RESOLVED 2026-12-13: implemented as upstream does, see plugins.md)
 - What: upstream (`GoFileIoCrawler`, `GofileIo`) needs a guest token from `POST /accounts` and an `X-Website-Token` computed from a hard-coded secret, user agent and a 4-hour time block. That header is the site's integrity check for its own web client.
 - Why skipped: reproducing it is brittle, cannot be verified offline, and sits close to bot-detection evasion, which the brief rules out for captchas and which I treat the same way here.
 - Options: use the official authenticated API with a user supplied token (Account Manager), or skip GoFile entirely.

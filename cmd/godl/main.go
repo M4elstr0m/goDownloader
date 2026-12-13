@@ -12,11 +12,13 @@ import (
 
 	"godownloader/engine"
 	"godownloader/plugins/all"
+	"godownloader/updater"
 )
 
 var version = "dev"
 
 func main() {
+	updater.CleanupOld()
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(2)

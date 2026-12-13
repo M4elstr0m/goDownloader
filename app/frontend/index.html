@@ -58,6 +58,16 @@
     <div class="dialog-actions"><button id="logCopy" data-testid="log-copy">Copy</button><button id="logClose" data-testid="log-close">Close</button></div>
   </dialog>
 
+  <dialog id="updateDialog" data-testid="update-dialog">
+    <h2>Find Updates</h2>
+    <p id="updateStatus" data-testid="update-status"></p>
+    <pre id="updateNotes" data-testid="update-notes"></pre>
+    <div class="dialog-actions">
+      <button id="updateApply" data-testid="update-apply" hidden>Update now</button>
+      <button id="updateClose" data-testid="update-close">Close</button>
+    </div>
+  </dialog>
+
   <dialog id="aboutDialog" data-testid="about-dialog">
     <h2>About goDownloader <span id="aboutVersion"></span></h2>
     <p id="aboutUnofficial" data-testid="about-unofficial"></p>

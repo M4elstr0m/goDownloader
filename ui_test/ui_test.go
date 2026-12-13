@@ -2,9 +2,11 @@ package uitest
 
 import (
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +14,7 @@ import (
 	"github.com/chromedp/chromedp"
 
 	"godownloader/engine"
+	"godownloader/updater"
 )
 
 func (p *page) grabAndStart(urls ...string) {
@@ -650,5 +653,41 @@ func TestSortAndCollapseSurviveReload(t *testing.T) {
 	p.waitJS(`document.querySelectorAll('#panel-downloads tr.package').length === 1`)
 	if p.count("#panel-downloads tr.link") != 0 {
 		t.Fatal("collapsed package must stay collapsed after a reload")
+	}
+}
+
+func TestFindUpdatesDialog(t *testing.T) {
+	p := newPage(t)
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "godl"), []byte("old"), 0o755)
+	archive := updateArchive()
+	gh := newFakeRelease(t, archive)
+	p.svc.SetUpdater(&updater.Client{HTTP: http.DefaultClient, Repo: "owner/name", API: gh.URL, Version: "v0.1.0", OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: dir})
+
+	p.click("menu-title-Help")
+	p.click("menu-Help-Find-Updates")
+	p.waitJS(`document.querySelector('[data-testid=update-dialog]').open`)
+	p.waitJS(`document.querySelector('[data-testid=update-status]').innerText.includes('v9.9.9 is available')`)
+	if !strings.Contains(p.text("update-notes"), "Shiny things") {
+		t.Fatal(p.text("update-notes"))
+	}
+	p.click("update-apply")
+	p.waitJS(`document.querySelector('[data-testid=update-status]').innerText.includes('Restart')`)
+	if b, _ := os.ReadFile(filepath.Join(dir, "godl")); string(b) != "new-version" {
+		t.Fatalf("installed binary: %q", b)
+	}
+	p.click("update-close")
+	p.waitJS(`!document.querySelector('[data-testid=update-dialog]').open`)
+}
+
+func TestFindUpdatesInADevelopmentBuild(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Help")
+	p.click("menu-Help-Find-Updates")
+	p.waitJS(`document.querySelector('[data-testid=update-status]').innerText.includes('not available')`)
+	var hidden bool
+	p.eval(`document.querySelector('[data-testid=update-apply]').hidden`, &hidden)
+	if !hidden {
+		t.Fatal("no update button without an update")
 	}
 }
