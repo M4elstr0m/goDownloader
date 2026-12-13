@@ -8,6 +8,7 @@ Project license: GPLv3 (upstream JDownloader2 is GPLv3, see its `license.txt`). 
 | JDownloader2 source and binaries | GPLv3 | behavioral reference, possible code port | Unofficial project, not affiliated with AppWork. |
 | Wails v3 (v3.0.0-beta.29) | MIT | UI shell, in `go.mod` | Transitive modules are not individually audited (ADR 0008 closed B3). |
 | github.com/chromedp/chromedp | MIT | tests only (`ui_test`) | Headless browser driver. |
+| git.sr.ht/~jackmordaunt/go-toast | MIT (via Wails notifications, Windows only) | desktop notifications | Transitive. |
 | github.com/zalando/go-keyring | MIT | OS keychain access (`accounts`) | |
 | `LICENSE` (GPLv3 text) | GPLv3 text, verbatim from the FSF | yes | Fetched from gnu.org. |
 | `assets/godownloader.svg` | original work, GPLv3 | yes | Placeholder icon drawn for this project. |
