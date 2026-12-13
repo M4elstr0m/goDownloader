@@ -1,0 +1,15 @@
+# goDownloader
+
+Go + Wails v3 port of JDownloader2 (unofficial, GPLv3). Engine is a headless library with a CLI (`cmd/godl`), UI comes later. Linux first.
+
+## Rules
+- `docs/PROMPT.md` is the FROZEN original brief. Never edit it. Direction changes go in a new ADR.
+- Resume work from this file plus `docs/progress.md`. Update docs in the same commit as the change.
+- No personal data in any file or commit (names, e-mail, home paths, machine name). Use `~/` and placeholders.
+- No code comments unless a non-obvious WHY. No em dashes or spaced hyphens as connectors in prose.
+- Conventional Commits, one branch per feature, no CI, no force push, never commit `upstream/` or build output. Push, PR and merge only at milestones. No Claude co-author lines (ADR 0006).
+- Never publish a release without explicit user go-ahead.
+- Use `just` for tasks (`just --list`).
+
+## Docs
+`docs/progress.md` (resume here), `architecture.md`, `upstream-map.md`, `plugins.md`, `excluded.md`, `licenses.md`, `blocked.md`, `testing.md`, `release.md`, `git-workflow.md`, `adr/`.
