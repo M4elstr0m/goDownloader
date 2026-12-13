@@ -184,3 +184,25 @@ func Solve(ctx context.Context, c Challenge) (string, error) {
 	}
 	return s.Solve(ctx, c)
 }
+
+type timeoutSolver struct {
+	inner Solver
+	d     time.Duration
+}
+
+func (t timeoutSolver) Solve(ctx context.Context, c Challenge) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, t.d)
+	defer cancel()
+	a, err := t.inner.Solve(ctx, c)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "", fmt.Errorf("no answer to the captcha within %s", t.d)
+	}
+	return a, err
+}
+
+func WithTimeout(s Solver, d time.Duration) Solver {
+	if d <= 0 {
+		return s
+	}
+	return timeoutSolver{inner: s, d: d}
+}

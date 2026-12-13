@@ -5,7 +5,7 @@ import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
   ["General", "home", true], ["Reconnect", "reconnect", true], ["Connection Manager", "download", true], ["Account Manager", "premium", true],
-  ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings", true], ["Notifications", "help"], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
+  ["Basic Authentication", "premium", true], ["Plugins", "settings", true], ["Captchas", "grabber", true], ["User Interface", "settings", true], ["Notifications", "help", true], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
 ];
 
 export async function saveSettings(patch) {
@@ -21,8 +21,8 @@ function accountsBody() {
     ? accountList.map((a) => `<tr data-testid="acc-row-${esc(a.id)}"><td>${esc(a.host)}</td><td>${esc(a.username)}</td><td>${esc(new Date(a.created).toLocaleDateString())}</td><td><button data-remove="${esc(a.id)}" data-testid="acc-remove-${esc(a.username)}">Remove</button></td></tr>`).join("")
     : '<tr><td colspan="4" class="empty" data-testid="acc-empty">No accounts yet.</td></tr>';
   return `<div class="settings-body" data-testid="settings-accounts">
-    <h2>${icon("premium")}Account Manager</h2>
-    <p class="hint">Logins for hosters and for sites that ask for a basic authentication. Passwords are kept in your system keychain, never in a file.</p>
+    <h2>${icon("premium")}${current}</h2>
+    <p class="hint">Logins for hosters and for sites, ftp servers and proxies that ask for a basic authentication (the same list as the Account Manager). Passwords are kept in your system keychain, never in a file.</p>
     <table class="plain" data-testid="accounts-table"><thead><tr><th>Hoster</th><th>Username</th><th>Added</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <h2>Add account</h2>
     <div class="srow"><span>Hoster (domain)</span><input type="text" data-testid="acc-host" placeholder="example.org"></div>
@@ -45,6 +45,37 @@ function restoreForm(root, snap) {
     const el = root.querySelector(`[data-testid="${id}"]`);
     if (el) el.value = v;
   }
+}
+
+let pluginList = [];
+
+function pluginsBody() {
+  const off = new Set(store.settings.disabledPlugins || []);
+  const caps = (p) => [p.expands ? "folders and pages" : "", p.links ? "fresh links at download" : "", p.downloads ? "own downloader" : "", p.fallback ? "fallback for every http(s) link" : ""].filter(Boolean).join(", ");
+  const rows = pluginList.map((p) => `<tr data-testid="plugin-row-${esc(p.name)}"><td><input type="checkbox" data-plugin="${esc(p.name)}" data-testid="plugin-on-${esc(p.name)}" ${off.has(p.name) ? "" : "checked"} ${p.fallback ? "disabled" : ""}></td><td>${esc(p.name)}</td><td>${esc(caps(p))}</td></tr>`).join("");
+  return `<div class="settings-body" data-testid="settings-plugins">
+    <h2>${icon("settings")}Plugins</h2>
+    <p class="hint">Each plugin handles the links of one site or kind of page. A disabled plugin is skipped; its links fall back to the generic handling.</p>
+    <table class="plain" data-testid="plugins-table"><thead><tr><th>On</th><th>Plugin</th><th>Abilities</th></tr></thead><tbody>${rows}</tbody></table>
+  </div>`;
+}
+
+function captchasBody() {
+  const s = store.settings;
+  return `<div class="settings-body" data-testid="settings-captchas">
+    <h2>${icon("grabber")}Captchas</h2>
+    <p class="hint">Captchas are answered in a window inside this application. A challenge that gets no answer in time fails the link, which can then be started again.</p>
+    <div class="srow"><span>Seconds to wait for an answer</span><input type="number" min="10" max="3600" data-testid="set-captcha-timeout" data-key="captchaTimeout" value="${s.captchaTimeout || 120}"></div>
+  </div>`;
+}
+
+function notificationsBody() {
+  const s = store.settings;
+  return `<div class="settings-body" data-testid="settings-notifications">
+    <h2>${icon("help")}Notifications</h2>
+    <p class="hint">Desktop notifications appear in the desktop application when the download queue becomes idle, with one summary per batch.</p>
+    <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-notify-page" data-key="notifyOff" data-invert="1" ${s.notifyOff ? "" : "checked"}>Show a notification when downloads finish</span><span></span></div>
+  </div>`;
 }
 
 let reconnectResult = "";
@@ -227,7 +258,7 @@ function render(root) {
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
     <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    ${current === "Account Manager" ? accountsBody() : current === "Connection Manager" ? connBody() : current === "Reconnect" ? reconnectBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
+    ${current === "Account Manager" || current === "Basic Authentication" ? accountsBody() : current === "Plugins" ? pluginsBody() : current === "Captchas" ? captchasBody() : current === "Notifications" ? notificationsBody() : current === "Connection Manager" ? connBody() : current === "Reconnect" ? reconnectBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>
@@ -276,7 +307,8 @@ export function initSettings() {
       current = cat.dataset.cat;
       accountError = "";
       if (current === "User Interface") await loadThemes();
-      return current === "Account Manager" ? refreshAccounts(root) : render(root);
+      if (current === "Plugins") pluginList = (await call("Plugins")) || [];
+      return current === "Account Manager" || current === "Basic Authentication" ? refreshAccounts(root) : render(root);
     }
     if (current === "User Interface") {
       const q = (id) => root.querySelector(`[data-testid=${id}]`);
@@ -315,6 +347,13 @@ export function initSettings() {
           await applyTheme(store.settings.theme);
         });
       }
+    }
+    const pl = e.target.closest("[data-plugin]");
+    if (pl) {
+      const off = new Set(store.settings.disabledPlugins || []);
+      pl.checked ? off.delete(pl.dataset.plugin) : off.add(pl.dataset.plugin);
+      await saveSettings({ disabledPlugins: [...off] });
+      return render(root);
     }
     if (e.target.closest("[data-testid=rc-now]")) {
       reconnectResult = "Reconnecting...";

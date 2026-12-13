@@ -113,6 +113,8 @@ type Settings struct {
 	NotifyOff        bool             `json:"notifyOff"`
 	AutoExtract      bool             `json:"autoExtract"`
 	ExtractPasswords string           `json:"extractPasswords"`
+	DisabledPlugins  []string         `json:"disabledPlugins"`
+	CaptchaTimeout   int              `json:"captchaTimeout"`
 	ReconnectMode    string           `json:"reconnectMode"`
 	ReconnectCommand string           `json:"reconnectCommand"`
 	ReconnectDevice  string           `json:"reconnectDevice"`
@@ -189,6 +191,15 @@ func (e *Engine) proxyFor(req *http.Request) (*url.URL, error) {
 }
 
 func (s *Settings) normalize() {
+	if s.CaptchaTimeout == 0 {
+		s.CaptchaTimeout = 120
+	}
+	if s.CaptchaTimeout < 10 {
+		s.CaptchaTimeout = 10
+	}
+	if s.CaptchaTimeout > 3600 {
+		s.CaptchaTimeout = 3600
+	}
 	switch s.ReconnectMode {
 	case reconnect.ModeOff, reconnect.ModeUPnP, reconnect.ModeCommand:
 	default:
@@ -413,6 +424,7 @@ func New(cfg Config) *Engine {
 		subs:      map[int]chan Event{},
 	}
 	e.cond = sync.NewCond(&e.mu)
+	e.cfg.Registry.SetDisabled(cfg.Settings.DisabledPlugins)
 	e.applyLimiterLocked()
 	return e
 }
@@ -433,6 +445,8 @@ func (e *Engine) Log() []string {
 	return append([]string(nil), e.logLines...)
 }
 
+func (e *Engine) Plugins() []plugin.Info { return e.cfg.Registry.List() }
+
 func (e *Engine) Captcha() *captcha.Broker { return e.cfg.Captcha }
 
 func (e *Engine) Settings() Settings {
@@ -448,6 +462,7 @@ func (e *Engine) SetSettings(s Settings) Settings {
 	s.Paused = e.settings.Paused
 	s.Rev = e.settings.Rev
 	e.settings = s
+	e.cfg.Registry.SetDisabled(s.DisabledPlugins)
 	e.applyLimiterLocked()
 	e.publishSettingsLocked()
 	e.cond.Broadcast()
@@ -876,7 +891,7 @@ func (e *Engine) worker(ctx context.Context) {
 
 		if h, ok := e.cfg.Registry.ByName(snapshot.Plugin).(plugin.Linker); ok {
 			src, _ := url.Parse(snapshot.URL)
-			cctx := plugin.WithCredentials(captcha.WithLink(captcha.WithSolver(lctx, e.cfg.Captcha), snapshot.Name), e.cfg.Accounts)
+			cctx := plugin.WithCredentials(captcha.WithLink(captcha.WithSolver(lctx, captcha.WithTimeout(e.cfg.Captcha, time.Duration(e.Settings().CaptchaTimeout)*time.Second)), snapshot.Name), e.cfg.Accounts)
 			res, err := h.Link(cctx, e.cfg.Client, src, &plugin.Resolved{Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header})
 			if err != nil {
 				cancel()
