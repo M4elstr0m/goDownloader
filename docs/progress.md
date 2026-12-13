@@ -1,5 +1,12 @@
 # Progress
 
+## Session 6 (2026-12-13, autonomous two hours)
+- Plugins: recipe engine (`plugins/recipe`, ADR 0016) with about 85 recipes (shorteners, image and video sites, folder pages, Xvideos/Xnxx), debrid services (Real-Debrid, AllDebrid, Premiumize), coverage now 503 of 1,796 classes.
+- Application: Click'n'Load (off by default), `.crawljob` folder watch, clipboard monitor, scheduler with settings pages, all with automated tests.
+- DLC containers and system shutdown actions recorded in `excluded.md`.
+- Full comparison with the original: `docs/gap-analysis.md`. Resume there.
+
+
 Last updated: 2026-12-13, end of the second autonomous session (about one hour of work).
 
 ## Session summary (end of session 2, 2026-12-13)
@@ -34,7 +41,7 @@ Last updated: 2026-12-13, end of the second autonomous session (about one hour o
 - Release tooling: `just release <tag>` dry run default, `--draft`, `--publish`; Linux package includes the UI; installers for Linux/macOS/Windows.
 
 ## Plugin coverage (measured, see `docs/plugin-coverage.md`)
-Of 1,796 upstream plugin classes (1,136 hosters, 660 decrypters) 421 are covered through our plugins and generic engines (375 hosters, 46 decrypters): XFileSharing, YetiShare, Kernel Video Sharing, Usenet providers, embed parsers and about 25 individual hosters. The other 1,375 are single-site classes with their own login, token, captcha or JavaScript flow. The generic page crawler follows links of known hosters on any page, which replaces decrypters that only collect links, but not sites that hide links behind forms or scripts. Regenerate the exact list with `python3 scripts/plugin-coverage.py` (docs/plugin-coverage.md).
+Of 1,796 upstream plugin classes 503 are covered (see `docs/plugin-coverage.md` and `docs/gap-analysis.md`): XFileSharing, YetiShare, Kernel Video Sharing, Usenet, debrid services, recipes and about 25 individual hosters. Regenerate the list with `python3 scripts/plugin-coverage.py`.
 
 ## Known gaps (only things that cannot be done from here)
 - macOS UI binary: needs a Mac (CGO and Xcode). The Windows UI is cross-built, Linux builds natively.

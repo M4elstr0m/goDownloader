@@ -13,3 +13,5 @@
 | Updater (`org/appwork/updatesys`, `JDUpdater`) | Talks to AppWork's update servers and ships their binaries. | Not ported. Updates come from our own releases. |
 | Encrypted HLS (`#EXT-X-KEY`) | Treated as a copy-protection boundary, not implemented. | HLS plugin reports a clear error. |
 | Captcha solving services and bypasses | Out of scope. | Only a human answering in the app window. |
+| DLC containers (`org/jdownloader/container/D.java`) | The key comes from the vendor service with the application identity and a key derived from a signature file of the original program, a copy-protection scheme. | Not implemented (ADR 0016). Plain text, NZB, `.crawljob` and Click'n'Load cover the same use. |
+| Shutdown, standby and hibernate after downloads | System-wide action. | Needs the maintainer's go-ahead; the scheduler offers app-level actions only. |

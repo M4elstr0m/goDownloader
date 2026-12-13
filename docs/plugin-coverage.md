@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 407 | 729 |
+| hoster | 1136 | 414 | 722 |
 | decrypter | 660 | 89 | 571 |
-| **total** | **1796** | **496** | **1300** |
+| **total** | **1796** | **503** | **1293** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -133,7 +133,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | CnetCom | cnet.com |  |  |
 | hoster | CnubisCom | cnubis.com | yetishare |  |
 | hoster | CocoleechCom | cocoleech.com |  |  |
-| hoster | CollectionofbestpornCom | collectionofbestporn.com |  |  |
+| hoster | CollectionofbestpornCom | collectionofbestporn.com | recipes |  |
 | hoster | CommonsWikimediaOrg | commons.wikimedia.org |  |  |
 | hoster | ConexaomegaCom | conexaomega.com |  |  |
 | hoster | ContasturboCom | contasturbo.com |  |  |
@@ -405,7 +405,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | HanimeTv | hanime.tv |  |  |
 | hoster | HarefileCom | harefile.com | xfilesharing |  |
 | hoster | HatfileCom | hatfile.com |  |  |
-| hoster | HdPussyXxx | hdpussy.xxx |  |  |
+| hoster | HdPussyXxx | hdpussy.xxx | recipes |  |
 | hoster | HdVkCom | hd-vk.com | xfilesharing |  |
 | hoster | HdsexOrg | hdsex.org, hdsex2.com |  |  |
 | hoster | HdtubePorn | hdtube.porn | kvs |  |
@@ -663,7 +663,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | OneFilesharingCom | 1filesharing.com | yetishare |  |
 | hoster | OneHundretSixteenPanXyz | 116pan.com, 116pan.xyz |  |  |
 | hoster | OneTwoThreePanCom |  |  |  |
-| hoster | OneTwoThreeVideoNl | 123video.nl |  |  |
+| hoster | OneTwoThreeVideoNl | 123video.nl | recipes |  |
 | hoster | OneXCom | 1x.com | recipes |  |
 | hoster | OnevidXyz | 1vid.xyz | xfilesharing |  |
 | hoster | OnfCa | nfb.ca, onf.ca |  |  |
@@ -721,7 +721,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | PornCom | porn.com |  |  |
 | hoster | PornHostCom | pornhost.com |  |  |
 | hoster | PornHubCom |  |  |  |
-| hoster | PornSe | porn.se, sexfilmer.nu |  |  |
+| hoster | PornSe | porn.se, sexfilmer.nu | recipes |  |
 | hoster | PornalinCom | pornalin.com | kvs |  |
 | hoster | PornbimboCom | pornbimbo.com | kvs |  |
 | hoster | PornboxCom | pornbox.com |  | blocked (B9) |
@@ -778,7 +778,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | RareFileNet | rarefile.net | xfilesharing |  |
 | hoster | RarlinkCom | rarlink.com | xfilesharing |  |
 | hoster | RealDebridCom | real-debrid.com | debrid (needs your account token) |  |
-| hoster | RealGfPornCom | realgfporn.com |  |  |
+| hoster | RealGfPornCom | realgfporn.com | recipes |  |
 | hoster | RecTubeCom | rec-tube.com |  |  |
 | hoster | RecordbateCom | recordbate.com |  |  |
 | hoster | RecurbateCom | recu.me, recurbate.cc, recurbate.com, recurbate.me ... |  |  |
@@ -833,7 +833,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | ShareplaceOrg | shareplace.com, shareplace.org | yetishare |  |
 | hoster | SharingWtf | dirrtyshar.es, filesharing.io, sharing.wtf | yetishare |  |
 | hoster | ShutterStockCom | shutterstock.com |  |  |
-| hoster | SigmatvCom | sigmatv.com |  |  |
+| hoster | SigmatvCom | sigmatv.com | recipes |  |
 | hoster | SilkfilesCom | silkfile.com, silkfiles.com | xfilesharing |  |
 | hoster | SimFileShareNet | simfil.es, simfileshare.net |  |  |
 | hoster | SimpleTubes | eyny.com |  |  |
@@ -1130,7 +1130,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | YounowCom | younow.com |  |  |
 | hoster | YoupicCom | youpic.com |  |  |
 | hoster | YourUploadCom | yourupload.com, yucache.net |  |  |
-| hoster | YouramateurpornCom | youramateurporn.com |  |  |
+| hoster | YouramateurpornCom | youramateurporn.com | recipes |  |
 | hoster | YourfilestoreCom | yourfilestore.com |  |  |
 | hoster | YourlustCom | yourlust.com | kvs |  |
 | hoster | YourporntubeCom | yourporntube.com |  |  |

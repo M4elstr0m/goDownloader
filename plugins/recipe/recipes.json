@@ -3033,5 +3033,325 @@
    "file": "https://cdn.gold.example/h.mp4",
    "name": "Gold T.mp4"
   }
+ },
+ {
+  "name": "123video.nl",
+  "class": "OneTwoThreeVideoNl",
+  "hosts": [
+   "123video.nl"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<header class=\"titlerow\">\\s*<h1>([^<>\"]*?)</h1>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "\"(https?://stream\\.123video\\.nl[^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.123video.nl/sexvideo/12",
+   "pages": {
+    "/sexvideo/12": "<header class=\"titlerow\"><h1>Een Video</h1></header>\"https://stream.123video.nl/a/b.mp4\""
+   },
+   "file": "https://stream.123video.nl/a/b.mp4",
+   "name": "Een Video.mp4"
+  },
+  "match": "123video\\.nl/sexvideo/\\d+"
+ },
+ {
+  "name": "sigmatv.com",
+  "class": "SigmatvCom",
+  "hosts": [
+   "sigmatv.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"title_episodiu\">([^<>\"]+)<",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "<source type=\"video/(?:mp4|flash)\" src=\"((?:http:)?//[^<>\"]+)\" />",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "(https?://[^/]+/media\\d*?/[^<>\"]+\\.(?:mp4|flv))\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.sigmatv.com/shows/a/episodes/3",
+   "pages": {
+    "/shows/a/episodes/3": "<div class=\"title_episodiu\">Ep Three<source type=\"video/mp4\" src=\"http://cdn.sigmatv.com/e3.mp4\" />"
+   },
+   "file": "http://cdn.sigmatv.com/e3.mp4",
+   "name": "Ep Three.mp4"
+  },
+  "match": "sigmatv\\.com/shows/[^/]+/episodes/\\d+"
+ },
+ {
+  "name": "realgfporn.com",
+  "class": "RealGfPornCom",
+  "hosts": [
+   "realgfporn.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<h3 class=\"video_title\">(.*?)</h3>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<title>(.*?)(?: - Real Girlfriend Porn)?</title>"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "<source src='(.*?)'",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "\\('file','(https?://.*?)'\\)",
+     "'(https?://media\\d+\\.realgfporn\\.com/videos/.*?)'"
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.realgfporn.com/videos/some-video-12.html",
+   "pages": {
+    "/videos/some-video-12.html": "<h3 class=\"video_title\">Some Vid</h3><source src='https://media1.realgfporn.com/videos/a.mp4'"
+   },
+   "file": "https://media1.realgfporn.com/videos/a.mp4",
+   "name": "Some Vid.mp4"
+  },
+  "match": "realgfporn\\.com/videos/[a-z0-9\\-_%\\.]+-\\d+\\.html"
+ },
+ {
+  "name": "youramateurporn.com",
+  "class": "YouramateurpornCom",
+  "hosts": [
+   "youramateurporn.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "property=\"og:title\" content=\"([^\"]+)\"",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<title>([^<]+) \\| YourAmateurPorn\\.com</title>"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "<source src=\\\"(https?://[^\\\"]+)\\\" type='video/mp4'>",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://youramateurporn.com/video/some-clip-9.html",
+   "pages": {
+    "/video/some-clip-9.html": "<meta property=\"og:title\" content=\"Some Clip\"><source src=\"https://cdn.yap.com/c.mp4\" type='video/mp4'>"
+   },
+   "file": "https://cdn.yap.com/c.mp4",
+   "name": "Some Clip.mp4"
+  },
+  "match": "youramateurporn\\.com/(?:video/[\\w\\-]+-\\d+\\.html|embed/\\d+)"
+ },
+ {
+  "name": "hdpussy.xxx",
+  "class": "HdPussyXxx",
+  "hosts": [
+   "hdpussy.xxx"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<div class=\"title-box\">([^<>\"]*?)<",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<title>([^<>\\\"]*?)\\| HD Pussy XXX</title>"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "file\\s*:\\s*\"([^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "<source src=\"(https?://[^\"]+)\" type=\"video/mp4\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://hdpussy.xxx/video/0123456789abcdef0123456789abcdef/",
+   "pages": {
+    "/video/0123456789abcdef0123456789abcdef/": "<div class=\"title-box\">HD Vid<script>file: \"https://cdn.hdp.xxx/v.mp4\"</script>"
+   },
+   "file": "https://cdn.hdp.xxx/v.mp4",
+   "name": "HD Vid.mp4"
+  },
+  "match": "hdpussy\\.xxx/video/[a-f0-9]{32}"
+ },
+ {
+  "name": "pornse.com",
+  "class": "PornSe",
+  "hosts": [
+   "pornse.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "source src=\"(https?://[^\"]+)\"[^>]*type=\"video/mp4\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://pornse.com/videos/some-title-77.html",
+   "pages": {
+    "/videos/some-title-77.html": "<video><source src=\"https://cdn.pornse.com/s.mp4\" type=\"video/mp4\"></video>"
+   },
+   "file": "https://cdn.pornse.com/s.mp4",
+   "name": "s.mp4"
+  },
+  "match": "/videos/[a-z0-9\\-]+-\\d+\\.html"
+ },
+ {
+  "name": "collectionofbestporn.com",
+  "class": "CollectionofbestpornCom",
+  "hosts": [
+   "collectionofbestporn.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"header icon1\"><h1>([^<>\"]*?)</h1>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "(https?://[a-z0-9\\.\\-]+/dl/[^<>\\\"&]*?)(?:&|'|\\\")",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://collectionofbestporn.com/video/some-vid.html",
+   "pages": {
+    "/video/some-vid.html": "<div class=\"header icon1\"><h1>Best Vid</h1></div> 'https://dl1.cobp.com/dl/abc/v.mp4'"
+   },
+   "file": "https://dl1.cobp.com/dl/abc/v.mp4",
+   "name": "Best Vid.mp4"
+  },
+  "match": "collectionofbestporn\\.com/video/[a-z0-9\\-]+\\.html"
  }
 ]
