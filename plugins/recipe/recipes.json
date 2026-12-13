@@ -6595,5 +6595,175 @@
    ]
   },
   "match": "krakenfiles\\.com/profiles/\\w+"
+ },
+ {
+  "name": "tokyvideo.com",
+  "class": "TokyvideoCom",
+  "hosts": [
+   "tokyvideo.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "global_tokyvideo_endcard_title\\s*= \"([^\"]+)\";",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "<source src=\"(https://[^\"]+)\"[^>]*type=\"video/mp4\">",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.tokyvideo.com/video/some-clip",
+   "pages": {
+    "/video/some-clip": "<script>global_tokyvideo_endcard_title = \"Tokyo Clip\";</script><source src=\"https://cdn.tokyvideo.com/c.mp4\" type=\"video/mp4\">"
+   },
+   "file": "https://cdn.tokyvideo.com/c.mp4",
+   "name": "Tokyo Clip.mp4"
+  },
+  "match": "tokyvideo\\.com/(?:[a-z]{2}/)?(?:video/[\\w-]+|embed/\\d+)"
+ },
+ {
+  "name": "pimpandhost.com",
+  "class": "PimpandhostCom",
+  "hosts": [
+   "pimpandhost.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "data-filename=\"([^\"]+)",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "data-src=\"([^\"]+)",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "<img[^>]*class=\"normal\"[^>]*src=\"(https?[^<>\"]+)\"",
+     "<img[^>]*class=\"normal\"[^>]*src=\"(//[^<>\"]+)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://pimpandhost.com/image/77",
+   "pages": {
+    "/image/77": "<div data-filename=\"holiday.jpg\" data-src=\"https://ist.pimpandhost.com/77.jpg\">"
+   },
+   "file": "https://ist.pimpandhost.com/77.jpg",
+   "name": "holiday.jpg"
+  },
+  "match": "pimpandhost\\.com/image/\\d+"
+ },
+ {
+  "name": "jizzbunker.com",
+  "class": "JizzbunkerCom",
+  "hosts": [
+   "jizzbunker.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<source src=\"(https?://[^<>\"]*?)\" type=[\"\\']video/(?:mp4|flv)[\"\\']",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "property=\"og:video\" content=\"(http[^<>\"]*?)\"",
+     "sources\\.push\\(\\{type:'video/mp4',src:'(http[^<>\\\"']+)"
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://jizzbunker.com/12/some-clip.html",
+   "pages": {
+    "/12/some-clip.html": "<video><source src=\"https://cdn.jb.com/12.mp4\" type=\"video/mp4\"></video>"
+   },
+   "file": "https://cdn.jb.com/12.mp4",
+   "name": "12.mp4"
+  },
+  "match": "jizzbunker\\.com/(?:[a-z]{2}/)?\\d+/[a-z0-9\\-]+\\.html"
+ },
+ {
+  "name": "boysfood.com",
+  "class": "BoysfoodCom",
+  "hosts": [
+   "boysfood.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "Download:\\s*<a href=\"(https?://[^\"]+)",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://www.boysfood.com/videos/12/some-clip",
+   "pages": {
+    "/videos/12/some-clip": "Download: <a href=\"https://cdn.bf.com/12.mp4\">"
+   },
+   "file": "https://cdn.bf.com/12.mp4",
+   "name": "12.mp4"
+  },
+  "match": "boysfood\\.com/(?:(?:free-porn-videos|videos)/\\d+/[a-z0-9\\-]+|embed/\\d+/?)"
  }
 ]
