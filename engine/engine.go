@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -158,7 +159,8 @@ type Engine struct {
 func New(cfg Config) *Engine {
 	cfg.Settings.normalize()
 	if cfg.Client == nil {
-		cfg.Client = &http.Client{}
+		jar, _ := cookiejar.New(nil)
+		cfg.Client = &http.Client{Jar: jar}
 	}
 	if cfg.Registry == nil {
 		cfg.Registry = &plugin.Registry{}
