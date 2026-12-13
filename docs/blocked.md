@@ -34,3 +34,12 @@
 - What: Wails UI needs native toolchains per OS. Only the Linux host build is covered.
 - Options: build on a macOS/Windows machine or runner; or use `wails3 build` tasks with cross toolchains (Docker image).
 - Recommendation: decide when the maintainer has a runner. No CI exists by design (brief section 5).
+
+## B7. GoFile plugin skipped
+- What: upstream (`GoFileIoCrawler`, `GofileIo`) needs a guest token from `POST /accounts` and an `X-Website-Token` computed from a hard-coded secret, user agent and a 4-hour time block. That header is the site's integrity check for its own web client.
+- Why skipped: reproducing it is brittle, cannot be verified offline, and sits close to bot-detection evasion, which the brief rules out for captchas and which I treat the same way here.
+- Options: use the official authenticated API with a user supplied token (Account Manager), or skip GoFile entirely.
+- Recommendation: use the official API with a user token if GoFile matters; decide with the maintainer.
+
+## B8. Plugins that need the maintainer's API keys
+- Imgur (`ImgurComHoster`) needs the user's own Client-ID, SoundCloud and others similar. The Account Manager can store such keys per host; a plugin that uses them is straightforward once keys are available.
