@@ -1,0 +1,136 @@
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+
+	"godownloader/engine"
+	"godownloader/plugin"
+	"godownloader/plugins/directhttp"
+)
+
+var version = "dev"
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+	switch os.Args[1] {
+	case "get":
+		os.Exit(get(os.Args[2:]))
+	case "version":
+		fmt.Println("godl", version)
+	default:
+		usage()
+		os.Exit(2)
+	}
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, "usage: godl get [-d dir] [-n chunks] [-j parallel] [-sha256 hex] <url>...\n       godl version")
+}
+
+func get(args []string) int {
+	fs := flag.NewFlagSet("get", flag.ExitOnError)
+	dir := fs.String("d", ".", "download directory")
+	chunks := fs.Int("n", 4, "connections per file")
+	parallel := fs.Int("j", 3, "files downloaded at once")
+	sum := fs.String("sha256", "", "expected SHA-256 (single url only)")
+	fs.Parse(args)
+	urls := fs.Args()
+	if len(urls) == 0 {
+		usage()
+		return 2
+	}
+	if *sum != "" && len(urls) != 1 {
+		fmt.Fprintln(os.Stderr, "-sha256 needs exactly one url")
+		return 2
+	}
+
+	reg := &plugin.Registry{}
+	reg.SetFallback(directhttp.Hoster{})
+	e := engine.New(engine.Config{Dir: *dir, MaxParallel: *parallel, Chunks: *chunks, Registry: reg})
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	events, unsub := e.Subscribe()
+	defer unsub()
+	e.Start(ctx)
+
+	code := 0
+	for _, u := range urls {
+		l, err := e.Add(ctx, u, engine.Options{SHA256: *sum})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			code = 1
+			continue
+		}
+		fmt.Fprintf(os.Stderr, "queued %s (%s)\n", l.Name, human(l.Size))
+	}
+
+	done := make(chan struct{})
+	go func() {
+		e.WaitIdle(ctx)
+		close(done)
+	}()
+	for {
+		select {
+		case ev := <-events:
+			render(ev)
+		case <-done:
+			stop()
+			for _, l := range e.Links() {
+				if l.State == engine.Failed {
+					code = 1
+				}
+			}
+			if ctx.Err() != nil {
+				code = 130
+			}
+			return code
+		}
+	}
+}
+
+func render(ev engine.Event) {
+	l := ev.Link
+	switch {
+	case ev.Kind == engine.EventProgress:
+		fmt.Fprintf(os.Stderr, "\r%-40s %s / %s", clip(l.Name, 40), human(l.Done), human(l.Size))
+	case ev.Kind == engine.EventState && l.State == engine.Finished:
+		fmt.Fprintf(os.Stderr, "\r%-40s done -> %s\n", clip(l.Name, 40), filepath.Clean(l.Dest))
+	case ev.Kind == engine.EventState && l.State == engine.Failed:
+		fmt.Fprintf(os.Stderr, "\r%-40s failed: %s\n", clip(l.Name, 40), l.Error)
+	}
+}
+
+func clip(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n-1]) + "~"
+	}
+	return s
+}
+
+func human(n int64) string {
+	if n < 0 {
+		return "?"
+	}
+	units := []string{"B", "KiB", "MiB", "GiB", "TiB"}
+	f := float64(n)
+	i := 0
+	for f >= 1024 && i < len(units)-1 {
+		f /= 1024
+		i++
+	}
+	if i == 0 {
+		return fmt.Sprintf("%d B", n)
+	}
+	return strings.TrimSpace(fmt.Sprintf("%.1f %s", f, units[i]))
+}
