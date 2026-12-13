@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -152,5 +153,38 @@ func TestMoveToPackageAndFolderOnWaitingLinks(t *testing.T) {
 	}
 	if err := e.SetFolder(ids[:1], dir); err == nil {
 		t.Fatal("finished link changed folder")
+	}
+}
+
+func TestRecheckUpdatesOnlineStatus(t *testing.T) {
+	var gone atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if gone.Load() {
+			http.NotFound(w, r)
+			return
+		}
+		w.Write([]byte("some data"))
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	e := newEngine(t, dir)
+	links := e.Grab(context.Background(), []string{srv.URL + "/a.bin"}, engine.Options{})
+	if len(links) != 1 || !links[0].Online {
+		t.Fatalf("%+v", links)
+	}
+	id := links[0].ID
+	gone.Store(true)
+	if n := e.Recheck(context.Background(), []int{id}); n != 0 {
+		t.Fatalf("online %d", n)
+	}
+	if l := e.Links()[0]; l.Online || l.Error == "" {
+		t.Fatalf("%+v", l)
+	}
+	gone.Store(false)
+	if n := e.Recheck(context.Background(), []int{id}); n != 1 {
+		t.Fatalf("online %d", n)
+	}
+	if l := e.Links()[0]; !l.Online || l.Error != "" {
+		t.Fatalf("%+v", l)
 	}
 }

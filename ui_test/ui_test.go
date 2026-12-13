@@ -1022,3 +1022,13 @@ func TestLinkContextMenuProperties(t *testing.T) {
 	p.click("prompt-ok")
 	p.waitJS(`document.querySelector('[data-testid="pkg-Moved Package"]')`)
 }
+
+func TestCheckOnlineStatusFromTheGrabberMenu(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(p.fileURL("/files/online.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+	p.eval(`(() => { const r = document.querySelector('#panel-grabber tr.link'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 90, clientY: 90})); return true })()`, nil)
+	p.click("ctx-recheck")
+	p.waitJS(`!document.querySelector('[data-testid=ctx-recheck]') || document.querySelector('#contextmenu').hidden`)
+	p.waitJS(`[...window.__godl.store.links.values()].every(l => l.online) && document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+}
