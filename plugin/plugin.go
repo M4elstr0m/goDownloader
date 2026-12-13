@@ -27,6 +27,7 @@ type Resolved struct {
 type Expansion struct {
 	Package string
 	Items   []*Resolved
+	Links   []string
 }
 
 type Expander interface {

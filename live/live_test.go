@@ -262,3 +262,30 @@ func TestRealFTPDownloadFromAGNUMirror(t *testing.T) {
 		t.Fatalf("%+v size=%d", l, len(b))
 	}
 }
+
+func TestRealWebPageWithAnHTML5Video(t *testing.T) {
+	const page = "https://www.w3schools.com/html/html5_video.asp"
+	dir := t.TempDir()
+	e := newEngine(t, dir, engine.Settings{})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	got := e.Grab(ctx, []string{page}, engine.Options{})
+	var names []string
+	var movie *engine.Link
+	for i, l := range got {
+		names = append(names, l.Name)
+		if l.Name == "mov_bbb.mp4" && l.Online {
+			movie = &got[i]
+		}
+	}
+	if movie == nil {
+		t.Skipf("the sample video was not found on the page (page changed?): %v", names)
+	}
+	e.Start(ctx)
+	e.Commit([]int{movie.ID}, true)
+	waitIdle(t, e, 60*time.Second)
+	b, _ := os.ReadFile(movie.Dest)
+	if len(b) < 100_000 || !bytes.Contains(b[:64], []byte("ftyp")) {
+		t.Fatalf("not an mp4: %d bytes", len(b))
+	}
+}

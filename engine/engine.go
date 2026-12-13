@@ -414,6 +414,59 @@ func (e *Engine) emitLocked(kind EventKind, l *Link) {
 	e.publishLocked(Event{Kind: kind, Link: *l})
 }
 
+type grabItem struct {
+	raw string
+	h   plugin.Hoster
+	res *plugin.Resolved
+	err error
+}
+
+type grabOutcome struct {
+	items []grabItem
+	pkg   string
+}
+
+const maxCrawlDepth = 2
+
+func (e *Engine) resolveOne(ctx context.Context, raw string, depth int) grabOutcome {
+	h, u, err := e.cfg.Registry.Find(raw)
+	if err != nil {
+		return grabOutcome{items: []grabItem{{raw: raw, err: err}}}
+	}
+	if ex, ok := h.(plugin.Expander); ok {
+		exp, err := ex.Expand(ctx, e.cfg.Client, u)
+		if err != nil {
+			return grabOutcome{items: []grabItem{{raw: raw, h: h, err: err}}}
+		}
+		if exp != nil {
+			o := grabOutcome{pkg: exp.Package}
+			for _, r := range exp.Items {
+				src := r.Source
+				if src == "" {
+					src = raw
+				}
+				o.items = append(o.items, grabItem{raw: src, h: h, res: r})
+			}
+			if depth < maxCrawlDepth {
+				seen := map[string]bool{raw: true}
+				for _, link := range exp.Links {
+					if seen[link] {
+						continue
+					}
+					seen[link] = true
+					o.items = append(o.items, e.resolveOne(ctx, link, depth+1).items...)
+				}
+			}
+			if len(o.items) == 0 {
+				o.items = []grabItem{{raw: raw, h: h, err: errors.New("nothing downloadable found")}}
+			}
+			return o
+		}
+	}
+	res, err := h.Resolve(ctx, e.cfg.Client, u)
+	return grabOutcome{items: []grabItem{{raw: raw, h: h, res: res, err: err}}}
+}
+
 func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Link {
 	ctx = plugin.WithCredentials(ctx, e.cfg.Accounts)
 	var urls []string
@@ -421,16 +474,6 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 		if u = strings.TrimSpace(u); u != "" {
 			urls = append(urls, u)
 		}
-	}
-	type item struct {
-		raw string
-		h   plugin.Hoster
-		res *plugin.Resolved
-		err error
-	}
-	type outcome struct {
-		items []item
-		pkg   string
 	}
 	e.mu.Lock()
 	known := map[string]bool{}
@@ -447,7 +490,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 		}
 	}
 	urls = fresh
-	results := make([]outcome, len(urls))
+	results := make([]grabOutcome, len(urls))
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 8)
 	for i, raw := range urls {
@@ -456,32 +499,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			h, u, err := e.cfg.Registry.Find(raw)
-			if err != nil {
-				results[i] = outcome{items: []item{{raw: raw, err: err}}}
-				return
-			}
-			if ex, ok := h.(plugin.Expander); ok {
-				exp, err := ex.Expand(ctx, e.cfg.Client, u)
-				if err != nil {
-					results[i] = outcome{items: []item{{raw: raw, h: h, err: err}}}
-					return
-				}
-				if exp != nil {
-					o := outcome{pkg: exp.Package}
-					for _, r := range exp.Items {
-						src := r.Source
-						if src == "" {
-							src = raw
-						}
-						o.items = append(o.items, item{raw: src, h: h, res: r})
-					}
-					results[i] = o
-					return
-				}
-			}
-			res, err := h.Resolve(ctx, e.cfg.Client, u)
-			results[i] = outcome{items: []item{{raw: raw, h: h, res: res, err: err}}}
+			results[i] = e.resolveOne(ctx, raw, 0)
 		}()
 	}
 	wg.Wait()
