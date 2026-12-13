@@ -374,6 +374,8 @@ func (s *state) cond(c string) bool {
 		return s.vars["location"] != ""
 	case c == "noloc":
 		return s.vars["location"] == ""
+	case strings.HasPrefix(c, "has:"):
+		return s.vars[c[4:]] != "" || len(s.lists[c[4:]]) > 0
 	case strings.HasPrefix(c, "empty:"):
 		return s.vars[c[6:]] == "" && len(s.lists[c[6:]]) == 0
 	}
@@ -512,6 +514,9 @@ func (r *Recipe) exec(ctx context.Context, s *state, steps []compiled, u *url.UR
 	for i, st := range steps {
 		switch st.Op {
 		case "get", "post":
+			if st.If != "" && !s.cond(st.If) {
+				continue
+			}
 			if err := s.fetch(ctx, st, st.Op == "post"); err != nil {
 				return err
 			}

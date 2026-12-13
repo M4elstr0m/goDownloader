@@ -6072,5 +6072,67 @@
    "file": "http://freetp.org/engine/download.php?id=77&area=",
    "name": "game.rar"
   }
+ },
+ {
+  "name": "unknownpornscript8",
+  "class": "UnknownPornScript8",
+  "kind": "hoster",
+  "hosts": [
+   "pornziz.com",
+   "xnhub.com"
+  ],
+  "match": "(?:/video/[^/]+-\\d+\\.html|/embed/\\d+)$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<iframe[^>]*?src=\"(https?://(?:www\\.)?xnhub\\.com/embed/\\d+)\"[^>]*?></iframe>",
+    "var": "embed",
+    "optional": true
+   },
+   {
+    "op": "get",
+    "url": "{embed}",
+    "if": "has:embed"
+   },
+   {
+    "op": "offline",
+    "if": "body~Invalid Video ID"
+   },
+   {
+    "op": "re",
+    "re": "<meta property=\"og:title\" content=\"([^<>\"]+)\">",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "<source src=\"(https?[^<>\"]+)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://pornziz.com/video/some-clip-55.html",
+   "pages": {
+    "/video/some-clip-55.html": "<iframe class=\"x\" src=\"https://xnhub.com/embed/55\"></iframe>",
+    "/embed/55": "<meta property=\"og:title\" content=\"Some Clip\"><video><source src=\"https://cdn.xnhub.com/55.mp4\"></video>"
+   },
+   "file": "https://cdn.xnhub.com/55.mp4",
+   "name": "Some Clip.mp4"
+  }
  }
 ]
