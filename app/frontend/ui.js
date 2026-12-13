@@ -154,7 +154,7 @@ function renderTable(tab, cols, list) {
     if (collapsed) continue;
     for (const l of visible) {
       const c = cells(tab, l);
-      html += `<tr class="row link ${isSelected(l) ? "selected" : ""}" data-id="${l.id}" data-testid="row-${l.id}" data-state="${l.state}">`;
+      html += `<tr class="row link ${isSelected(l) ? "selected" : ""}" data-id="${l.id}" data-testid="row-${l.id}" data-state="${l.state}" data-priority="${l.priority || 0}" ${l.disabled ? 'data-disabled="1"' : ""}>`;
       cols.forEach(([k]) => {
         const cls = (k === "status" ? statusClass(l) : "") + (["size", "speed", "loaded"].includes(k) ? " num" : "") + (k === "name" ? " name" : "");
         html += `<td class="${cls}" data-col="${k}">${c[k]}</td>`;

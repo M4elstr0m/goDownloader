@@ -1,0 +1,119 @@
+package engine_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
+	"time"
+
+	"godownloader/engine"
+)
+
+func TestPriorityDecidesStartOrderAndDisabledLinksAreSkipped(t *testing.T) {
+	var mu sync.Mutex
+	var order []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		order = append(order, r.URL.Path)
+		mu.Unlock()
+		w.Write([]byte("data"))
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	e := newEngine(t, dir)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Spawn(ctx)
+	e.SetSettings(engine.Settings{DownloadDir: dir, Chunks: 1, MaxParallel: 1})
+	links := e.Grab(context.Background(), []string{srv.URL + "/a.bin", srv.URL + "/b.bin", srv.URL + "/c.bin", srv.URL + "/d.bin"}, engine.Options{})
+	var ids []int
+	for _, l := range links {
+		ids = append(ids, l.ID)
+	}
+	if err := e.Commit(ids, false); err != nil {
+		t.Fatal(err)
+	}
+	e.SetPriority([]int{ids[2]}, 3)
+	e.SetPriority([]int{ids[1]}, 99)
+	e.SetEnabled([]int{ids[3]}, false)
+	mu.Lock()
+	order = nil
+	mu.Unlock()
+	e.StartAll()
+	waitIdleOrSettle(t, e, 3)
+	mu.Lock()
+	defer mu.Unlock()
+	var firsts []string
+	seen := map[string]bool{}
+	for _, p := range order {
+		if !seen[p] {
+			seen[p] = true
+			firsts = append(firsts, p)
+		}
+	}
+	if len(firsts) != 3 || firsts[2] != "/a.bin" || seen["/d.bin"] {
+		t.Fatalf("order %v", order)
+	}
+	for _, l := range e.Links() {
+		if l.Name == "d.bin" && l.State == engine.Finished {
+			t.Fatal("disabled link was downloaded")
+		}
+		if l.ID == ids[1] && l.Priority != 3 {
+			t.Fatalf("priority not clamped: %d", l.Priority)
+		}
+	}
+}
+
+func TestRenameMovesTheFileAndRefusesClashes(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("data")) }))
+	defer srv.Close()
+	dir := t.TempDir()
+	e := newEngine(t, dir)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Spawn(ctx)
+	links := e.Grab(context.Background(), []string{srv.URL + "/one.bin", srv.URL + "/two.bin"}, engine.Options{})
+	var ids []int
+	for _, l := range links {
+		ids = append(ids, l.ID)
+	}
+	e.Commit(ids, true)
+	waitIdle(t, e)
+	if err := e.Rename(ids[0], "two.bin"); err == nil {
+		t.Fatal("renamed over an existing file")
+	}
+	if err := e.Rename(ids[0], ""); err == nil {
+		t.Fatal("empty name accepted")
+	}
+	if err := e.Rename(ids[0], "../../evil.bin"); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range e.Links() {
+		if l.ID == ids[0] && (l.Name == "../../evil.bin" || l.Dest == "" || l.Dest[:len(dir)] != dir) {
+			t.Fatalf("name escaped the folder: %+v", l)
+		}
+	}
+}
+
+func waitIdleOrSettle(t *testing.T, e *engine.Engine, finished int) {
+	t.Helper()
+	deadlineCtx, cancel := context.WithTimeout(context.Background(), 10e9)
+	defer cancel()
+	for deadlineCtx.Err() == nil {
+		n := 0
+		for _, l := range e.Links() {
+			if l.State == engine.Finished {
+				n++
+			}
+		}
+		if n >= finished {
+			return
+		}
+		<-timeAfter(20)
+	}
+	t.Fatal("downloads did not finish")
+}
+
+func timeAfter(ms int) <-chan time.Time { return time.After(time.Duration(ms) * time.Millisecond) }

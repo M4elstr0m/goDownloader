@@ -76,6 +76,9 @@ type Link struct {
 	State       State       `json:"state"`
 	Error       string      `json:"error,omitempty"`
 	Extracted   string      `json:"extracted,omitempty"`
+	Priority    int         `json:"priority,omitempty"`
+	Disabled    bool        `json:"disabled,omitempty"`
+	Password    string      `json:"password,omitempty"`
 }
 
 type EventKind string
@@ -1026,16 +1029,19 @@ func (e *Engine) nextQueuedLocked() *Link {
 			}
 		}
 	}
+	var best *Link
 	for _, l := range e.links {
-		if l.State != Queued || now.Before(e.notBefore[l.ID]) {
+		if l.State != Queued || l.Disabled || now.Before(e.notBefore[l.ID]) {
 			continue
 		}
 		if e.settings.MaxPerHostOn && perHost[l.Host] >= e.settings.MaxPerHost {
 			continue
 		}
-		return l
+		if best == nil || l.Priority > best.Priority {
+			best = l
+		}
 	}
-	return nil
+	return best
 }
 
 type permanentError struct{ error }
@@ -1459,6 +1465,8 @@ func (e *Engine) extractOne(ctx context.Context, id int, password string) Extrac
 	passwords := []string{""}
 	if password != "" {
 		passwords = []string{password}
+	} else if l.Password != "" {
+		passwords = []string{l.Password}
 	}
 	for _, p := range strings.Split(e.settings.ExtractPasswords, "\n") {
 		if p = strings.TrimSpace(p); p != "" {

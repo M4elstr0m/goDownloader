@@ -933,3 +933,62 @@ func TestSchedulerPage(t *testing.T) {
 	p.click("sched-remove-0")
 	p.waitJS(`document.querySelector('[data-testid=sched-empty]')`)
 }
+
+func TestLinkContextMenuProperties(t *testing.T) {
+	p := newPage(t)
+	var opened []string
+	p.svc.SetOpener(func(path string) error { opened = append(opened, path); return nil })
+	p.grabAndStart(p.fileURL("/files/keep.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 1`)
+	ctx := func() {
+		p.eval(`(() => { const r = document.querySelector('#panel-downloads tr.link'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 70, clientY: 70})); return true })()`, nil)
+	}
+
+	ctx()
+	p.click("ctx-prio-3")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link').dataset.priority === '3'`)
+
+	ctx()
+	p.click("ctx-disable")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link').dataset.disabled === '1' && document.querySelector('#panel-downloads tr.link td[data-col=status]').innerText === 'Disabled'`)
+	ctx()
+	p.click("ctx-enable")
+	p.waitJS(`!document.querySelector('#panel-downloads tr.link').dataset.disabled`)
+
+	ctx()
+	p.click("ctx-password")
+	p.waitJS(`document.querySelector('[data-testid=prompt-dialog]').open`)
+	p.setValue("prompt-input", "s3cret")
+	p.click("prompt-ok")
+	p.waitJS(`[...window.__godl.store.links.values()][0].password === 's3cret'`)
+
+	ctx()
+	p.click("ctx-rename")
+	p.waitJS(`document.querySelector('[data-testid=prompt-dialog]').open`)
+	p.setValue("prompt-input", "renamed.bin")
+	p.click("prompt-ok")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link').innerText.includes('renamed.bin')`)
+	if _, err := os.Stat(filepath.Join(p.dl, "renamed.bin")); err != nil {
+		t.Fatal("file was not renamed on disk:", err)
+	}
+	if _, err := os.Stat(filepath.Join(p.dl, "keep.bin")); !os.IsNotExist(err) {
+		t.Fatal("old file still there")
+	}
+
+	ctx()
+	p.click("ctx-open-folder")
+	ctx()
+	p.click("ctx-open-file")
+	deadline := time.Now().Add(5 * time.Second)
+	for len(opened) < 2 && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if len(opened) != 2 || opened[0] != p.dl || opened[1] != filepath.Join(p.dl, "renamed.bin") {
+		t.Fatalf("%v", opened)
+	}
+
+	ctx()
+	p.click("ctx-copy-urls")
+	p.waitJS(`document.querySelector('[data-testid=prompt-dialog]').open && document.querySelector('[data-testid=prompt-input]').value.includes('/files/keep.bin')`)
+	p.click("prompt-ok")
+}

@@ -1,0 +1,102 @@
+package engine
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"godownloader/plugin"
+)
+
+func (e *Engine) SetPriority(ids []int, priority int) {
+	if priority < -1 {
+		priority = -1
+	}
+	if priority > 3 {
+		priority = 3
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, id := range ids {
+		if l := e.find(id); l != nil {
+			l.Priority = priority
+			e.emitLocked(EventState, l)
+		}
+	}
+	e.saveLocked()
+	e.cond.Broadcast()
+}
+
+func (e *Engine) SetEnabled(ids []int, enabled bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, id := range ids {
+		l := e.find(id)
+		if l == nil {
+			continue
+		}
+		l.Disabled = !enabled
+		if !enabled && l.State == Downloading {
+			e.paused[id] = true
+			if cancel := e.cancels[id]; cancel != nil {
+				cancel()
+			}
+		}
+		e.emitLocked(EventState, l)
+	}
+	e.saveLocked()
+	e.cond.Broadcast()
+}
+
+func (e *Engine) SetPassword(ids []int, password string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, id := range ids {
+		if l := e.find(id); l != nil {
+			l.Password = strings.TrimSpace(password)
+			e.emitLocked(EventState, l)
+		}
+	}
+	e.saveLocked()
+}
+
+func (e *Engine) Rename(id int, name string) error {
+	name = plugin.Sanitize(strings.TrimSpace(name))
+	if name == "" {
+		return errors.New("enter a file name")
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	l := e.find(id)
+	if l == nil {
+		return fmt.Errorf("no link %d", id)
+	}
+	if l.State == Downloading {
+		return errors.New("stop the download before renaming it")
+	}
+	if l.Dest != "" {
+		target := filepath.Join(filepath.Dir(l.Dest), name)
+		if target != l.Dest {
+			if fileExists(target) {
+				return fmt.Errorf("%s already exists", name)
+			}
+			if fileExists(l.Dest) {
+				if err := os.Rename(l.Dest, target); err != nil {
+					return err
+				}
+			}
+			for _, side := range []string{".part", ".part.json"} {
+				if fileExists(l.Dest + side) {
+					os.Rename(l.Dest+side, target+side)
+				}
+			}
+			l.Dest = target
+		}
+	}
+	l.Name = name
+	e.emitLocked(EventState, l)
+	e.saveLocked()
+	return nil
+}

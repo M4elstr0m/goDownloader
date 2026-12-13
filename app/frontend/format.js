@@ -23,6 +23,7 @@ export function esc(s) {
 }
 
 export function statusText(l) {
+  if (l.disabled) return "Disabled";
   switch (l.state) {
     case "downloading": return "Running";
     case "queued": return l.error ? `Waiting: ${l.error}` : "Waiting";

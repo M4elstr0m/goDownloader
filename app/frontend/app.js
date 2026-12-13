@@ -193,6 +193,27 @@ function showContext(tab, x, y) {
           ["Stop", () => Promise.all(ids.map((id) => call("Pause", id))), "ctx-stop"],
           ["Reset", () => Promise.all(ids.map((id) => call("Reset", id))), "ctx-reset"],
           ["Extract", async () => { await openExtract(); }, "ctx-extract"],
+          ["Open Folder", () => call("OpenFolder", ids[0]), "ctx-open-folder"],
+          ["Open File", () => call("OpenFile", ids[0]), "ctx-open-file"],
+          ["Priority: Highest", () => call("SetPriority", ids, 3), "ctx-prio-3"],
+          ["Priority: Higher", () => call("SetPriority", ids, 2), "ctx-prio-2"],
+          ["Priority: High", () => call("SetPriority", ids, 1), "ctx-prio-1"],
+          ["Priority: Default", () => call("SetPriority", ids, 0), "ctx-prio-0"],
+          ["Priority: Low", () => call("SetPriority", ids, -1), "ctx-prio--1"],
+          ["Enable", () => call("SetEnabled", ids, true), "ctx-enable"],
+          ["Disable", () => call("SetEnabled", ids, false), "ctx-disable"],
+          ["Rename", async () => {
+            const cur = [...store.links.values()].find((l) => l.id === ids[0]);
+            const name = await promptDialog("Rename", "New file name", cur ? cur.name : "");
+            if (name !== null) await call("Rename", ids[0], name);
+          }, "ctx-rename"],
+          ["Set Download Password", async () => {
+            const pw = await promptDialog("Download password", "Password used to extract these archives", "");
+            if (pw !== null) await call("SetPassword", ids, pw);
+          }, "ctx-password"],
+          ["Copy URLs", async () => {
+            await promptDialog("URLs", "Select and copy", [...store.links.values()].filter((l) => ids.includes(l.id)).map((l) => l.url).join("\n"), { rows: 8, readonly: true, okText: "Close" });
+          }, "ctx-copy-urls"],
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
           ["Delete from list and disk", async () => {
             const n = ids.length;
@@ -202,6 +223,9 @@ function showContext(tab, x, y) {
       : [
           ["Add to downloadlist", () => call("Commit", ids, false), "ctx-add"],
           ["Start Downloads", () => call("Commit", ids, true), "ctx-start-grabbed"],
+          ["Copy URLs", async () => {
+            await promptDialog("URLs", "Select and copy", [...store.links.values()].filter((l) => ids.includes(l.id)).map((l) => l.url).join("\n"), { rows: 8, readonly: true, okText: "Close" });
+          }, "ctx-copy-urls"],
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
         ];
   const m = $("contextmenu");
@@ -235,6 +259,29 @@ async function browseInto(input) {
   } catch (e) {
     err(e);
   }
+}
+
+function promptDialog(title, label, value, { rows = 1, readonly = false, okText = "OK" } = {}) {
+  return new Promise((resolve) => {
+    const dlg = $("promptDialog");
+    $("promptTitle").textContent = title;
+    $("promptLabel").textContent = label;
+    const input = $("promptInput");
+    input.rows = rows;
+    input.readOnly = readonly;
+    input.value = value || "";
+    $("promptOk").textContent = okText;
+    const done = (v) => {
+      dlg.close();
+      $("promptOk").onclick = $("promptCancel").onclick = null;
+      resolve(v);
+    };
+    $("promptOk").onclick = () => done(input.value);
+    $("promptCancel").onclick = () => done(null);
+    dlg.showModal();
+    input.focus();
+    input.select();
+  });
 }
 
 function confirmDialog(title, text) {
