@@ -10,6 +10,7 @@ import (
 	"godownloader/plugins/googledrive"
 	"godownloader/plugins/hls"
 	"godownloader/plugins/mediafire"
+	"godownloader/plugins/mega"
 	"godownloader/plugins/pixeldrain"
 	"godownloader/plugins/web"
 )
@@ -23,6 +24,7 @@ func Registry() *plugin.Registry {
 	r.Register(hls.Hoster{})
 	r.Register(gofile.New())
 	r.Register(ftp.Hoster{})
+	r.Register(mega.New())
 	r.Register(bandcamp.Hoster{})
 	r.Register(archiveorg.New())
 	r.SetFallback(web.Hoster{})
