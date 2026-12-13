@@ -63,3 +63,5 @@
   --bottombar-height: 30px;
   --statusbar-height: 22px;
 }
+
+#panel-downloads tr.link[data-disabled="1"] td { opacity: 0.5; }

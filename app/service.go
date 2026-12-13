@@ -73,6 +73,7 @@ type Service struct {
 
 	schedMu   sync.Mutex
 	schedLast map[int]string
+	opener    func(string) error
 	clipMu    sync.Mutex
 	lastClip  string
 	cnlMu     sync.Mutex
@@ -422,3 +423,11 @@ func (s *Service) Engine() *engine.Engine { return s.eng }
 func (s *Service) About() About {
 	return About{Unofficial: godownloader.Unofficial, Credits: godownloader.Credits, Disclaimer: godownloader.Disclaimer, Version: s.Version}
 }
+
+func (s *Service) SetPriority(ids []int, priority int) { s.eng.SetPriority(ids, priority) }
+
+func (s *Service) SetEnabled(ids []int, enabled bool) { s.eng.SetEnabled(ids, enabled) }
+
+func (s *Service) SetPassword(ids []int, password string) { s.eng.SetPassword(ids, password) }
+
+func (s *Service) Rename(id int, name string) error { return s.eng.Rename(id, name) }
