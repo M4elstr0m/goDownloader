@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -938,8 +939,19 @@ func TestSchedulerPage(t *testing.T) {
 
 func TestLinkContextMenuProperties(t *testing.T) {
 	p := newPage(t)
+	var openedMu sync.Mutex
 	var opened []string
-	p.svc.SetOpener(func(path string) error { opened = append(opened, path); return nil })
+	p.svc.SetOpener(func(path string) error {
+		openedMu.Lock()
+		defer openedMu.Unlock()
+		opened = append(opened, path)
+		return nil
+	})
+	snapshot := func() []string {
+		openedMu.Lock()
+		defer openedMu.Unlock()
+		return append([]string(nil), opened...)
+	}
 	p.grabAndStart(p.fileURL("/files/keep.bin"))
 	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 1`)
 	ctx := func() {
@@ -982,11 +994,11 @@ func TestLinkContextMenuProperties(t *testing.T) {
 	ctx()
 	p.click("ctx-open-file")
 	deadline := time.Now().Add(5 * time.Second)
-	for len(opened) < 2 && time.Now().Before(deadline) {
+	for len(snapshot()) < 2 && time.Now().Before(deadline) {
 		time.Sleep(20 * time.Millisecond)
 	}
-	if len(opened) != 2 || opened[0] != p.dl || opened[1] != filepath.Join(p.dl, "renamed.bin") {
-		t.Fatalf("%v", opened)
+	if got := snapshot(); len(got) != 2 || got[0] != p.dl || got[1] != filepath.Join(p.dl, "renamed.bin") {
+		t.Fatalf("%v", got)
 	}
 
 	ctx()
