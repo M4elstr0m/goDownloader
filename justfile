@@ -29,6 +29,9 @@ test:
 test-ui:
     go test -count=1 ./ui_test
 
+test-e2e:
+    GODL_E2E=1 go test -count=1 -v ./e2e
+
 test-live:
     go test -tags live -count=1 -v -timeout 600s ./live
 
