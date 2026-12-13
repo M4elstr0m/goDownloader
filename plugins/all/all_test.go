@@ -13,6 +13,7 @@ func TestRouting(t *testing.T) {
 		"https://www.mediafire.com/file/abcdef123/name.zip/file":     "mediafire",
 		"https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrSt/view": "googledrive",
 		"https://cdn.example.org/video/master.m3u8?token=1":          "hls",
+		"https://gofile.io/d/AbC123":                                 "gofile",
 		"https://example.org/files/archive.zip":                      "directhttp",
 		"http://user:pw@example.org/private/file.bin":                "directhttp",
 		"https://www.dropbox.com/home":                               "directhttp",

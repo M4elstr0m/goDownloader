@@ -4,13 +4,17 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -708,4 +712,153 @@ func TestPackagizerRules(t *testing.T) {
 			t.Errorf("must reject %+v", bad)
 		}
 	}
+}
+
+type rangeLog struct {
+	mu     sync.Mutex
+	starts []int64
+}
+
+func (r *rangeLog) add(s int64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.starts = append(r.starts, s)
+}
+
+func (r *rangeLog) snapshot() []int64 {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]int64(nil), r.starts...)
+}
+
+func slowRangeServer(data []byte, log *rangeLog) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var start, end int64
+		if _, err := fmt.Sscanf(r.Header.Get("Range"), "bytes=%d-%d", &start, &end); err != nil {
+			http.Error(w, "range required", http.StatusBadRequest)
+			return
+		}
+		if end >= int64(len(data)) {
+			end = int64(len(data)) - 1
+		}
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end, len(data)))
+		w.Header().Set("ETag", `"fixed"`)
+		w.WriteHeader(http.StatusPartialContent)
+		if start == 0 && end == 0 {
+			w.Write(data[:1])
+			return
+		}
+		log.add(start)
+		for off := start; off <= end; off += 16 << 10 {
+			stop := min(off+16<<10, end+1)
+			if _, err := w.Write(data[off:stop]); err != nil {
+				return
+			}
+			w.(http.Flusher).Flush()
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(5 * time.Millisecond):
+			}
+		}
+	}))
+}
+
+func TestStopAndRestartResumesFromWhereItStopped(t *testing.T) {
+	for _, chunks := range []int{1, 4} {
+		t.Run(fmt.Sprintf("chunks=%d", chunks), func(t *testing.T) {
+			data := randomBytes(8 << 20)
+			log := &rangeLog{}
+			srv := slowRangeServer(data, log)
+			defer srv.Close()
+			dir := t.TempDir()
+			statePath := filepath.Join(dir, "queue.json")
+			newEng := func() *engine.Engine {
+				return engine.New(engine.Config{
+					Settings:  engine.Settings{DownloadDir: dir, Chunks: chunks, MaxParallel: 1},
+					Registry:  directRegistry(),
+					StatePath: statePath,
+				})
+			}
+
+			first := newEng()
+			ctx1, cancel1 := context.WithCancel(context.Background())
+			first.Start(ctx1)
+			added, err := first.Add(ctx1, srv.URL+"/video.bin", engine.Options{SHA256: sha(data)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			deadline := time.Now().Add(15 * time.Second)
+			var doneAtStop int64
+			for {
+				l := first.Links()[0]
+				if l.Done > int64(len(data))/4 {
+					doneAtStop = l.Done
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatalf("download never reached 25%%: %+v", l)
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			first.StopAll()
+			for first.Links()[0].State == engine.Downloading {
+				if time.Now().After(deadline) {
+					t.Fatal("did not stop")
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			cancel1()
+			part := added.Dest + ".part"
+			if _, err := os.Stat(part); err != nil {
+				t.Fatalf("partial file missing after stop: %v", err)
+			}
+			if _, err := os.Stat(added.Dest); err == nil {
+				t.Fatal("final file must not exist yet")
+			}
+			requestsBefore := len(log.snapshot())
+
+			second := newEng()
+			if err := second.Load(); err != nil {
+				t.Fatal(err)
+			}
+			ctx2, cancel2 := context.WithCancel(context.Background())
+			defer cancel2()
+			second.Start(ctx2)
+			waitIdle(t, second)
+
+			l := second.Links()[0]
+			if l.State != engine.Finished {
+				t.Fatalf("%+v", l)
+			}
+			got, _ := os.ReadFile(l.Dest)
+			if !bytes.Equal(got, data) {
+				t.Fatal("resumed file differs from the original")
+			}
+			resumed := log.snapshot()[requestsBefore:]
+			if len(resumed) == 0 {
+				t.Fatal("no data requests after restart")
+			}
+			var served int64
+			for _, s := range resumed {
+				if s == 0 && chunks == 1 {
+					t.Fatalf("restart re-requested the file from byte 0 (stopped at %d bytes)", doneAtStop)
+				}
+				served = s
+			}
+			_ = served
+			minStart := int64(len(data))
+			for _, s := range resumed {
+				minStart = min(minStart, s)
+			}
+			if chunks == 1 && minStart < doneAtStop/2 {
+				t.Fatalf("resume started at %d but %d bytes were already on disk", minStart, doneAtStop)
+			}
+		})
+	}
+}
+
+func sha(b []byte) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
 }
