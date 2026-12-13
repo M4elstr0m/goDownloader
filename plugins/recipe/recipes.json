@@ -6134,5 +6134,178 @@
    "file": "https://cdn.xnhub.com/55.mp4",
    "name": "Some Clip.mp4"
   }
+ },
+ {
+  "name": "xfree.com",
+  "class": "XfreeCom",
+  "hosts": [
+   "xfree.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "property=\"og:title\" content=\"([^\"]+)",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "property=\"og:video\" content=\"([^\"]+)",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.xfree.com/video?id=44",
+   "pages": {
+    "/video": "<meta property=\"og:title\" content=\"Free Clip\"><meta property=\"og:video\" content=\"https://cdn.xfree.com/44.mp4\">"
+   },
+   "file": "https://cdn.xfree.com/44.mp4",
+   "name": "Free Clip.mp4"
+  },
+  "match": "xfree\\.com/video\\?id=\\d+"
+ },
+ {
+  "name": "suno.com",
+  "class": "SunoCom",
+  "kind": "hoster",
+  "hosts": [
+   "suno.com",
+   "suno.ai"
+  ],
+  "match": "/song/([a-f0-9\\-]{32,36})$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<]+?)(?: \\| Suno)?\\s*</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "property=\"og:audio\" content=\"(https?://[^\"]+\\.mp3)\"",
+    "var": "dl",
+    "optional": true
+   },
+   {
+    "op": "set",
+    "var": "dl",
+    "value": "https://cdn1.suno.ai/{id1}.mp3",
+    "if": "empty:dl"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp3"
+   }
+  ],
+  "test": {
+   "url": "https://suno.com/song/01234567-89ab-cdef-0123-456789abcdef",
+   "pages": {
+    "/song/01234567-89ab-cdef-0123-456789abcdef": "<title>My Song | Suno</title>"
+   },
+   "file": "https://cdn1.suno.ai/01234567-89ab-cdef-0123-456789abcdef.mp3",
+   "name": "My Song.mp3"
+  }
+ },
+ {
+  "name": "rule34.us",
+  "class": "Rule34Us",
+  "hosts": [
+   "rule34.us"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<a href=\"(https?://[^\"]+)\"><li class=\"character-tag\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "(https?://img\\d+\\.[^/]+/images/[^\\\"']+)"
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://rule34.us/index.php?r=posts/view&id=9",
+   "pages": {
+    "/index.php": "<a href=\"https://img1.rule34.us/images/ab/cd.jpg\"><li class=\"character-tag\">"
+   },
+   "file": "https://img1.rule34.us/images/ab/cd.jpg",
+   "name": "cd.jpg"
+  },
+  "match": "rule34\\.us/index\\.php\\?r=posts/view&id=\\d+"
+ },
+ {
+  "name": "sexbot.com",
+  "class": "SexbotCom",
+  "hosts": [
+   "sexbot.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "\"contentUrl\":\\s*\"(http[^\"]+)",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://sexbot.com/video/12/some-clip",
+   "pages": {
+    "/video/12/some-clip": "{\"contentUrl\": \"https://cdn.sexbot.com/12.mp4\"}"
+   },
+   "file": "https://cdn.sexbot.com/12.mp4",
+   "name": "12.mp4"
+  },
+  "match": "sexbot\\.com/(?:video/\\d+/[a-z0-9\\-]+|embed/\\d+/?)"
  }
 ]
