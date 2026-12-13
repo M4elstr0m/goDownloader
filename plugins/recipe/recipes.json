@@ -2252,5 +2252,234 @@
     "https://example.net/r"
    ]
   }
+ },
+ {
+  "name": "imagevenue.com",
+  "class": "ImageVenueCom",
+  "hosts": [
+   "imagevenue.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~This image does not exist on this server|<title>404 Not Found</title>"
+   },
+   {
+    "op": "re",
+    "re": "<title>\\s*(?:ImageVenue.com\\s*-)?\\s*(.*?)\\s*</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "data-toggle=\"full\">\\s*<img src=\"(https?://[^<>\"]+)\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "<img src=\"(https?://[^\"]+)\"[^>]*id=\"main-image\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://www.imagevenue.com/ME1ABC",
+   "pages": {
+    "/ME1ABC": "<title>ImageVenue.com - cat.jpg </title><a data-toggle=\"full\"> <img src=\"https://cdn.imagevenue.com/aa/bb/cat.jpg\">"
+   },
+   "file": "https://cdn.imagevenue.com/aa/bb/cat.jpg",
+   "name": "cat.jpg"
+  },
+  "match": "imagevenue\\.com/[A-Za-z0-9]+"
+ },
+ {
+  "name": "poopeegirls.com",
+  "class": "PoopeegirlsCom",
+  "hosts": [
+   "poopeegirls.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~404\\.html"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<>\\\"]+)- Pooping and pissing girls, scat porn videos\\. PooPeeGirls\\.Com</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "'(?:file|video)'\\s*:\\s*'(http[^<>\\\"]*?)'",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "(?:file|url):\\s*[\\\"'](http[^<>\\\"]*?)[\\\"']",
+     "<source src=\"(https?://[^<>\"]*?)\" type=[\"\\']video/(?:mp4|flv)[\"\\']",
+     "property=\"og:video\" content=\"(http[^<>\"]*?)\"",
+     "<video[^<>]*?id='video'[^<>]*?src='(http[^<>\\\"']+)'",
+     "(https?://cdn\\.poopeegirls\\.com/[^<>\\\"']+)"
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.poopeegirls.com/v-12-a-b.html",
+   "pages": {
+    "/v-12-a-b.html": "<title>Girl Clip- Pooping and pissing girls, scat porn videos. PooPeeGirls.Com</title><script>'file': 'https://cdn.poopeegirls.com/v.mp4'</script>"
+   },
+   "file": "https://cdn.poopeegirls.com/v.mp4",
+   "name": "Girl Clip.mp4"
+  },
+  "match": "poopeegirls\\.com/v-\\d+-[a-z0-9\\-]+\\.html"
+ },
+ {
+  "name": "dirtyship.com",
+  "class": "DirtyshipCom",
+  "hosts": [
+   "dirtyship.com"
+  ],
+  "match": "dirtyship\\.com/([a-z0-9\\-]+)/$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "(http[^<>\"]+\\.mp4)",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "set",
+    "var": "t",
+    "value": "{id1}"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{t}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://dirtyship.com/some-clip-name/",
+   "pages": {
+    "/some-clip-name/": "<video src=\"https://cdn.dirtyship.com/c.mp4\">"
+   },
+   "file": "https://cdn.dirtyship.com/c.mp4",
+   "name": "some-clip-name.mp4"
+  }
+ },
+ {
+  "name": "tranny.one",
+  "class": "TrannyOne",
+  "hosts": [
+   "tranny.one"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "data-title=\"([^\"]+)\"",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "data-videolink=\"(http[^\"]+)",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.tranny.one/view/3",
+   "pages": {
+    "/view/3": "<div data-title=\"T One\" data-videolink=\"https://cdn.tranny.one/t.mp4\">"
+   },
+   "file": "https://cdn.tranny.one/t.mp4",
+   "name": "T One.mp4"
+  },
+  "match": "tranny\\.one/view/\\d+"
+ },
+ {
+  "name": "fuqer.com",
+  "class": "FuqerCom",
+  "hosts": [
+   "fuqer.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<source src=[\\\"'](https?://[^<>\\\"']+)[\\\"'][^>]*type=[\\\"']video/mp4",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://www.fuqer.com/videos/some-title-12.html",
+   "pages": {
+    "/videos/some-title-12.html": "<video><source src=\"https://cdn.fuqer.com/f.mp4\" type=\"video/mp4\"></video>"
+   },
+   "file": "https://cdn.fuqer.com/f.mp4",
+   "name": "f.mp4"
+  },
+  "match": "fuqer\\.com/videos/[a-z0-9\\-]+-\\d+\\.html"
  }
 ]
