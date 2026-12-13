@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
@@ -14,6 +15,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"godownloader/captcha"
@@ -882,6 +884,8 @@ func retryable(err error) bool {
 		return se.Temporary()
 	case errors.Is(err, context.Canceled):
 		return false
+	case errors.Is(err, fs.ErrPermission), errors.Is(err, syscall.ENOTDIR), errors.Is(err, syscall.EISDIR), errors.Is(err, syscall.EROFS), errors.Is(err, syscall.ENAMETOOLONG):
+		return false
 	}
 	return true
 }
@@ -1216,7 +1220,14 @@ func (e *Engine) Load() error {
 		links = st.Links
 		e.wasRunning = st.Running
 	} else if err := json.Unmarshal(b, &links); err != nil {
-		return fmt.Errorf("read queue: %w", err)
+		backup := fmt.Sprintf("%s.corrupt-%d", e.cfg.StatePath, time.Now().Unix())
+		if os.Rename(e.cfg.StatePath, backup) != nil {
+			return fmt.Errorf("read queue: %w", err)
+		}
+		e.mu.Lock()
+		e.logLocked("the saved queue was unreadable and was moved to %s", filepath.Base(backup))
+		e.mu.Unlock()
+		return nil
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()

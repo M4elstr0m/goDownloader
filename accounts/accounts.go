@@ -100,7 +100,11 @@ func NewManager(path string, store SecretStore) (*Manager, error) {
 		return nil, err
 	}
 	if err := json.Unmarshal(b, &m.accounts); err != nil {
-		return nil, fmt.Errorf("read accounts: %w", err)
+		backup := fmt.Sprintf("%s.corrupt-%d", path, time.Now().Unix())
+		if os.Rename(path, backup) != nil {
+			return nil, fmt.Errorf("read accounts: %w", err)
+		}
+		m.accounts = nil
 	}
 	return m, nil
 }
