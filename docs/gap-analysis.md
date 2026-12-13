@@ -2,12 +2,12 @@
 
 Measured 2026-12-13 against `upstream/trunk`. Numbers come from `scripts/plugin-coverage.py`.
 
-## 1. Plugins: 503 of 1,796 upstream classes covered (28%)
+## 1. Plugins: 598 of 1,796 upstream classes covered (33%)
 
 | Group | Count | What it would take |
 |---|---|---|
-| Single-site hosters not covered | 722 | One recipe or one Go plugin each, after reading the Java class. 303 of the uncovered classes (hosters and decrypters) also have a premium login, which needs an account on that site to test. |
-| Single-site decrypters not covered | 571 | Same. About 570 of the uncovered classes use a captcha somewhere in the flow, usually only for the free download. |
+| Single-site hosters not covered | 676 | One recipe or one Go plugin each, after reading the Java class. 303 of the uncovered classes (hosters and decrypters) also have a premium login, which needs an account on that site to test. |
+| Single-site decrypters not covered | 522 | Same. About 570 of the uncovered classes use a captcha somewhere in the flow, usually only for the free download. |
 | Blocked by policy (B7, B9) | 59 | GoFile, Twitter/X, Twitch, TikTok, YouTube, Reddit, Instagram, Facebook, SoundCloud: web-client token scraping or client identity probing, see `blocked.md`. |
 | Captcha solving services | 10 | Excluded on purpose (`excluded.md`). |
 | Premium engines with account-only flows | about 30 | EvilAngel family (17), K2S API (3), Tb7/Xt7, Rapideo, Turbobit, Zevera, HighWay. Need a paying account to test. |
