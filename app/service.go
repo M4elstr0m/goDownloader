@@ -19,6 +19,7 @@ import (
 	"godownloader/engine"
 	"godownloader/plugin"
 	"godownloader/plugins/all"
+	"godownloader/plugins/nzb"
 	"godownloader/reconnect"
 	"godownloader/updater"
 )
@@ -98,7 +99,19 @@ func DefaultPaths() (Paths, error) {
 }
 
 func NewService(version string, p Paths) (*Service, error) {
-	return NewServiceWith(version, p, all.Registry())
+	var eng *engine.Engine
+	reg := all.RegistryWith(func() nzb.Server {
+		if eng == nil {
+			return nzb.Server{}
+		}
+		st := eng.Settings()
+		return nzb.Server{Host: st.UsenetHost, Port: st.UsenetPort, TLS: st.UsenetTLS, Connections: st.UsenetConnections}
+	})
+	svc, err := NewServiceWith(version, p, reg)
+	if svc != nil {
+		eng = svc.eng
+	}
+	return svc, err
 }
 
 func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, error) {

@@ -5,7 +5,7 @@ import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
   ["General", "home", true], ["Reconnect", "reconnect", true], ["Connection Manager", "download", true], ["Account Manager", "premium", true],
-  ["Basic Authentication", "premium", true], ["Plugins", "settings", true], ["Captchas", "grabber", true], ["User Interface", "settings", true], ["Notifications", "help", true], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
+  ["Basic Authentication", "premium", true], ["Usenet", "download", true], ["Plugins", "settings", true], ["Captchas", "grabber", true], ["User Interface", "settings", true], ["Notifications", "help", true], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
 ];
 
 export async function saveSettings(patch) {
@@ -45,6 +45,18 @@ function restoreForm(root, snap) {
     const el = root.querySelector(`[data-testid="${id}"]`);
     if (el) el.value = v;
   }
+}
+
+function usenetBody() {
+  const s = store.settings;
+  return `<div class="settings-body" data-testid="settings-usenet">
+    <h2>${icon("download")}Usenet</h2>
+    <p class="hint">Add an NZB link (a URL ending in .nzb) to download from your Usenet provider. The login goes into the Account Manager using the server name as the hoster.</p>
+    <div class="srow"><span>Server</span><input type="text" data-testid="usenet-host" data-key="usenetHost" placeholder="news.example.com" value="${esc(s.usenetHost || "")}"></div>
+    <div class="srow"><span>Port (0 = 563 with TLS, 119 without)</span><input type="number" min="0" max="65535" data-testid="usenet-port" data-key="usenetPort" value="${s.usenetPort || 0}"></div>
+    <div class="srow"><span class="with-check"><input type="checkbox" data-testid="usenet-tls" data-key="usenetTls" ${s.usenetTls ? "checked" : ""}>Use an encrypted connection (TLS)</span><span></span></div>
+    <div class="srow"><span>Connections per file</span><input type="number" min="1" max="30" data-testid="usenet-conns" data-key="usenetConnections" value="${s.usenetConnections || 4}"></div>
+  </div>`;
 }
 
 let pluginList = [];
@@ -258,7 +270,7 @@ function render(root) {
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
     <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    ${current === "Account Manager" || current === "Basic Authentication" ? accountsBody() : current === "Plugins" ? pluginsBody() : current === "Captchas" ? captchasBody() : current === "Notifications" ? notificationsBody() : current === "Connection Manager" ? connBody() : current === "Reconnect" ? reconnectBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
+    ${current === "Account Manager" || current === "Basic Authentication" ? accountsBody() : current === "Usenet" ? usenetBody() : current === "Plugins" ? pluginsBody() : current === "Captchas" ? captchasBody() : current === "Notifications" ? notificationsBody() : current === "Connection Manager" ? connBody() : current === "Reconnect" ? reconnectBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>

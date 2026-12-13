@@ -14,6 +14,7 @@ import (
 	"godownloader/plugins/kvs"
 	"godownloader/plugins/mediafire"
 	"godownloader/plugins/mega"
+	"godownloader/plugins/nzb"
 	"godownloader/plugins/paste"
 	"godownloader/plugins/pixeldrain"
 	"godownloader/plugins/soundcloud"
@@ -22,8 +23,14 @@ import (
 	"godownloader/plugins/xfs"
 )
 
-func Registry() *plugin.Registry {
+func Registry() *plugin.Registry { return RegistryWith(nil) }
+
+func RegistryWith(usenet func() nzb.Server) *plugin.Registry {
+	if usenet == nil {
+		usenet = func() nzb.Server { return nzb.Server{} }
+	}
 	r := &plugin.Registry{}
+	r.Register(nzb.New(usenet))
 	r.Register(pixeldrain.New())
 	r.Register(dropbox.New())
 	r.Register(mediafire.New())

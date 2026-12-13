@@ -99,34 +99,38 @@ type Event struct {
 }
 
 type Settings struct {
-	DownloadDir      string           `json:"downloadDir"`
-	MaxParallel      int              `json:"maxParallel"`
-	MaxPerHostOn     bool             `json:"maxPerHostOn"`
-	MaxPerHost       int              `json:"maxPerHost"`
-	Chunks           int              `json:"chunks"`
-	SpeedLimitOn     bool             `json:"speedLimitOn"`
-	SpeedLimit       int64            `json:"speedLimit"`
-	RemoveFinished   string           `json:"removeFinished"`
-	IfExists         string           `json:"ifExists"`
-	Autostart        string           `json:"autostart"`
-	Theme            string           `json:"theme"`
-	NotifyOff        bool             `json:"notifyOff"`
-	AutoExtract      bool             `json:"autoExtract"`
-	ExtractPasswords string           `json:"extractPasswords"`
-	DisabledPlugins  []string         `json:"disabledPlugins"`
-	CaptchaTimeout   int              `json:"captchaTimeout"`
-	ReconnectMode    string           `json:"reconnectMode"`
-	ReconnectCommand string           `json:"reconnectCommand"`
-	ReconnectDevice  string           `json:"reconnectDevice"`
-	ReconnectIPCheck string           `json:"reconnectIpCheck"`
-	AutoReconnect    bool             `json:"autoReconnect"`
-	Filters          []FilterRule     `json:"filters"`
-	Packagizer       []PackagizerRule `json:"packagizer"`
-	ProxyMode        string           `json:"proxyMode"`
-	ProxyURL         string           `json:"proxyUrl"`
-	ProxyBypass      string           `json:"proxyBypass"`
-	Paused           bool             `json:"paused"`
-	Rev              int              `json:"rev"`
+	DownloadDir       string           `json:"downloadDir"`
+	MaxParallel       int              `json:"maxParallel"`
+	MaxPerHostOn      bool             `json:"maxPerHostOn"`
+	MaxPerHost        int              `json:"maxPerHost"`
+	Chunks            int              `json:"chunks"`
+	SpeedLimitOn      bool             `json:"speedLimitOn"`
+	SpeedLimit        int64            `json:"speedLimit"`
+	RemoveFinished    string           `json:"removeFinished"`
+	IfExists          string           `json:"ifExists"`
+	Autostart         string           `json:"autostart"`
+	Theme             string           `json:"theme"`
+	NotifyOff         bool             `json:"notifyOff"`
+	AutoExtract       bool             `json:"autoExtract"`
+	ExtractPasswords  string           `json:"extractPasswords"`
+	DisabledPlugins   []string         `json:"disabledPlugins"`
+	CaptchaTimeout    int              `json:"captchaTimeout"`
+	UsenetHost        string           `json:"usenetHost"`
+	UsenetPort        int              `json:"usenetPort"`
+	UsenetTLS         bool             `json:"usenetTls"`
+	UsenetConnections int              `json:"usenetConnections"`
+	ReconnectMode     string           `json:"reconnectMode"`
+	ReconnectCommand  string           `json:"reconnectCommand"`
+	ReconnectDevice   string           `json:"reconnectDevice"`
+	ReconnectIPCheck  string           `json:"reconnectIpCheck"`
+	AutoReconnect     bool             `json:"autoReconnect"`
+	Filters           []FilterRule     `json:"filters"`
+	Packagizer        []PackagizerRule `json:"packagizer"`
+	ProxyMode         string           `json:"proxyMode"`
+	ProxyURL          string           `json:"proxyUrl"`
+	ProxyBypass       string           `json:"proxyBypass"`
+	Paused            bool             `json:"paused"`
+	Rev               int              `json:"rev"`
 }
 
 func ValidateProxy(s Settings) error {
@@ -191,6 +195,16 @@ func (e *Engine) proxyFor(req *http.Request) (*url.URL, error) {
 }
 
 func (s *Settings) normalize() {
+	s.UsenetHost = strings.TrimSpace(s.UsenetHost)
+	if s.UsenetPort < 0 || s.UsenetPort > 65535 {
+		s.UsenetPort = 0
+	}
+	if s.UsenetConnections < 1 {
+		s.UsenetConnections = 4
+	}
+	if s.UsenetConnections > 30 {
+		s.UsenetConnections = 30
+	}
 	if s.CaptchaTimeout == 0 {
 		s.CaptchaTimeout = 120
 	}

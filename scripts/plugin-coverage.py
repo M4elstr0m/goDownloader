@@ -53,6 +53,8 @@ for kind in ("hoster", "decrypter"):
         src = open(f, errors="ignore").read()
         ds = domains_of(src)
         hit = next((ours[d] for d in ds if d in ours), None)
+        if not hit and re.search(r"extends\s+UseNet\b", src):
+            hit = "nzb (generic Usenet provider)"
         if not hit and re.search(r"extends\s+PornEmbedParser\b", src):
             hit = "web (iframe crawler)"
         stats[kind][0] += 1
