@@ -4,9 +4,12 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"bufio"
+	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -20,7 +23,10 @@ import (
 	"strings"
 )
 
-var Repo string
+var (
+	Repo      string
+	PublicKey string
+)
 
 const defaultAPI = "https://api.github.com"
 
@@ -56,11 +62,12 @@ type Client struct {
 	OS      string
 	Arch    string
 	Dir     string
+	PubKey  string
 }
 
 func New(version string) *Client {
 	exe, _ := os.Executable()
-	return &Client{HTTP: http.DefaultClient, Repo: Repo, API: defaultAPI, Version: version, OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: filepath.Dir(exe)}
+	return &Client{HTTP: http.DefaultClient, Repo: Repo, API: defaultAPI, Version: version, OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: filepath.Dir(exe), PubKey: PublicKey}
 }
 
 func parseVersion(v string) ([3]int, bool) {
@@ -169,6 +176,39 @@ func (c *Client) pick(rel *Release) (pkg, sums *Asset, err error) {
 	return pkg, sums, nil
 }
 
+func (c *Client) verifySignature(ctx context.Context, rel *Release, sums []byte) error {
+	if c.PubKey == "" {
+		return nil
+	}
+	pub, err := base64.StdEncoding.DecodeString(c.PubKey)
+	if err != nil || len(pub) != ed25519.PublicKeySize {
+		return errors.New("the built-in update key is invalid")
+	}
+	var sig *Asset
+	for i := range rel.Assets {
+		if rel.Assets[i].Name == "checksums.txt.sig" {
+			sig = &rel.Assets[i]
+		}
+	}
+	if sig == nil {
+		return errors.New("the release is not signed (checksums.txt.sig missing), refusing to install")
+	}
+	resp, err := c.get(ctx, sig.URL)
+	if err != nil {
+		return err
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	resp.Body.Close()
+	if err != nil {
+		return err
+	}
+	signature, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(raw)))
+	if err != nil || !ed25519.Verify(pub, sums, signature) {
+		return errors.New("the update signature does not match, refusing to install")
+	}
+	return nil
+}
+
 func expectedSum(sums io.Reader, name string) (string, error) {
 	sc := bufio.NewScanner(sums)
 	for sc.Scan() {
@@ -192,8 +232,15 @@ func (c *Client) Apply(ctx context.Context, rel *Release) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	want, err := expectedSum(io.LimitReader(sresp.Body, 1<<20), pkg.Name)
+	sumsBody, err := io.ReadAll(io.LimitReader(sresp.Body, 1<<20))
 	sresp.Body.Close()
+	if err != nil {
+		return nil, err
+	}
+	if err := c.verifySignature(ctx, rel, sumsBody); err != nil {
+		return nil, err
+	}
+	want, err := expectedSum(bytes.NewReader(sumsBody), pkg.Name)
 	if err != nil {
 		return nil, err
 	}

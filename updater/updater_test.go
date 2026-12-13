@@ -6,7 +6,9 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"net/http"
@@ -200,5 +202,66 @@ func TestWindowsZipAndMissingPlatform(t *testing.T) {
 	other := client(g, "v0.1.0", "plan9", "mips", dir)
 	if _, err := other.Apply(context.Background(), rel); err != ErrNoAsset {
 		t.Fatalf("%v", err)
+	}
+}
+
+func signedRelease(t *testing.T, tamper bool, omitSig bool) (*fakeGitHub, *Client, string) {
+	pub, priv, _ := ed25519.GenerateKey(nil)
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "godl"), []byte("old"), 0o755)
+	archive := tarGz(map[string]string{"godl": "new"})
+	g := &fakeGitHub{tag: "v0.2.0", archive: archive}
+	g.name = fmt.Sprintf("godownloader_v0.2.0_linux_amd64.tar.gz")
+	sum := sha256.Sum256(archive)
+	sums := fmt.Sprintf("%s  %s\n", hex.EncodeToString(sum[:]), g.name)
+	sig := ed25519.Sign(priv, []byte(sums))
+	if tamper {
+		sums = strings.Replace(sums, g.name, g.name, 1) + "\n"
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/repos/owner/name/releases/latest", func(w http.ResponseWriter, r *http.Request) {
+		assets := fmt.Sprintf(`{"name":%q,"browser_download_url":"%s/dl/pkg"},{"name":"checksums.txt","browser_download_url":"%s/dl/sums"}`, g.name, g.srv.URL, g.srv.URL)
+		if !omitSig {
+			assets += fmt.Sprintf(`,{"name":"checksums.txt.sig","browser_download_url":"%s/dl/sig"}`, g.srv.URL)
+		}
+		fmt.Fprintf(w, `{"tag_name":"v0.2.0","assets":[%s]}`, assets)
+	})
+	mux.HandleFunc("/dl/pkg", func(w http.ResponseWriter, r *http.Request) { w.Write(archive) })
+	mux.HandleFunc("/dl/sums", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(sums)) })
+	mux.HandleFunc("/dl/sig", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(base64.StdEncoding.EncodeToString(sig))) })
+	g.srv = httptest.NewServer(mux)
+	t.Cleanup(g.srv.Close)
+	c := client(g, "v0.1.0", "linux", "amd64", dir)
+	c.PubKey = base64.StdEncoding.EncodeToString(pub)
+	return g, c, dir
+}
+
+func TestSignedReleaseIsInstalled(t *testing.T) {
+	_, c, dir := signedRelease(t, false, false)
+	_, rel, _ := c.Check(context.Background())
+	if _, err := c.Apply(context.Background(), rel); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "godl")); string(b) != "new" {
+		t.Fatal("not installed")
+	}
+}
+
+func TestUnsignedOrTamperedReleaseIsRefused(t *testing.T) {
+	for name, tc := range map[string][2]bool{"tampered": {true, false}, "unsigned": {false, true}} {
+		_, c, dir := signedRelease(t, tc[0], tc[1])
+		_, rel, _ := c.Check(context.Background())
+		if _, err := c.Apply(context.Background(), rel); err == nil || !strings.Contains(err.Error(), "signature") && !strings.Contains(err.Error(), "not signed") {
+			t.Errorf("%s: %v", name, err)
+		}
+		if b, _ := os.ReadFile(filepath.Join(dir, "godl")); string(b) != "old" {
+			t.Errorf("%s: installation was touched", name)
+		}
+	}
+	_, c, _ := signedRelease(t, false, false)
+	c.PubKey = "not-base64!!"
+	_, rel, _ := c.Check(context.Background())
+	if _, err := c.Apply(context.Background(), rel); err == nil {
+		t.Fatal("an invalid built-in key must fail closed")
 	}
 }
