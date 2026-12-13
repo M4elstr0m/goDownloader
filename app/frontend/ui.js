@@ -2,7 +2,7 @@ import { call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { bytes, speed, eta, esc, statusText, fileType } from "./format.js";
 import { captchaCount, reopenCaptchas } from "./captcha.js";
-import { store, subscribe, changed, linksIn, groups, matches, packageKey } from "./store.js";
+import { persistUi, store, subscribe, changed, linksIn, groups, matches, packageKey } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
 let activeTab = "downloads";
@@ -296,6 +296,7 @@ export function initTables(handlers) {
         if (sort.col !== th.dataset.col) store.sort[tab] = { col: th.dataset.col, dir: 1 };
         else if (sort.dir === 1) sort.dir = -1;
         else store.sort[tab] = { col: null, dir: 1 };
+        persistUi();
         return changed();
       }
       const twisty = e.target.closest("[data-twisty]");
@@ -303,6 +304,7 @@ export function initTables(handlers) {
       if (twisty && row) {
         const key = packageKey(tab, row.dataset.pkg);
         store.collapsed.has(key) ? store.collapsed.delete(key) : store.collapsed.add(key);
+        persistUi();
         return changed();
       }
       if (row) return selectRow(tab, row, e);
