@@ -27,6 +27,7 @@ var Assets embed.FS
 
 type About struct {
 	Unofficial string `json:"unofficial"`
+	Credits    string `json:"credits"`
 	Disclaimer string `json:"disclaimer"`
 	Version    string `json:"version"`
 }
@@ -324,5 +325,5 @@ func (s *Service) RemoveAccount(id string) error { return s.accounts.Remove(id) 
 func (s *Service) Engine() *engine.Engine { return s.eng }
 
 func (s *Service) About() About {
-	return About{Unofficial: godownloader.Unofficial, Disclaimer: godownloader.Disclaimer, Version: s.Version}
+	return About{Unofficial: godownloader.Unofficial, Credits: godownloader.Credits, Disclaimer: godownloader.Disclaimer, Version: s.Version}
 }

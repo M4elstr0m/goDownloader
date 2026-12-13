@@ -325,6 +325,7 @@ async function openAbout() {
   const a = await call("About");
   $("aboutVersion").textContent = a.version;
   $("aboutUnofficial").textContent = a.unofficial;
+  $("aboutCredits").textContent = a.credits;
   $("aboutDisclaimer").textContent = a.disclaimer;
   $("aboutDialog").showModal();
 }

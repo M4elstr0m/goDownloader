@@ -111,6 +111,9 @@ func TestMenus(t *testing.T) {
 	if !strings.Contains(p.text("about-unofficial"), "not affiliated") {
 		t.Fatal("about must state the project is unofficial")
 	}
+	if !strings.Contains(p.text("about-credits"), "AppWork") {
+		t.Fatal("about must credit the original authors")
+	}
 	if !strings.Contains(p.text("about-disclaimer"), "as is") {
 		t.Fatal("about must show the disclaimer")
 	}
