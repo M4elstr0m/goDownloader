@@ -225,3 +225,17 @@ func TestLimiterSlowsDownload(t *testing.T) {
 		t.Fatalf("300KiB at 200KiB/s finished in %v", el)
 	}
 }
+
+func TestStatusErrorClassification(t *testing.T) {
+	for code, temporary := range map[int]bool{503: true, 429: true, 408: true, 404: false, 403: false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "x", code)
+		}))
+		err := Download(context.Background(), http.DefaultClient, Request{URL: srv.URL, Dest: filepath.Join(t.TempDir(), "f")})
+		srv.Close()
+		var se *StatusError
+		if !errors.As(err, &se) || se.Code != code || se.Temporary() != temporary {
+			t.Errorf("%d: %v", code, err)
+		}
+	}
+}
