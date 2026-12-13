@@ -13,7 +13,10 @@ import (
 type fake struct{ pages map[string]string }
 
 func (f fake) RoundTrip(r *http.Request) (*http.Response, error) {
-	body, ok := f.pages[r.URL.Path]
+	body, ok := f.pages[r.URL.RequestURI()]
+	if !ok {
+		body, ok = f.pages[r.URL.Path]
+	}
 	if !ok {
 		body = "STATUS 404"
 	}
