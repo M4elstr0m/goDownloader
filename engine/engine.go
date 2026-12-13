@@ -122,6 +122,7 @@ type Settings struct {
 	ClickNLoadPort    int              `json:"clickNLoadPort"`
 	WatchDir          string           `json:"watchDir"`
 	AfterDownloads    string           `json:"afterDownloads"`
+	KeepAwake         bool             `json:"keepAwake"`
 	Schedules         []ScheduleRule   `json:"schedules"`
 	ClipboardMonitor  bool             `json:"clipboardMonitor"`
 	UsenetHost        string           `json:"usenetHost"`
