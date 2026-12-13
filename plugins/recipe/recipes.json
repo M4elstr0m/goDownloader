@@ -5756,5 +5756,190 @@
     "https://cdn.fkbae.to/v.mp4"
    ]
   }
+ },
+ {
+  "name": "tookapic.com",
+  "class": "TookapicCom",
+  "hosts": [
+   "tookapic.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<\\\"]*?)(?: - Tookapic)?</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "zoom-in\" data-src=\"http[^<>|]*?\\|(http[^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.jpg"
+   }
+  ],
+  "test": {
+   "url": "https://stock.tookapic.com/photos/55",
+   "pages": {
+    "/photos/55": "<title>Sunset - Tookapic</title><a class=\"zoom-in\" data-src=\"http://x/y|http://img.tookapic.com/55.jpg\">"
+   },
+   "file": "http://img.tookapic.com/55.jpg",
+   "name": "Sunset.jpg"
+  },
+  "match": "tookapic\\.com/photos/\\d+"
+ },
+ {
+  "name": "yuvutu.com",
+  "class": "YuvutuCom",
+  "hosts": [
+   "yuvutu.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>The video you requested does not exist<|video_noexist\\.png\""
+   },
+   {
+    "op": "re",
+    "re": "<span itemprop=\"name\">([^<>\"]*?)</span>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<div class=\"video-title-content\">([^<>\"]*?)</div>"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "file\\s*:\\s*\"(http[^<>\"]+)",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "http://www.yuvutu.com/video/12/x",
+   "pages": {
+    "/video/12/x": "<span itemprop=\"name\">Yuv Clip</span><script>file: \"http://cdn.yuvutu.com/c.flv\"</script>"
+   },
+   "file": "http://cdn.yuvutu.com/c.flv",
+   "name": "Yuv Clip.mp4"
+  },
+  "match": "yuvutu\\.com/(?:video/\\d+(?:/[A-Za-z0-9\\-_]+)?|modules\\.php\\?name=Video&op=view&video_id=\\d+)"
+ },
+ {
+  "name": "animegalleries.net-img",
+  "class": "AnimegalleriesNet",
+  "hosts": [
+   "animegalleries.net"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "Filename:\\s*</td><td[^>]*>([^<]+)</td>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "id=\"photoholder\"><img src=\"(http[^<>\"]+)\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "\"(https?://media\\.animegalleries\\.net/albums/[^<>\"]+)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://www.animegalleries.net/img/55",
+   "pages": {
+    "/img/55": "<td>Filename: </td><td class=x>pic.jpg</td><div id=\"photoholder\"><img src=\"http://media.animegalleries.net/albums/a/pic.jpg\">"
+   },
+   "file": "http://media.animegalleries.net/albums/a/pic.jpg",
+   "name": "pic.jpg"
+  },
+  "match": "animegalleries\\.net/img/\\d+"
+ },
+ {
+  "name": "filetransfer.io",
+  "class": "FiletransferIo",
+  "kind": "hoster",
+  "hosts": [
+   "filetransfer.io"
+  ],
+  "match": "filetransfer\\.io/data-package/([A-Za-z0-9]+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*(The data package cannot be downloaded anymore, it was deleted from the server|This data package cannot be downloaded anymore because)"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<>\\\"]+) - FileTransfer\\.io</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "https://filetransfer.io/data-package/{id1}/download",
+    "name": "{title}.zip"
+   }
+  ],
+  "test": {
+   "url": "https://filetransfer.io/data-package/AbC12",
+   "pages": {
+    "/data-package/AbC12": "<title>holiday - FileTransfer.io</title>"
+   },
+   "file": "https://filetransfer.io/data-package/AbC12/download",
+   "name": "holiday.zip"
+  }
  }
 ]
