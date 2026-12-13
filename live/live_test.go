@@ -8,9 +8,11 @@ import (
 	"crypto/md5"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,6 +20,7 @@ import (
 	"time"
 
 	"godownloader/engine"
+	"godownloader/plugin"
 	"godownloader/plugins/all"
 )
 
@@ -310,5 +313,45 @@ func TestRealImgurAlbumEndpointAnswersCleanlyForUnknownIDs(t *testing.T) {
 	got := e.Grab(context.Background(), []string{"https://imgur.com/a/zzzzzzz"}, engine.Options{})
 	if len(got) != 1 || got[0].Online || got[0].Error == "" {
 		t.Fatalf("an unknown album must show an error: %+v", got)
+	}
+}
+
+func TestLiveMediaCCCRecipe(t *testing.T) {
+	var feed struct {
+		Events []struct {
+			Slug string `json:"slug"`
+		} `json:"events"`
+	}
+	raw := fetch(t, "https://media.ccc.de/public/events/recent")
+	if err := json.Unmarshal(raw, &feed); err != nil || len(feed.Events) == 0 {
+		t.Skipf("no event list: %v", err)
+	}
+	page := "https://media.ccc.de/v/" + feed.Events[0].Slug
+	h, u, err := all.Registry().Find(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.Name() != "recipes" {
+		t.Fatalf("handled by %s", h.Name())
+	}
+	exp, err := h.(interface {
+		Expand(context.Context, *http.Client, *url.URL) (*plugin.Expansion, error)
+	}).Expand(context.Background(), http.DefaultClient, u)
+	if err != nil || exp == nil || len(exp.Items) == 0 {
+		t.Fatalf("%+v %v", exp, err)
+	}
+	req, _ := http.NewRequest("GET", exp.Items[0].URL, nil)
+	req.Header.Set("Range", "bytes=0-1023")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	head, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+	if resp.StatusCode != 206 && resp.StatusCode != 200 || len(head) != 1024 || bytes.HasPrefix(bytes.TrimSpace(head), []byte("<")) {
+		t.Fatalf("not a media file: %d %q", resp.StatusCode, head[:40])
+	}
+	if exp.Package == "" || !strings.HasPrefix(exp.Items[0].URL, "https://cdn.media.ccc.de/") {
+		t.Fatalf("%+v", exp)
 	}
 }
