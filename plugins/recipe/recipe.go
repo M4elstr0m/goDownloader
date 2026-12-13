@@ -115,7 +115,7 @@ func (r *Recipe) compile() error {
 	for i, s := range r.Steps {
 		c := compiled{Step: s}
 		switch s.Op {
-		case "get", "post", "offline", "set", "link", "file", "package", "json":
+		case "get", "post", "offline", "set", "link", "file", "package", "json", "httplinks":
 		case "re":
 			if s.Re == "" || s.Var == "" {
 				return fmt.Errorf("step %d: re needs re and var", i)
@@ -412,6 +412,30 @@ func (r *Recipe) run(ctx context.Context, c *http.Client, u *url.URL) (*plugin.E
 				return nil, fmt.Errorf("%w (step %d %s)", ErrDefect, i, st.Var)
 			}
 			s.vars[st.Var] = vals[0]
+		case "httplinks":
+			in := s.vars["body"]
+			if st.In != "" {
+				in = s.vars[st.In]
+			}
+			var vals []string
+			for _, m := range httpLink.FindAllString(in, -1) {
+				m = html.UnescapeString(strings.TrimRight(m, ".,;)"))
+				if st.skip != nil && st.skip.MatchString(m) {
+					continue
+				}
+				vals = append(vals, m)
+			}
+			for _, m := range hrefAttr.FindAllStringSubmatch(in, -1) {
+				if strings.HasPrefix(m[1], "/") && !strings.HasPrefix(m[1], "//") {
+					if abs := s.absolute(html.UnescapeString(m[1])); abs != "" && (st.skip == nil || !st.skip.MatchString(abs)) {
+						vals = append(vals, abs)
+					}
+				}
+			}
+			if len(vals) == 0 && !st.Optional {
+				return nil, fmt.Errorf("%w (step %d %s)", ErrDefect, i, st.Var)
+			}
+			s.lists[st.Var] = vals
 		case "package":
 			s.out.Package = strings.TrimSpace(s.tmpl(st.Value))
 		case "link":
@@ -563,3 +587,8 @@ func firstGroup(m []string) string {
 	}
 	return m[0]
 }
+
+var (
+	httpLink = regexp.MustCompile(`https?://[^\s"'<>\\]+`)
+	hrefAttr = regexp.MustCompile(`(?i)href\s*=\s*["']([^"']+)["']`)
+)
