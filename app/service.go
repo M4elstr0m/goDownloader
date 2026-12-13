@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -52,6 +53,9 @@ type Service struct {
 	notify               func(title, body string)
 	notifyMu             sync.Mutex
 	doneCount, failCount int
+	lastName             string
+	notifyTimer          *time.Timer
+	NotifyDelay          time.Duration
 	captchaScript        string
 	updRel               *updater.Release
 
@@ -167,24 +171,46 @@ func (s *Service) trackCompletions(ev engine.Event) {
 		return
 	}
 	s.notifyMu.Lock()
+	defer s.notifyMu.Unlock()
 	switch ev.Link.State {
 	case engine.Finished:
 		s.doneCount++
+		s.lastName = ev.Link.Name
 	case engine.Failed:
 		s.failCount++
+	default:
+		return
 	}
-	done, failed := s.doneCount, s.failCount
-	idle := s.eng.Idle()
-	if idle {
-		s.doneCount, s.failCount = 0, 0
+	if s.notifyTimer != nil {
+		s.notifyTimer.Stop()
 	}
+	s.notifyTimer = time.AfterFunc(s.notifyDelay(), s.flushNotification)
+}
+
+func (s *Service) notifyDelay() time.Duration {
+	if s.NotifyDelay > 0 {
+		return s.NotifyDelay
+	}
+	return 600 * time.Millisecond
+}
+
+func (s *Service) flushNotification() {
+	if !s.eng.Idle() {
+		s.notifyMu.Lock()
+		s.notifyTimer = time.AfterFunc(s.notifyDelay(), s.flushNotification)
+		s.notifyMu.Unlock()
+		return
+	}
+	s.notifyMu.Lock()
+	done, failed, name := s.doneCount, s.failCount, s.lastName
+	s.doneCount, s.failCount = 0, 0
 	s.notifyMu.Unlock()
-	if !idle || done+failed == 0 || s.eng.Settings().NotifyOff {
+	if done+failed == 0 || s.eng.Settings().NotifyOff {
 		return
 	}
 	switch {
 	case failed == 0 && done == 1:
-		s.notify("Download finished", ev.Link.Name)
+		s.notify("Download finished", name)
 	case failed == 0:
 		s.notify("Downloads finished", fmt.Sprintf("%d downloads finished", done))
 	default:
