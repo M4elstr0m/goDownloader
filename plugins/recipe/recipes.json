@@ -5223,5 +5223,163 @@
    ]
   },
   "match": "upfiles\\.io/f/[A-Za-z0-9]+"
+ },
+ {
+  "name": "filehost.ro",
+  "class": "FilehostRo",
+  "hosts": [
+   "filehost.ro"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>Acest fisier nu exista in baza de date"
+   },
+   {
+    "op": "re",
+    "re": "<title>Download ([^<>\\\"]*?)</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "color=blue size=2>([^<>\\\"]*?)<"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "\"(https?://[^/]+\\.filehost\\.ro/download/[^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "http://www.filehost.ro/123",
+   "pages": {
+    "/123": "<title>Download pic.zip</title><a href=\"http://s1.filehost.ro/download/abc/pic.zip\">x</a>"
+   },
+   "file": "http://s1.filehost.ro/download/abc/pic.zip",
+   "name": "pic.zip"
+  },
+  "match": "filehost\\.ro/\\d+"
+ },
+ {
+  "name": "vporno.tv",
+  "class": "VPornoTv",
+  "kind": "hoster",
+  "hosts": [
+   "vporno.tv"
+  ],
+  "match": "vporno\\.tv/(\\d+)/.",
+  "steps": [
+   {
+    "op": "get",
+    "url": "http://api.vporno.tv/playerConfig/?id={id1}"
+   },
+   {
+    "op": "offline",
+    "if": "body~<file>no authorised!</file>"
+   },
+   {
+    "op": "re",
+    "re": "title>(.*?)</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "<mp4>(http.*?)</mp4>",
+    "var": "dl",
+    "alt": [
+     "(http://v\\d+\\.vmedia\\.tv/videos/[a-z0-9]+/[a-z0-9]+/vporno/\\d+\\.flv)"
+    ],
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "http://www.vporno.tv/123/x",
+   "pages": {
+    "/playerConfig/": "<config><title>Clip</title><mp4>http://v1.vmedia.tv/c.mp4</mp4></config>"
+   },
+   "file": "http://v1.vmedia.tv/c.mp4",
+   "name": "Clip.mp4"
+  }
+ },
+ {
+  "name": "rapidmoviez",
+  "class": "RmzCr",
+  "hosts": [
+   "rapidmoviez.me",
+   "rapidmoviez.com",
+   "rapidmoviez.cr",
+   "rapidmoviez.lat",
+   "rmz.watch",
+   "rmz.cr",
+   "rapidmoviez.click",
+   "rapidmoviez.website",
+   "rapidmoviez.online",
+   "rmz.lat"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>RapidMoviez\\s+-\\s+([^<]+)</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "<!--sse-->(https?://[^<]+)<!--/sse-->",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://rmz.cr/release/some-release",
+   "pages": {
+    "/release/some-release": "<title>RapidMoviez - Some Release</title><!--sse-->https://rapidgator.net/file/abc<!--/sse--><!--sse-->https://nitroflare.com/view/xyz<!--/sse-->"
+   },
+   "links": [
+    "https://rapidgator.net/file/abc",
+    "https://nitroflare.com/view/xyz"
+   ]
+  },
+  "match": "/release/[\\w\\-]+"
  }
 ]
