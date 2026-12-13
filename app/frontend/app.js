@@ -49,26 +49,26 @@ function menus() {
   const spin = (label, key, scale = 1) => ({ spin: true, label, key, scale });
   return {
     File: [
-      { label: "Analyse Text with Links", shortcut: "Ctrl+L", action: openAdd },
-      { label: "Load Linkcontainer", shortcut: "Ctrl+O", disabled: true },
-      { label: "Backup", disabled: true },
-      { label: "Restart", shortcut: "Ctrl+Shift+R", disabled: true },
-      { label: "Exit", shortcut: "Ctrl+Q", disabled: true },
+      { icon: "add", label: "Analyse Text with Links", shortcut: "Ctrl+L", action: openAdd },
+      { icon: "package", label: "Load Linkcontainer", shortcut: "Ctrl+O", disabled: true },
+      { icon: "folder", label: "Backup", disabled: true },
+      { icon: "reconnect", label: "Restart", shortcut: "Ctrl+Shift+R", disabled: true },
+      { icon: "stop", label: "Exit", shortcut: "Ctrl+Q", disabled: true },
     ],
     Settings: [
-      { label: "Settings", action: () => openSettings() },
+      { icon: "settings", label: "Settings", action: () => openSettings() },
       "-",
       spin("Max. Chunks per Download", "chunks"),
       spin("Max. simultaneous Downloads", "maxParallel"),
       { check: true, label: "Speed Limit (KiB/s)", key: "speedLimitOn", valueKey: "speedLimit", scale: 1024 },
     ],
-    Tools: [{ label: "Extract Files", disabled: true }],
+    Tools: [{ icon: "package", label: "Extract Files", disabled: true }],
     Help: [
-      { label: "Online Help", disabled: true },
-      { label: "Create a Log", disabled: true },
-      { label: "Find Updates", disabled: true },
+      { icon: "help", label: "Online Help", disabled: true },
+      { icon: "file", label: "Create a Log", disabled: true },
+      { icon: "update", label: "Find Updates", disabled: true },
       "-",
-      { label: "About goDownloader", action: openAbout },
+      { icon: "help", label: "About goDownloader", action: openAbout },
     ],
   };
 }
@@ -86,9 +86,9 @@ function menuHTML(items, name) {
     .map((it, i) => {
       if (it === "-") return '<div class="menu-sep"></div>';
       const id = `menu-${name}-${it.label.replace(/\W+/g, "-")}`;
-      if (it.spin) return `<div class="menu-item" data-testid="${id}"><span>${it.label}</span><input type="number" min="1" data-testid="${id}-input" data-key="${it.key}" value="${store.settings[it.key]}"></div>`;
+      if (it.spin) return `<div class="menu-item" data-testid="${id}"><span class="mi">${icon("download")}</span><span>${it.label}</span><input type="number" min="1" data-testid="${id}-input" data-key="${it.key}" value="${store.settings[it.key]}"></div>`;
       if (it.check) return `<div class="menu-item" data-testid="${id}"><input type="checkbox" data-testid="${id}-check" data-key="${it.key}" ${store.settings[it.key] ? "checked" : ""}><span>${it.label}</span><input type="number" min="0" data-testid="${id}-input" data-key="${it.valueKey}" data-scale="${it.scale}" value="${Math.round(store.settings[it.valueKey] / it.scale)}"></div>`;
-      return `<div class="menu-item ${it.disabled ? "disabled" : ""}" data-idx="${i}" data-testid="${id}"><span>${it.label}</span>${it.shortcut ? `<span class="shortcut">${it.shortcut}</span>` : ""}</div>`;
+      return `<div class="menu-item ${it.disabled ? "disabled" : ""}" data-idx="${i}" data-testid="${id}"><span class="mi">${it.icon ? icon(it.icon) : ""}</span><span>${it.label}</span>${it.shortcut ? `<span class="shortcut">${it.shortcut}</span>` : ""}</div>`;
     })
     .join("");
 }

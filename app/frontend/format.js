@@ -25,7 +25,7 @@ export function esc(s) {
 export function statusText(l) {
   switch (l.state) {
     case "downloading": return "Running";
-    case "queued": return "Waiting";
+    case "queued": return l.error ? `Waiting: ${l.error}` : "Waiting";
     case "paused": return "Stopped";
     case "finished": return "Finished";
     case "failed": return l.error ? `Failed: ${l.error}` : "Failed";

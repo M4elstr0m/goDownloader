@@ -9,7 +9,10 @@ import (
 	"sync"
 )
 
-var ErrNoHoster = errors.New("no plugin matches this url")
+var (
+	ErrNoHoster  = errors.New("no plugin matches this url")
+	ErrTemporary = errors.New("temporarily unavailable")
+)
 
 type Resolved struct {
 	Source string

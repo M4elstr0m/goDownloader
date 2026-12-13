@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,6 +24,12 @@ func newEngine(t *testing.T, dir string) *engine.Engine {
 	reg := &plugin.Registry{}
 	reg.SetFallback(directhttp.Hoster{})
 	return engine.New(engine.Config{Settings: engine.Settings{DownloadDir: dir, Chunks: 3, MaxParallel: 2}, Registry: reg, StatePath: filepath.Join(dir, "queue.json")})
+}
+
+func directRegistry() *plugin.Registry {
+	reg := &plugin.Registry{}
+	reg.SetFallback(directhttp.Hoster{})
+	return reg
 }
 
 func randomBytes(n int) []byte {
@@ -452,4 +459,64 @@ func TestLinkerFailureFailsTheLink(t *testing.T) {
 		t.Fatalf("%+v", l)
 	}
 	e.StopAll()
+}
+
+func TestTemporaryErrorsAreRetried(t *testing.T) {
+	data := randomBytes(5000)
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Range") != "bytes=0-0" && hits.Add(1) <= 8 {
+			http.Error(w, "busy", http.StatusServiceUnavailable)
+			return
+		}
+		http.ServeContent(w, r, "f", time.Time{}, bytes.NewReader(data))
+	}))
+	defer srv.Close()
+	e := engine.New(engine.Config{
+		Settings:    engine.Settings{DownloadDir: t.TempDir(), Chunks: 1},
+		Registry:    directRegistry(),
+		RetryDelays: []time.Duration{20 * time.Millisecond, 20 * time.Millisecond, 20 * time.Millisecond},
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	if _, err := e.Add(ctx, srv.URL+"/r.bin", engine.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, e)
+	if l := e.Links()[0]; l.State != engine.Finished {
+		t.Fatalf("%+v", l)
+	}
+}
+
+func TestPermanentErrorsAreNotRetried(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Range") == "bytes=0-0" {
+			http.ServeContent(w, r, "f", time.Time{}, bytes.NewReader(make([]byte, 100)))
+			return
+		}
+		hits.Add(1)
+		http.Error(w, "forbidden", http.StatusForbidden)
+	}))
+	defer srv.Close()
+	e := engine.New(engine.Config{
+		Settings:    engine.Settings{DownloadDir: t.TempDir(), Chunks: 1},
+		Registry:    directRegistry(),
+		RetryDelays: []time.Duration{10 * time.Millisecond, 10 * time.Millisecond},
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	if _, err := e.Add(ctx, srv.URL+"/p.bin", engine.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, e)
+	l := e.Links()[0]
+	if l.State != engine.Failed || !strings.Contains(l.Error, "403") {
+		t.Fatalf("%+v", l)
+	}
+	if hits.Load() > 5 {
+		t.Fatalf("a 403 must not be retried by the engine, saw %d hits", hits.Load())
+	}
 }

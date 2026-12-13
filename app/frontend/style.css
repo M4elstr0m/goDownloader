@@ -134,3 +134,4 @@ table.plain { width: 100%; max-width: 640px; background: var(--color-surface-alt
 table.plain th { position: static; }
 table.plain td { border-bottom: 1px solid var(--color-border); }
 .settings-nav .cat:not(.unavailable) { cursor: pointer; }
+.menu-item .mi { display: inline-block; width: 16px; height: 16px; } .menu-item .mi svg { width: 16px; height: 16px; }
