@@ -20,7 +20,7 @@ function render(root) {
     <div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
-      <div class="srow"><span></span><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}"></div>
+      <div class="srow full"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}"></div>
       <h2>${icon("settings")}Download Management</h2>
       <p class="hint">Connection limits, Download order, Priorities, ...set up the Download controller details.</p>
       <div class="srow"><span>Max. simultaneous Downloads</span><input type="number" min="1" max="32" data-testid="set-parallel" data-key="maxParallel" value="${s.maxParallel}"></div>
@@ -31,26 +31,45 @@ function render(root) {
     </div></div>`;
 }
 
+const dirty = new Set();
+
+function desired(el, s) {
+  const v = s[el.dataset.key];
+  if (el.type === "checkbox") return Boolean(v);
+  return el.dataset.scale ? String(Math.round(v / Number(el.dataset.scale))) : String(v);
+}
+
+function sync(root) {
+  for (const el of root.querySelectorAll("[data-key]")) {
+    if (el === document.activeElement || dirty.has(el.dataset.key)) continue;
+    const want = desired(el, store.settings);
+    if (el.type === "checkbox") el.checked = want;
+    else if (el.value !== want) el.value = want;
+  }
+}
+
 export function initSettings() {
   const root = document.getElementById("panel-settings");
+  render(root);
+  root.addEventListener("input", (e) => {
+    if (e.target.dataset.key) dirty.add(e.target.dataset.key);
+  });
   root.addEventListener("change", async (e) => {
     const el = e.target;
     const key = el.dataset.key;
     if (!key) return;
     let v = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value;
     if (el.dataset.scale) v = Math.max(0, v) * Number(el.dataset.scale);
-    await saveSettings({ [key]: v });
-    render(root);
+    try {
+      await saveSettings({ [key]: v });
+    } finally {
+      dirty.delete(key);
+    }
+    sync(root);
   });
-  subscribe(() => {
-    if (!root.classList.contains("active")) return;
-    if (root.contains(document.activeElement) && root.dataset.built) return;
-    root.dataset.built = "1";
-    render(root);
-  });
-  render(root);
+  subscribe(() => sync(root));
 }
 
 export function renderSettingsNow() {
-  render(document.getElementById("panel-settings"));
+  sync(document.getElementById("panel-settings"));
 }

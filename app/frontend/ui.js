@@ -51,8 +51,8 @@ export function initTabs() {
 }
 
 const dlCols = [
-  ["name", "Name", 26], ["size", "Size", 8], ["host", "Hoster", 9], ["conn", "Connection", 8], ["status", "Status", 10],
-  ["speed", "Speed", 8], ["eta", "ETA", 8], ["loaded", "Bytes Loaded", 9], ["progress", "Progress", 12], ["dest", "Save to", 14], ["comment", "Comment", 8],
+  ["name", "Name", 19], ["size", "Size", 9], ["host", "Hoster", 9], ["conn", "Connection", 9], ["status", "Status", 9],
+  ["speed", "Speed", 8], ["eta", "ETA", 8], ["loaded", "Bytes Loaded", 10], ["progress", "Progress", 10], ["dest", "Save to", 12], ["comment", "Comment", 7],
 ];
 const lgCols = [["name", "Name", 40], ["dest", "Save to", 26], ["size", "Size", 10], ["host", "Hoster", 12], ["avail", "Availability", 12]];
 
@@ -153,9 +153,8 @@ function overviewDownloads(list) {
   const spd = run.reduce((n, l) => n + l.speed, 0);
   const conns = run.reduce((n, l) => n + l.connections, 0);
   const kv = [
-    ["Package(s)", pkgs, "pkgs"], ["Total Bytes", bytes(total), "total"], ["Bytes loaded", bytes(done), "loaded"], ["ETA", eta(total - done, spd), "eta"],
+    ["Package(s)", pkgs, "pkgs"], ["Total Bytes", bytes(total), "total"], ["Bytes loaded", bytes(done), "loaded"], ["ETA", eta(total - done, spd), "eta"], ["Open Connections", conns, "conns"],
     ["Link(s)", list.length, "links"], ["Downloadspeed", speed(spd), "speed"], ["Remaining Bytes", bytes(total - done), "remaining"], ["Running Downloads", run.length, "running"],
-    ["Open Connections", conns, "conns"],
   ];
   return `<h3>${icon("download")}Download Overview</h3><div class="overview-grid">${kv.map(([k, v, id]) => `<span class="k">${k}:</span><b data-testid="ov-${id}">${v}</b>`).join("")}</div>`;
 }

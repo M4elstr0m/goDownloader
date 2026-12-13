@@ -26,6 +26,15 @@ dev:
 test:
     go test -race ./...
 
+test-ui:
+    go test -count=1 ./ui_test
+
+test-desktop:
+    scripts/smoke-desktop.sh
+
+shots dir="build/shots":
+    GODL_SHOTS={{dir}} go test -count=1 -run Screenshots ./ui_test
+
 lint:
     go vet ./...
     @test -z "$(gofmt -l .)" || (gofmt -l . && echo "run: just fmt" && exit 1)
