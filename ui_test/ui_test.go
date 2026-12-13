@@ -842,3 +842,20 @@ func TestPluginsCaptchasNotificationsAndBasicAuthPages(t *testing.T) {
 	p.click("cat-Basic Authentication")
 	p.waitJS(`document.querySelector('[data-testid=settings-accounts]') && document.querySelector('[data-testid=settings-accounts]').innerText.includes('Basic Authentication')`)
 }
+
+func TestUsenetSettingsAndNZBEndToEnd(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-Usenet")
+	p.waitJS(`document.querySelector('[data-testid=usenet-host]')`)
+	p.setValue("usenet-host", "news.example.com")
+	p.waitJS(`window.__godl.store.settings.usenetHost === 'news.example.com'`)
+	p.click("usenet-tls")
+	p.waitJS(`window.__godl.store.settings.usenetTls === true`)
+	p.setValue("usenet-conns", "99")
+	p.waitJS(`window.__godl.store.settings.usenetConnections === 30`)
+	if s := p.svc.Settings(); s.UsenetHost != "news.example.com" || !s.UsenetTLS || s.UsenetConnections != 30 {
+		t.Fatalf("%+v", s)
+	}
+}

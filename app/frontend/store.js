@@ -2,7 +2,7 @@ import { call, onEvent } from "./bridge.js";
 
 export const store = {
   links: new Map(),
-  settings: { downloadDir: "", maxParallel: 3, chunks: 1, speedLimitOn: false, speedLimit: 0, removeFinished: "never", ifExists: "rename", paused: false, reconnectMode: "off", proxyMode: "system" },
+  settings: { downloadDir: "", maxParallel: 3, chunks: 1, speedLimitOn: false, speedLimit: 0, removeFinished: "never", ifExists: "rename", paused: false, reconnectMode: "off", proxyMode: "system", usenetConnections: 4 },
   running: false,
   caps: { pickFolder: false },
   captchas: new Map(),

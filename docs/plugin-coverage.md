@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 348 | 788 |
+| hoster | 1136 | 375 | 761 |
 | decrypter | 660 | 46 | 614 |
-| **total** | **1796** | **394** | **1402** |
+| **total** | **1796** | **421** | **1375** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -336,7 +336,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | FirefilesOrg | firefiles.org | xfilesharing |  |
 | hoster | FireloadCom | fireload.com | yetishare |  |
 | hoster | FirestreamTo | firestream.to, frstream.life |  |  |
-| hoster | FiveEuroUseNetCom | 5eurousenet.com |  |  |
+| hoster | FiveEuroUseNetCom | 5eurousenet.com | nzb (generic Usenet provider) |  |
 | hoster | FiveSingCom | 5sing.kugou.com |  |  |
 | hoster | FivehundretPxCom | 500px.com |  | blocked (B9) |
 | hoster | FlashbitCc | flashbit.cc | xfilesharing |  |
@@ -356,7 +356,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | FourSyncCom | 4sync.com |  |  |
 | hoster | FreeDiscPl | freedisc.pl |  |  |
 | hoster | FreeFuckVidzCom | freefuckvidz.com |  |  |
-| hoster | FreediscussionsCom | freediscussions.com |  |  |
+| hoster | FreediscussionsCom | freediscussions.com | nzb (generic Usenet provider) |  |
 | hoster | FreedlInk | frdl.io, frdl.is, frdl.my, frdl.to ... | xfilesharing |  |
 | hoster | FreetpOrg | freetp.org |  |  |
 | hoster | FromsmashCom | fromsmash.com |  |  |
@@ -378,7 +378,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | GenericF4M |  |  |  |
 | hoster | GenericImgShot | acidimg.cc, imgadult.com, imgdrive.net, imgtaxi.com ... |  |  |
 | hoster | GenericM3u8 |  |  |  |
-| hoster | GenericUseNet |  |  |  |
+| hoster | GenericUseNet |  | nzb (generic Usenet provider) |  |
 | hoster | GetsharedCom | getshared.com |  |  |
 | hoster | GettrCom | gettr.com |  |  |
 | hoster | GfxfileCom | gfxfile.com | yetishare |  |
@@ -386,7 +386,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | GigaPetaCom | gigapeta.com |  |  |
 | hoster | GigabazaRu | gigabaza.ru |  |  |
 | hoster | GigafileNu | gigafile.nu |  |  |
-| hoster | GiganewsCom | giganews.com |  |  |
+| hoster | GiganewsCom | giganews.com | nzb (generic Usenet provider) |  |
 | hoster | GiphyCom | giphy.com |  |  |
 | hoster | GirlShareRo | girlshare.ro |  |  |
 | hoster | GloriaTv | gloria.tv |  |  |
@@ -416,12 +416,12 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | HentaiFoundryCom |  |  |  |
 | hoster | HexloadCom | hexload.com, hexupload.com, hexupload.net | xfilesharing |  |
 | hoster | HidriveCom | hidrive.com |  |  |
-| hoster | HighWayCore |  |  |  |
+| hoster | HighWayCore |  | nzb (generic Usenet provider) |  |
 | hoster | HighWayMe2 | high-way.me |  |  |
 | hoster | HighpornNet | highporn.net |  |  |
 | hoster | HightailCom | hightail.com |  |  |
 | hoster | HitFileNet |  |  |  |
-| hoster | HitNewsCom | hitnews.com |  |  |
+| hoster | HitNewsCom | hitnews.com | nzb (generic Usenet provider) |  |
 | hoster | HogTv | hog.mobi, hog.tv |  |  |
 | hoster | HoodAmateursCom | hoodamateurs.com |  |  |
 | hoster | HornOxeCom | hornoxe.com |  |  |
@@ -439,7 +439,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | HyperFileShareCom | hyperfileshare.com |  |  |
 | hoster | HypnotubeCom | hypnotube.com, shesfreaky.com |  |  |
 | hoster | IDriveCom | idrive.com |  |  |
-| hoster | ILoadUsenet | iload-usenet.com |  |  |
+| hoster | ILoadUsenet | iload-usenet.com | nzb (generic Usenet provider) |  |
 | hoster | IcedriveNet | icedrive.net |  |  |
 | hoster | IcerBoxCom | icerbox.com |  | blocked (B9) |
 | hoster | IcerboxBiz | icerbox.biz |  |  |
@@ -559,7 +559,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | ManyvidsCom | manyvids.com |  |  |
 | hoster | MassengeschmackTv | massengeschmack.tv |  |  |
 | hoster | MathworksCom | mathworks.com |  |  |
-| hoster | MaximumUsenetCom | maximumusenet.com |  |  |
+| hoster | MaximumUsenetCom | maximumusenet.com | nzb (generic Usenet provider) |  |
 | hoster | MediaCm | cloudvideo.tv, media.cm | xfilesharing |  |
 | hoster | MediadeliveryNet | mediadelivery.net |  |  |
 | hoster | MediafilesCc | mediafile.cc, mediafile.cloud, mediafiles.cc, mediafiles.club | yetishare |  |
@@ -626,11 +626,11 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | NeodebridCom | neodebrid.com |  |  |
 | hoster | NetnaijafilesXyz | netnaijafiles.xyz | yetishare |  |
 | hoster | NewgroundsCom | newgrounds.com |  |  |
-| hoster | NewsAstraWebCom | astraweb.com |  |  |
-| hoster | NewsDemonCom | newsdemon.com |  |  |
-| hoster | NewsGroupDirectCom | newsgroupdirect.com |  |  |
-| hoster | NewsHostingCom | newshosting.com |  |  |
-| hoster | NewsTweaknewsEu | tweaknews.eu |  |  |
+| hoster | NewsAstraWebCom | astraweb.com | nzb (generic Usenet provider) |  |
+| hoster | NewsDemonCom | newsdemon.com | nzb (generic Usenet provider) |  |
+| hoster | NewsGroupDirectCom | newsgroupdirect.com | nzb (generic Usenet provider) |  |
+| hoster | NewsHostingCom | newshosting.com | nzb (generic Usenet provider) |  |
+| hoster | NewsTweaknewsEu | tweaknews.eu | nzb (generic Usenet provider) |  |
 | hoster | NexusmodsCom | nexusmods.com |  |  |
 | hoster | NhentaiNet |  |  |  |
 | hoster | NicoVideoJp | nicovideo.jp |  |  |
@@ -748,7 +748,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | PostimagesOrg | postimages.org, postimg.cc, postlmg.cc |  |  |
 | hoster | PreFilesCom | prefiles.com | xfilesharing |  |
 | hoster | PremboxCom | prembox.com |  | blocked (B9) |
-| hoster | PremiumTo | premium.to |  |  |
+| hoster | PremiumTo | premium.to | nzb (generic Usenet provider) |  |
 | hoster | PremiumizeMe | premiumize.me |  |  |
 | hoster | PrimeMusicRu | primemusic.ru |  |  |
 | hoster | PrimeplusPro | primeplus.pro |  |  |
@@ -757,7 +757,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | PscpTv | pscp.tv |  |  |
 | hoster | PubgFileSi | pubg-file.si | xfilesharing |  |
 | hoster | Puls4Com | puls4.com |  |  |
-| hoster | PureUseNetNL | pureusenet.nl |  |  |
+| hoster | PureUseNetNL | pureusenet.nl | nzb (generic Usenet provider) |  |
 | hoster | PutIO | put.io |  |  |
 | hoster | QtyFilesCom | qtyfiles.com | xfilesharing |  |
 | hoster | RPNetBiz | premium.rpnet.biz |  |  |
@@ -841,7 +841,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | SimplyPremiumCom2 | simply-premium.com |  |  |
 | hoster | SledujtetoCz | sledujteto.cz |  |  |
 | hoster | SlideShareNet | slideshare.net |  |  |
-| hoster | SnelNLUsenet | snelnl.com |  |  |
+| hoster | SnelNLUsenet | snelnl.com | nzb (generic Usenet provider) |  |
 | hoster | SnipboardIo | snipboard.io |  |  |
 | hoster | SnotrCom | snotr.com |  |  |
 | hoster | SoftPediaCom | softpedia.com |  |  |
@@ -874,7 +874,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | SugarSyncCom | sugarsync.com |  |  |
 | hoster | SuicidegirlsCom | suicidegirls.com |  |  |
 | hoster | SunPornoCom | sunporno.com | kvs |  |
-| hoster | SunnyUsenetCom | sunnyusenet.com |  |  |
+| hoster | SunnyUsenetCom | sunnyusenet.com | nzb (generic Usenet provider) |  |
 | hoster | SunoCom | suno.ai, suno.com |  |  |
 | hoster | SuperpornCom | superporn.com |  |  |
 | hoster | SupervideoTv | supervideo.cc, supervideo.tv | xfilesharing |  |
@@ -903,7 +903,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | ThothubOrg | thothub.org, thothub.to | kvs |  |
 | hoster | ThotpornTv | thotporn.tv |  |  |
 | hoster | ThreeADiskCom | 3adisk.com |  |  |
-| hoster | ThunderNewsCom | thundernews.com |  |  |
+| hoster | ThunderNewsCom | thundernews.com | nzb (generic Usenet provider) |  |
 | hoster | Ti1caCom | ti1ca.com |  |  |
 | hoster | TiktokCom | tiktok.com |  | blocked (B9) |
 | hoster | TitulkyCom | titulky.com |  |  |
@@ -915,7 +915,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | TookapicCom | tookapic.com |  |  |
 | hoster | Top4topIo | top4top.io, top4top.net |  |  |
 | hoster | ToplikPl | toplik.pl |  |  |
-| hoster | TorboxApp | torbox.app |  |  |
+| hoster | TorboxApp | torbox.app | nzb (generic Usenet provider) |  |
 | hoster | TrannyOne | tranny.one |  |  |
 | hoster | TrannytubeTv | trannytube.tv |  |  |
 | hoster | TransfazeCom | transfaze.com | xfilesharing |  |
@@ -999,11 +999,11 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | UpzurCom | upzur.com | xfilesharing |  |
 | hoster | UqloadCom | uqload.bz, uqload.cc, uqload.co, uqload.com ... | xfilesharing |  |
 | hoster | UseNet |  |  |  |
-| hoster | UseNetEwekaNl | eweka.nl |  |  |
-| hoster | UseNetFarm | usenet.farm |  |  |
-| hoster | UsenetBucketCom | usenetbucket.com |  |  |
-| hoster | UsenetNow | usenetnow.net |  |  |
-| hoster | UsenextCom | usenext.com |  |  |
+| hoster | UseNetEwekaNl | eweka.nl | nzb (generic Usenet provider) |  |
+| hoster | UseNetFarm | usenet.farm | nzb (generic Usenet provider) |  |
+| hoster | UsenetBucketCom | usenetbucket.com | nzb (generic Usenet provider) |  |
+| hoster | UsenetNow | usenetnow.net | nzb (generic Usenet provider) |  |
+| hoster | UsenextCom | usenext.com | nzb (generic Usenet provider) |  |
 | hoster | UsersdriveCom | usersdrive.com | xfilesharing |  |
 | hoster | UuploadIr | uupload.ir |  |  |
 | hoster | VKontakteRuHoster |  |  |  |
@@ -1090,7 +1090,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | XArtCom | x-art.com |  |  |
 | hoster | XChinaCo |  |  |  |
 | hoster | XHamsterCom |  |  |  |
-| hoster | XSUseNetCom | xsusenet.com |  |  |
+| hoster | XSUseNetCom | xsusenet.com | nzb (generic Usenet provider) |  |
 | hoster | XbabeCom | xbabe.com | kvs |  |
 | hoster | XbooruCom | xbooru.com |  |  |
 | hoster | XcafeCom | xcafe.com | kvs |  |
@@ -1107,7 +1107,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | XnxxCom | xnxx.cc, xnxx.com |  | blocked (B9) |
 | hoster | XnxxGold | xnxx.gold |  |  |
 | hoster | XporniumNet | xpornium.net |  |  |
-| hoster | XsNewsNl | xsnews.nl |  |  |
+| hoster | XsNewsNl | xsnews.nl | nzb (generic Usenet provider) |  |
 | hoster | Xt7Pl | xt7.pl |  |  |
 | hoster | XtitsCom | xtits.com, xtits.xxx | kvs |  |
 | hoster | XtremestreamCo | xtremestream.co, xtremestream.xyz |  |  |
@@ -1145,7 +1145,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | ZdfDeMediathek | zdf.de |  |  |
 | hoster | ZerofsLink | zerofs.link |  |  |
 | hoster | ZeveraCom | zevera.com |  |  |
-| hoster | ZeveraCore |  |  |  |
+| hoster | ZeveraCore |  | nzb (generic Usenet provider) |  |
 | hoster | ZincdriveCom | zdrive.to, zincdrive.com |  |  |
 | hoster | ZoomUs | zoom.com, zoom.us |  |  |
 | hoster | ZopharNet | zophar.net |  |  |
