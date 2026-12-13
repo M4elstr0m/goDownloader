@@ -9,6 +9,7 @@ import (
 	"html"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -388,7 +389,12 @@ func (s *state) cond(c string) bool {
 }
 
 func (r *Recipe) run(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
-	s := &state{vars: map[string]string{}, lists: map[string][]string{}, client: c, seen: map[string]bool{}}
+	jar, _ := cookiejar.New(nil)
+	cc := *c
+	if cc.Jar == nil {
+		cc.Jar = jar
+	}
+	s := &state{vars: map[string]string{}, lists: map[string][]string{}, client: &cc, seen: map[string]bool{}}
 	s.vars["url"] = u.String()
 	s.vars["host"] = u.Host
 	s.vars["path"] = u.Path

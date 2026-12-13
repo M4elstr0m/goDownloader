@@ -103,3 +103,34 @@ func TestMissingMarkerMeansOffline(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestCookiesSetByAnEarlierStepAreSentLater(t *testing.T) {
+	var seen string
+	rt := roundTrip(func(r *http.Request) (*http.Response, error) {
+		resp := &http.Response{StatusCode: 200, Header: http.Header{}, Request: r, Body: io.NopCloser(strings.NewReader("<a href=\"https://example.net/ok\">x</a>"))}
+		if r.URL.Path == "/first" {
+			resp.Header.Add("Set-Cookie", "age=1; Path=/")
+		} else {
+			seen = r.Header.Get("Cookie")
+		}
+		return resp, nil
+	})
+	r := &Recipe{Name: "cookie-test", Hosts: []string{"example.org"}, Steps: []Step{
+		{Op: "get", URL: "https://example.org/first"},
+		{Op: "get", URL: "https://example.org/second"},
+		{Op: "httplinks", Var: "l", Skip: "example\\.org"},
+		{Op: "link", Var: "l"},
+	}}
+	if err := r.compile(); err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse("https://example.org/start")
+	exp, err := r.Run(context.Background(), &http.Client{Transport: rt}, u)
+	if err != nil || len(exp.Links) != 1 || seen != "age=1" {
+		t.Fatalf("%+v %v cookie=%q", exp, err, seen)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
