@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -117,3 +119,38 @@ func waitIdleOrSettle(t *testing.T, e *engine.Engine, finished int) {
 }
 
 func timeAfter(ms int) <-chan time.Time { return time.After(time.Duration(ms) * time.Millisecond) }
+
+func TestMoveToPackageAndFolderOnWaitingLinks(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("data")) }))
+	defer srv.Close()
+	dir := t.TempDir()
+	e := newEngine(t, dir)
+	links := e.Grab(context.Background(), []string{srv.URL + "/a.bin", srv.URL + "/b.bin"}, engine.Options{Package: "Old"})
+	ids := []int{links[0].ID, links[1].ID}
+	if err := e.SetPackage(ids, "  "); err == nil {
+		t.Fatal("empty package accepted")
+	}
+	if err := e.SetPackage(ids, "New"); err != nil {
+		t.Fatal(err)
+	}
+	other := t.TempDir()
+	if err := e.SetFolder(ids, other); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range e.Links() {
+		if l.Package != "New" || filepath.Dir(l.Dest) != other {
+			t.Fatalf("%+v", l)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Spawn(ctx)
+	e.Commit(ids, true)
+	waitIdle(t, e)
+	if _, err := os.Stat(filepath.Join(other, "a.bin")); err != nil {
+		t.Fatal("download did not land in the new folder:", err)
+	}
+	if err := e.SetFolder(ids[:1], dir); err == nil {
+		t.Fatal("finished link changed folder")
+	}
+}

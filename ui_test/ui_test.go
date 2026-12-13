@@ -1005,4 +1005,11 @@ func TestLinkContextMenuProperties(t *testing.T) {
 	p.click("ctx-copy-urls")
 	p.waitJS(`document.querySelector('[data-testid=prompt-dialog]').open && document.querySelector('[data-testid=prompt-input]').value.includes('/files/keep.bin')`)
 	p.click("prompt-ok")
+
+	ctx()
+	p.click("ctx-package")
+	p.waitJS(`document.querySelector('[data-testid=prompt-dialog]').open`)
+	p.setValue("prompt-input", "Moved Package")
+	p.click("prompt-ok")
+	p.waitJS(`document.querySelector('[data-testid="pkg-Moved Package"]')`)
 }

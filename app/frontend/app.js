@@ -214,6 +214,15 @@ function showContext(tab, x, y) {
           ["Copy URLs", async () => {
             await promptDialog("URLs", "Select and copy", [...store.links.values()].filter((l) => ids.includes(l.id)).map((l) => l.url).join("\n"), { rows: 8, readonly: true, okText: "Close" });
           }, "ctx-copy-urls"],
+          ["Move to Package...", async () => {
+            const first = [...store.links.values()].find((l) => l.id === ids[0]);
+            const name = await promptDialog("Package", "Package name (a new name renames or merges)", first ? first.package : "");
+            if (name !== null) await call("SetPackage", ids, name);
+          }, "ctx-package"],
+          ["Set Download Folder...", async () => {
+            const dir = await promptDialog("Download folder", "Folder (relative to the download folder, or absolute)", store.settings.downloadDir);
+            if (dir !== null) await call("SetFolder", ids, dir);
+          }, "ctx-folder"],
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
           ["Delete from list and disk", async () => {
             const n = ids.length;
@@ -226,6 +235,15 @@ function showContext(tab, x, y) {
           ["Copy URLs", async () => {
             await promptDialog("URLs", "Select and copy", [...store.links.values()].filter((l) => ids.includes(l.id)).map((l) => l.url).join("\n"), { rows: 8, readonly: true, okText: "Close" });
           }, "ctx-copy-urls"],
+          ["Move to Package...", async () => {
+            const first = [...store.links.values()].find((l) => l.id === ids[0]);
+            const name = await promptDialog("Package", "Package name (a new name renames or merges)", first ? first.package : "");
+            if (name !== null) await call("SetPackage", ids, name);
+          }, "ctx-package"],
+          ["Set Download Folder...", async () => {
+            const dir = await promptDialog("Download folder", "Folder (relative to the download folder, or absolute)", store.settings.downloadDir);
+            if (dir !== null) await call("SetFolder", ids, dir);
+          }, "ctx-folder"],
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
         ];
   const m = $("contextmenu");
