@@ -357,6 +357,7 @@ type Config struct {
 	Captcha           *captcha.Broker
 	Accounts          plugin.CredentialSource
 	Reconnector       Reconnector
+	OnSettings        func(Settings)
 	ReconnectCooldown time.Duration
 	RetryDelays       []time.Duration
 }
@@ -464,6 +465,9 @@ func (e *Engine) SetSettings(s Settings) Settings {
 	e.settings = s
 	e.cfg.Registry.SetDisabled(s.DisabledPlugins)
 	e.applyLimiterLocked()
+	if e.cfg.OnSettings != nil {
+		e.cfg.OnSettings(e.settings)
+	}
 	e.publishSettingsLocked()
 	e.cond.Broadcast()
 	return e.settings
