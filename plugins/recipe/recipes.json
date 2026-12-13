@@ -6410,5 +6410,190 @@
     "https://dropden.com/f/a.png"
    ]
   }
+ },
+ {
+  "name": "videopress.com",
+  "class": "VideopressCom",
+  "kind": "hoster",
+  "hosts": [
+   "videopress.com"
+  ],
+  "match": "videopress\\.com/(?:embed|v)/([A-Za-z0-9]+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://public-api.wordpress.com/rest/v1.1/videos/{id1}",
+    "header": {
+     "Accept": "application/json"
+    }
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "json",
+    "path": "title",
+    "var": "title",
+    "optional": true
+   },
+   {
+    "op": "json",
+    "path": "original",
+    "var": "dl"
+   },
+   {
+    "op": "set",
+    "var": "name",
+    "value": "{title}"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://videopress.com/v/AbCd1234",
+   "pages": {
+    "/rest/v1.1/videos/AbCd1234": "{\"title\": \"Hello\", \"original\": \"https://videos.files.wordpress.com/AbCd1234/hello.mp4\"}"
+   },
+   "file": "https://videos.files.wordpress.com/AbCd1234/hello.mp4",
+   "name": "Hello.mp4"
+  }
+ },
+ {
+  "name": "studfiles",
+  "class": "StudfilesNet",
+  "kind": "hoster",
+  "hosts": [
+   "studfiles.net",
+   "studfile.net",
+   "studfiles.ru"
+  ],
+  "match": "/preview/(\\d+)/?",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "var pageTitle\\s*=\\s*\"([^<>\"]+)\";",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "get",
+    "url": "{origin}/api/files.json.php?method=checkDownloadStatus&file_id={id1}"
+   },
+   {
+    "op": "re",
+    "re": "\"download_url\"\\s*:\\s*\"([^\"]+)\"",
+    "var": "dl",
+    "decode": "js"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://studfile.net/preview/55/",
+   "pages": {
+    "/preview/55/": "<script>var pageTitle = \"Lecture.pdf\";</script>",
+    "/api/files.json.php": "{\"download_url\":\"https:\\/\\/dl.studfile.net\\/55\\/lecture.pdf\"}"
+   },
+   "file": "https://dl.studfile.net/55/lecture.pdf",
+   "name": "Lecture.pdf"
+  }
+ },
+ {
+  "name": "al4a.com",
+  "class": "Al4aCom",
+  "hosts": [
+   "al4a.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "'(?:file|video)'\\s*:\\s*'(http[^<>\\\"]*?)'",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "\\s+(?:file|url):\\s*(?:\\\"|')(http[^<>\\\"]*?)(?:\\\"|')",
+     "<source src=\"(https?://[^<>\"]*?)\" type=[\"\\']video/(?:mp4|flv)[\"\\']",
+     "property=\"og:video\" content=\"(http[^<>\"]*?)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://al4a.com/video/some-video-5.html",
+   "pages": {
+    "/video/some-video-5.html": "<script>'file': 'https://cdn.al4a.com/5.mp4'</script>"
+   },
+   "file": "https://cdn.al4a.com/5.mp4",
+   "name": "5.mp4"
+  },
+  "match": "al4a\\.com/(?:video/[a-z0-9\\-]+-\\d+\\.html|embed/\\d+)"
+ },
+ {
+  "name": "krakenfiles-profile",
+  "class": "KrakenfilesComFolder",
+  "hosts": [
+   "krakenfiles.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "/view/([a-z0-9]+)/file\\.html",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found",
+    "url": "https://krakenfiles.com/view/{_}/file.html"
+   }
+  ],
+  "test": {
+   "url": "https://krakenfiles.com/profiles/someone",
+   "pages": {
+    "/profiles/someone": "<a href=\"/view/ab12cd/file.html\">a</a><a href=\"/view/ef34gh/file.html\">b</a>"
+   },
+   "links": [
+    "https://krakenfiles.com/view/ab12cd/file.html",
+    "https://krakenfiles.com/view/ef34gh/file.html"
+   ]
+  },
+  "match": "krakenfiles\\.com/profiles/\\w+"
  }
 ]
