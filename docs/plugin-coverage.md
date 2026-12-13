@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 446 | 690 |
-| decrypter | 660 | 129 | 531 |
-| **total** | **1796** | **575** | **1221** |
+| hoster | 1136 | 453 | 683 |
+| decrypter | 660 | 131 | 529 |
+| **total** | **1796** | **584** | **1212** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -23,7 +23,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | AflamWatch | fs.aflam.watch | yetishare |  |
 | hoster | AkiHCom | aki-h.com |  |  |
 | hoster | AkwamCc | ak.sv, akwam.bond, akwam.cc, akwam.cx ... |  |  |
-| hoster | Al4aCom | al4a.com |  |  |
+| hoster | Al4aCom | al4a.com | recipes |  |
 | hoster | AlfafileNet | alfafile.net |  |  |
 | hoster | AllDebridCom | alldebrid.com | debrid (needs your account token) |  |
 | hoster | AlphatvGr | alphatv.gr |  |  |
@@ -93,7 +93,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | BoxCaCom | boxca.com |  |  |
 | hoster | BoxCom | box.com |  | blocked (B9) |
 | hoster | BoxbitApp | boxbit.app |  |  |
-| hoster | BoysfoodCom | boysfood.com |  |  |
+| hoster | BoysfoodCom | boysfood.com | recipes |  |
 | hoster | BoyzTubeCom | boyztube.com |  |  |
 | hoster | BrUploadNet | brupload.net | xfilesharing |  |
 | hoster | BrainzapsTv | brainzaps.tv | xfilesharing |  |
@@ -480,7 +480,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | JdLog |  |  |  |
 | hoster | JianguoyunCom | jianguoyun.com |  |  |
 | hoster | JiouploadXyz | ajdown.space, domesy.lol, jioupload.com, jioupload.xyz ... |  |  |
-| hoster | JizzbunkerCom | jizzbunker.com |  |  |
+| hoster | JizzbunkerCom | jizzbunker.com | recipes |  |
 | hoster | JoinPeerTubeOrg |  | recipes |  |
 | hoster | JpgChurch | goonbox.cr, jpeg.pet, jpg.church, jpg.fish ... |  |  |
 | hoster | JubaGetCom | juba-get.com, jubaget.com |  |  |
@@ -695,7 +695,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | PicdropCom | picdrop.com |  |  |
 | hoster | PichostBiz | pichost.biz | recipes |  |
 | hoster | PicstateCom | picstate.com | recipes |  |
-| hoster | PimpandhostCom | pimpandhost.com |  |  |
+| hoster | PimpandhostCom | pimpandhost.com | recipes |  |
 | hoster | PinterestCom | pinterest.at, pinterest.co.uk, pinterest.com, pinterest.de ... |  |  |
 | hoster | PixaBayCom | pixabay.com |  |  |
 | hoster | PixeldrainCom | pixeldra.in, pixeldrain.biz, pixeldrain.com, pixeldrain.dev ... | pixeldrain |  |
@@ -868,7 +868,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | StreamrubyCom | streamruby.com | xfilesharing |  |
 | hoster | StreamtapeCom | advtpe.com, shavetape.cash, strcloud.club, strcloud.in ... |  |  |
 | hoster | StreamwishCom | audinifer.com, auvexiug.com, awish.pro, cloudwish.xyz ... | xfilesharing |  |
-| hoster | StudfilesNet | studfile.net, studfiles.net, studfiles.ru |  |  |
+| hoster | StudfilesNet | studfile.net, studfiles.net, studfiles.ru | recipes |  |
 | hoster | SubsourceNet | subsource.net |  |  |
 | hoster | SubyShareCom | subyshare.com | xfilesharing |  |
 | hoster | SugarSyncCom | sugarsync.com |  |  |
@@ -911,7 +911,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | TmzCom | tmz.com | recipes |  |
 | hoster | TnaFlixCom | tnaflix.com |  | blocked (B9) |
 | hoster | TokyomotionNet | osakamotion.net, tokyomotion.net |  |  |
-| hoster | TokyvideoCom | tokyvideo.com |  |  |
+| hoster | TokyvideoCom | tokyvideo.com | recipes |  |
 | hoster | TookapicCom | tookapic.com | recipes |  |
 | hoster | Top4topIo | top4top.io, top4top.net |  |  |
 | hoster | ToplikPl | toplik.pl |  |  |
@@ -1024,7 +1024,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | VideoHaberturkCom | video.haberturk.com |  |  |
 | hoster | VideoLaxdCom | video.laxd.com |  |  |
 | hoster | VideocelebsNet | videocelebs.net | kvs |  |
-| hoster | VideopressCom | videopress.com |  |  |
+| hoster | VideopressCom | videopress.com | recipes |  |
 | hoster | VideosSapo | videos.sapo.pt |  |  |
 | hoster | VideosectionCom | videosection.com |  |  |
 | hoster | VideqCom | luluv.do, videq.co, videq.com, videq.dev ... |  |  |
@@ -1465,7 +1465,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | KinosTo | kinos.to, kinox.ae, kinox.li, kinox.to ... |  |  |
 | decrypter | KinoxTo |  |  |  |
 | decrypter | KoofrNetFolder | k00.fr, koofr.eu, koofr.net |  |  |
-| decrypter | KrakenfilesComFolder | krakenfiles.com |  |  |
+| decrypter | KrakenfilesComFolder | krakenfiles.com | recipes |  |
 | decrypter | KsharedComFolder |  |  |  |
 | decrypter | LezlezlezCom | lezlezlez.com |  |  |
 | decrypter | Lhtranslation | lhtranslation.net |  |  |
@@ -1499,7 +1499,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | MediafireComFolder | mediafire.com, mfi.re | mediafire |  |
 | decrypter | MegaDpUaFolder |  |  |  |
 | decrypter | MegaEncDecrypter | mega.enc |  |  |
-| decrypter | MegaNzFolder |  |  |  |
+| decrypter | MegaNzFolder |  | mega (folders, fake API only) |  |
 | decrypter | MetArtCrawler |  |  |  |
 | decrypter | MicrosoftComCrawler | microsoft.com |  |  |
 | decrypter | MicrosoftComShorturlCrawler | microsoft.com | recipes |  |
