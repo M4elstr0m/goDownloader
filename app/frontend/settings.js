@@ -5,7 +5,7 @@ import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
   ["General", "home", true], ["Reconnect", "reconnect", true], ["Connection Manager", "download", true], ["Account Manager", "premium", true],
-  ["Basic Authentication", "premium", true], ["Usenet", "download", true], ["Plugins", "settings", true], ["Captchas", "grabber", true], ["User Interface", "settings", true], ["Notifications", "help", true], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
+  ["Basic Authentication", "premium", true], ["Usenet", "download", true], ["Plugins", "settings", true], ["Captchas", "grabber", true], ["User Interface", "settings", true], ["Notifications", "help", true], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true], ["Scheduler", "download", true],
 ];
 
 export async function saveSettings(patch) {
@@ -200,6 +200,40 @@ async function themeAction(root, fn) {
 let filterError = "";
 let packError = "";
 
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+let schedError = "";
+
+function schedulerBody() {
+  const rules = store.settings.schedules || [];
+  const rows = rules.length
+    ? rules.map((r, i) => `<tr data-testid="sched-row-${i}"><td><input type="checkbox" data-sched-toggle="${i}" data-testid="sched-enabled-${i}" ${r.enabled ? "checked" : ""}></td><td>${esc(r.time)}</td><td>${(r.days || []).length ? r.days.map((d) => DAY_NAMES[d]).join(" ") : "every day"}</td><td>${esc(r.action)}</td><td>${r.action === "speedlimit" || r.action === "maxparallel" ? r.value : ""}</td><td><button data-sched-remove="${i}" data-testid="sched-remove-${i}">Remove</button></td></tr>`).join("")
+    : '<tr><td colspan="6" class="empty" data-testid="sched-empty">No schedules yet.</td></tr>';
+  return `<div class="settings-body" data-testid="settings-scheduler">
+    <h2>${icon("download")}Scheduler</h2>
+    <p class="hint">Runs an action at a time of day (local time) while the app is open. Speed limit 0 turns the limit off.</p>
+    <table class="plain" data-testid="sched-table"><thead><tr><th>On</th><th>Time</th><th>Days</th><th>Action</th><th>Value</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <h2>Add schedule</h2>
+    <div class="srow"><span>Time</span><input type="time" data-testid="sched-time" value="23:00"></div>
+    <div class="srow"><span>Days (none selected = every day)</span><span>${DAY_NAMES.map((n, d) => `<label><input type="checkbox" data-testid="sched-day-${d}">${n}</label>`).join(" ")}</span></div>
+    <div class="srow"><span>Action</span><select data-testid="sched-action"><option value="start">Start downloads</option><option value="stop">Stop downloads</option><option value="pause">Pause</option><option value="resume">Resume from pause</option><option value="speedlimit">Set speed limit (KiB/s)</option><option value="maxparallel">Set parallel downloads</option></select></div>
+    <div class="srow"><span>Value (speed limit or parallel downloads)</span><input type="number" min="0" data-testid="sched-value" value="0"></div>
+    <div class="srow"><span class="error" data-testid="sched-error">${esc(schedError)}</span><button data-testid="sched-add">Add schedule</button></div>
+  </div>`;
+}
+
+async function saveSchedules(root, rules) {
+  const snap = formSnapshot(root);
+  try {
+    await saveSettings({ schedules: rules });
+    schedError = "";
+  } catch (err) {
+    schedError = err.message || String(err);
+    render(root);
+    return restoreForm(root, snap);
+  }
+  render(root);
+}
+
 function packagizerBody() {
   const rules = store.settings.packagizer || [];
   const rows = rules.length
@@ -270,7 +304,7 @@ function render(root) {
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
     <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    ${current === "Account Manager" || current === "Basic Authentication" ? accountsBody() : current === "Usenet" ? usenetBody() : current === "Plugins" ? pluginsBody() : current === "Captchas" ? captchasBody() : current === "Notifications" ? notificationsBody() : current === "Connection Manager" ? connBody() : current === "Reconnect" ? reconnectBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
+    ${current === "Account Manager" || current === "Basic Authentication" ? accountsBody() : current === "Usenet" ? usenetBody() : current === "Plugins" ? pluginsBody() : current === "Captchas" ? captchasBody() : current === "Notifications" ? notificationsBody() : current === "Connection Manager" ? connBody() : current === "Reconnect" ? reconnectBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : current === "Scheduler" ? schedulerBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>
@@ -383,6 +417,15 @@ export function initSettings() {
         connError = err.message || String(err);
       }
       return render(root);
+    }
+    const st = e.target.closest("[data-sched-toggle]");
+    if (st) return saveSchedules(root, (store.settings.schedules || []).map((r, i) => (i === Number(st.dataset.schedToggle) ? { ...r, enabled: st.checked } : r)));
+    const sr = e.target.closest("[data-sched-remove]");
+    if (sr) return saveSchedules(root, (store.settings.schedules || []).filter((_, i) => i !== Number(sr.dataset.schedRemove)));
+    if (e.target.closest("[data-testid=sched-add]")) {
+      const val = (id) => root.querySelector(`[data-testid=${id}]`).value;
+      const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => root.querySelector(`[data-testid=sched-day-${d}]`).checked);
+      return saveSchedules(root, [...(store.settings.schedules || []), { enabled: true, time: val("sched-time"), days, action: val("sched-action"), value: Number(val("sched-value")) || 0 }]);
     }
     const pt = e.target.closest("[data-pack-toggle]");
     if (pt) return savePackagizer(root, (store.settings.packagizer || []).map((r, i) => (i === Number(pt.dataset.packToggle) ? { ...r, enabled: pt.checked } : r)));
