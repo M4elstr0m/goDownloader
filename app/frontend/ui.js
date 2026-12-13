@@ -58,8 +58,8 @@ export function initTabs() {
 }
 
 const dlCols = [
-  ["name", "Name", 19], ["size", "Size", 9], ["host", "Hoster", 9], ["conn", "Connection", 9], ["status", "Status", 9],
-  ["speed", "Speed", 8], ["eta", "ETA", 8], ["loaded", "Bytes Loaded", 10], ["progress", "Progress", 10], ["dest", "Save to", 12], ["comment", "Comment", 7],
+  ["name", "Name", 22], ["size", "Size", 10], ["host", "Hoster", 8], ["conn", "Connection", 9], ["status", "Status", 8],
+  ["speed", "Speed", 7], ["eta", "ETA", 7], ["loaded", "Bytes Loaded", 10], ["progress", "Progress", 9], ["dest", "Save to", 11], ["comment", "Comment", 5],
 ];
 const lgCols = [["name", "Name", 40], ["dest", "Save to", 26], ["size", "Size", 10], ["host", "Hoster", 12], ["avail", "Availability", 12]];
 
