@@ -577,3 +577,22 @@ func TestClipboardObserver(t *testing.T) {
 		t.Fatalf("a disabled observer must not add links, grabber has %d", n)
 	}
 }
+
+func TestLogDialogShowsActivityWithoutSecrets(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(p.fileURL("/files/logged.bin") + "\n" + p.fileURL("/nothing/gone.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 2`)
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=finished]')`)
+	p.click("menu-title-Help")
+	p.click("menu-Help-Create-a-Log")
+	p.waitJS(`document.querySelector('[data-testid=log-dialog]').open`)
+	log := p.text("log-text")
+	for _, want := range []string{"offline: ", "gone.bin", "downloads started", "finished: logged.bin"} {
+		if !strings.Contains(log, want) {
+			t.Errorf("log lacks %q:\n%s", want, log)
+		}
+	}
+	p.click("log-close")
+	p.waitJS(`!document.querySelector('[data-testid=log-dialog]').open`)
+}

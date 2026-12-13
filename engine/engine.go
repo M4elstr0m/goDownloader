@@ -271,6 +271,7 @@ type Engine struct {
 	cond       *sync.Cond
 	running    bool
 	wasRunning bool
+	logLines   []string
 	links      []*Link
 	nextID     int
 	active     int
@@ -311,6 +312,22 @@ func New(cfg Config) *Engine {
 	e.cond = sync.NewCond(&e.mu)
 	e.applyLimiterLocked()
 	return e
+}
+
+const maxLogLines = 500
+
+func (e *Engine) logLocked(format string, args ...any) {
+	line := time.Now().Format("2006-01-02 15:04:05") + " " + fmt.Sprintf(format, args...)
+	e.logLines = append(e.logLines, line)
+	if len(e.logLines) > maxLogLines {
+		e.logLines = e.logLines[len(e.logLines)-maxLogLines:]
+	}
+}
+
+func (e *Engine) Log() []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return append([]string(nil), e.logLines...)
 }
 
 func (e *Engine) Captcha() *captcha.Broker { return e.cfg.Captcha }
@@ -484,6 +501,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 			if r.err != nil {
 				l.Name = plugin.FileName(http.Header{}, mustParse(r.raw))
 				l.Error = r.err.Error()
+				e.logLocked("offline: %s (%s)", r.raw, l.Error)
 			} else {
 				name := plugin.Sanitize(r.res.Name)
 				if name == "" {
@@ -539,6 +557,9 @@ func (e *Engine) Commit(ids []int, start bool) error {
 		e.emitLocked(EventState, l)
 	}
 	if start {
+		if !e.running {
+			e.logLocked("downloads started")
+		}
 		e.running = true
 	}
 	e.saveLocked()
@@ -653,6 +674,7 @@ func (e *Engine) Running() bool {
 func (e *Engine) StartAll() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.logLocked("downloads started")
 	e.running = true
 	e.settings.Paused = false
 	e.applyLimiterLocked()
@@ -664,6 +686,7 @@ func (e *Engine) StartAll() {
 func (e *Engine) StopAll() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.logLocked("downloads stopped")
 	e.running = false
 	e.saveLocked()
 	for id, cancel := range e.cancels {
@@ -833,6 +856,7 @@ func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 	case err == nil:
 		l.State = Finished
 		l.Done = l.Size
+		e.logLocked("finished: %s", l.Name)
 	case e.paused[l.ID]:
 		l.State = Paused
 	case errors.Is(err, context.Canceled) && (ctx.Err() != nil || !e.running):
@@ -842,6 +866,7 @@ func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 		e.retries[l.ID]++
 		l.State = Queued
 		l.Error = fmt.Sprintf("%v (retry %d of %d)", err, e.retries[l.ID], len(e.cfg.RetryDelays))
+		e.logLocked("retry: %s: %s", l.Name, l.Error)
 		e.notBefore[l.ID] = time.Now().Add(delay)
 		time.AfterFunc(delay, func() {
 			e.mu.Lock()
@@ -851,6 +876,7 @@ func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 	default:
 		l.State = Failed
 		l.Error = err.Error()
+		e.logLocked("failed: %s: %s", l.Name, l.Error)
 	}
 	if l.State == Finished || l.State == Failed {
 		delete(e.retries, l.ID)

@@ -106,7 +106,7 @@ function menus() {
     Tools: [{ icon: "package", label: "Extract Files", disabled: true }],
     Help: [
       { icon: "help", label: "Online Help", disabled: true },
-      { icon: "file", label: "Create a Log", disabled: true },
+      { icon: "file", label: "Create a Log", action: openLog },
       { icon: "update", label: "Find Updates", disabled: true },
       "-",
       { icon: "help", label: "About goDownloader", action: openAbout },
@@ -282,6 +282,12 @@ async function submitAdd() {
   }
 }
 
+async function openLog() {
+  const lines = (await call("Log")) || [];
+  $("logText").textContent = lines.length ? lines.join("\n") : "The log is empty.";
+  $("logDialog").showModal();
+}
+
 async function openAbout() {
   const a = await call("About");
   $("aboutVersion").textContent = a.version;
@@ -309,6 +315,8 @@ initStatusbar();
 $("addBrowse").addEventListener("click", () => browseInto($("addDir")));
 $("addContinue").addEventListener("click", submitAdd);
 $("addCancel").addEventListener("click", () => $("addDialog").close());
+$("logClose").addEventListener("click", () => $("logDialog").close());
+$("logCopy").addEventListener("click", () => navigator.clipboard?.writeText($("logText").textContent).catch(() => {}));
 $("aboutClose").addEventListener("click", () => $("aboutDialog").close());
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
