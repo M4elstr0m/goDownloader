@@ -7,6 +7,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -41,8 +43,9 @@ type Capabilities struct {
 }
 
 type Service struct {
-	Version string
-	picker  FolderPicker
+	Version  string
+	themeDir string
+	picker   FolderPicker
 
 	eng          *engine.Engine
 	accounts     *accounts.Manager
@@ -112,7 +115,7 @@ func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, er
 	if err := e.Load(); err != nil {
 		return nil, err
 	}
-	return &Service{Version: version, eng: e, accounts: acc, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
+	return &Service{Version: version, themeDir: filepath.Join(p.Config, "themes"), eng: e, accounts: acc, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
 }
 
 func (s *Service) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
@@ -246,6 +249,37 @@ func (s *Service) PickFolder(current string) (string, error) {
 		return "", errors.New("choosing a folder is not available here")
 	}
 	return s.picker(current)
+}
+
+var themeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+
+func (s *Service) Themes() []string {
+	entries, _ := os.ReadDir(s.themeDir)
+	names := []string{}
+	for _, en := range entries {
+		n := en.Name()
+		if !en.IsDir() && strings.HasSuffix(n, ".css") && themeName.MatchString(strings.TrimSuffix(n, ".css")) {
+			names = append(names, strings.TrimSuffix(n, ".css"))
+		}
+	}
+	return names
+}
+
+func (s *Service) ThemeCSS(name string) (string, error) {
+	if name == "" {
+		return "", nil
+	}
+	if !themeName.MatchString(name) {
+		return "", errors.New("invalid theme name")
+	}
+	b, err := os.ReadFile(filepath.Join(s.themeDir, name+".css"))
+	if err != nil {
+		return "", errors.New("theme not found")
+	}
+	if len(b) > 512<<10 {
+		return "", errors.New("theme file is too large")
+	}
+	return string(b), nil
 }
 
 func (s *Service) Log() []string { return s.eng.Log() }

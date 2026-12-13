@@ -5,7 +5,7 @@ import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
   ["General", "home", true], ["Reconnect", "reconnect"], ["Connection Manager", "download"], ["Account Manager", "premium", true],
-  ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings"], ["Notifications", "help"], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
+  ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings", true], ["Notifications", "help"], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
 ];
 
 export async function saveSettings(patch) {
@@ -45,6 +45,37 @@ function restoreForm(root, snap) {
     const el = root.querySelector(`[data-testid="${id}"]`);
     if (el) el.value = v;
   }
+}
+
+let themeNames = [];
+
+function uiBody() {
+  const s = store.settings;
+  const opts = ['<option value="">Default</option>', ...themeNames.map((n) => `<option value="${esc(n)}" ${s.theme === n ? "selected" : ""}>${esc(n)}</option>`)].join("");
+  return `<div class="settings-body" data-testid="settings-ui">
+    <h2>${icon("settings")}User Interface</h2>
+    <p class="hint">Themes are CSS files in the <code>themes</code> folder of the configuration directory. A theme only overrides the variables from <code>theme.css</code>.</p>
+    <div class="srow"><span>Theme</span><select data-testid="set-theme" data-key="theme">${opts}</select></div>
+    <p class="hint" data-testid="theme-count">${themeNames.length} custom theme${themeNames.length === 1 ? "" : "s"} found.</p>
+  </div>`;
+}
+
+export async function applyTheme(name) {
+  let css = "";
+  if (name) {
+    try {
+      css = await call("ThemeCSS", name);
+    } catch {
+      css = "";
+    }
+  }
+  let el = document.getElementById("userTheme");
+  if (!el) {
+    el = document.createElement("style");
+    el.id = "userTheme";
+    document.head.append(el);
+  }
+  el.textContent = css;
 }
 
 let filterError = "";
@@ -120,7 +151,7 @@ function render(root) {
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
     <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    ${current === "Account Manager" ? accountsBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
+    ${current === "Account Manager" ? accountsBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>
@@ -163,6 +194,7 @@ export function initSettings() {
     if (cat && cat.dataset.cat) {
       current = cat.dataset.cat;
       accountError = "";
+      if (current === "User Interface") themeNames = (await call("Themes")) || [];
       return current === "Account Manager" ? refreshAccounts(root) : render(root);
     }
     const pt = e.target.closest("[data-pack-toggle]");
@@ -239,6 +271,7 @@ export function initSettings() {
     } finally {
       dirty.delete(key);
     }
+    if (key === "theme") await applyTheme(store.settings.theme);
     sync(root);
   });
   let hadPicker = false;

@@ -45,3 +45,6 @@ State lives in the engine; the UI is a pure view fed by `reload()` plus events. 
 - `app/frontend/`: see ADR 0007. Tabs: Downloads, LinkGrabber and a closable Settings tab (General, Account Manager). The layout was matched to screenshots of the real app (ADR 0010). Theme: replace `theme.css` only.
 - Root package `godownloader` (`about.go`) embeds `DISCLAIMER.md` for the About dialog.
 - `cmd/godownloader` needs CGO, GTK and WebKitGTK on Linux. `cmd/godl` is pure Go and cross-compiles.
+
+## Theming
+`app/frontend/theme.css` defines every colour, spacing, radius, font and size as CSS variables (default look matches the upstream light theme). `style.css` only uses those variables. A user theme is any `<config dir>/themes/<name>.css` that overrides some variables; Settings, User Interface selects it (stored as `theme` in `settings.json`) and the UI injects it as `<style id="userTheme">`. To replace the whole look, replace `theme.css` or ship a theme file.

@@ -596,3 +596,39 @@ func TestLogDialogShowsActivityWithoutSecrets(t *testing.T) {
 	p.click("log-close")
 	p.waitJS(`!document.querySelector('[data-testid=log-dialog]').open`)
 }
+
+func TestThemeFromConfigFolder(t *testing.T) {
+	p := newPage(t)
+	themes := filepath.Join(p.cfg, "themes")
+	os.MkdirAll(themes, 0o755)
+	os.WriteFile(filepath.Join(themes, "midnight.css"), []byte(":root { --color-window: rgb(1, 2, 3); }"), 0o644)
+	os.WriteFile(filepath.Join(themes, "bad name.css"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(themes, "notes.txt"), []byte("x"), 0o644)
+
+	bg := `getComputedStyle(document.body).backgroundColor`
+	var before string
+	p.eval(bg, &before)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-User Interface")
+	p.waitJS(`document.querySelector('[data-testid=theme-count]')?.innerText.startsWith('1 custom theme ')`)
+	p.setValue("set-theme", "midnight")
+	p.waitJS(bg + ` === 'rgb(1, 2, 3)'`)
+	if p.svc.Settings().Theme != "midnight" {
+		t.Fatal("theme choice must be stored")
+	}
+
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('[data-testid=downloads-table] th') !== null`)
+	p.waitJS(bg + ` === 'rgb(1, 2, 3)'`)
+
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-User Interface")
+	p.setValue("set-theme", "")
+	p.waitJS(bg + ` === '` + before + `'`)
+
+	if _, err := p.svc.ThemeCSS("../secret"); err == nil {
+		t.Fatal("path traversal must be rejected")
+	}
+}
