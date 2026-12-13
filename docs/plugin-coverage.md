@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 414 | 722 |
-| decrypter | 660 | 89 | 571 |
-| **total** | **1796** | **503** | **1293** |
+| hoster | 1136 | 413 | 723 |
+| decrypter | 660 | 88 | 572 |
+| **total** | **1796** | **501** | **1295** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -142,7 +142,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | CopyCaseCom | copycase.com, uxlo.com |  |  |
 | hoster | CosmoBoxOrg | cosmobox.org | xfilesharing |  |
 | hoster | CoubCom | coub.com |  |  |
-| hoster | CrackedCom | cracked.com | recipes |  |
+| hoster | CrackedCom | cracked.com |  |  |
 | hoster | CrazyShitCom | crazyshit.com |  |  |
 | hoster | CrazypornXxx | crazyporn.xxx | kvs |  |
 | hoster | CrockDownCom | crockdown.com | xfilesharing |  |
@@ -1467,7 +1467,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | KoofrNetFolder | k00.fr, koofr.eu, koofr.net |  |  |
 | decrypter | KrakenfilesComFolder | krakenfiles.com |  |  |
 | decrypter | KsharedComFolder |  |  |  |
-| decrypter | LezlezlezCom | lezlezlez.com | recipes |  |
+| decrypter | LezlezlezCom | lezlezlez.com |  |  |
 | decrypter | Lhtranslation | lhtranslation.net |  |  |
 | decrypter | LibGenCrawler | booksdl.org, gen.lib.rus.ec, libgen.bz, libgen.ee ... |  |  |
 | decrypter | LinkCrawlerDeepHelper |  |  |  |

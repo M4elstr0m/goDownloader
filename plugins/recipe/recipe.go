@@ -57,6 +57,7 @@ type Test struct {
 type Recipe struct {
 	Name  string   `json:"name"`
 	Class string   `json:"class,omitempty"`
+	Kind  string   `json:"kind,omitempty"`
 	Hosts []string `json:"hosts"`
 	Match string   `json:"match,omitempty"`
 	Steps []Step   `json:"steps"`
@@ -115,7 +116,7 @@ func (r *Recipe) compile() error {
 	for i, s := range r.Steps {
 		c := compiled{Step: s}
 		switch s.Op {
-		case "get", "post", "offline", "set", "link", "file", "package", "json", "httplinks":
+		case "get", "post", "offline", "set", "link", "file", "package", "json", "httplinks", "replace":
 		case "re":
 			if s.Re == "" || s.Var == "" {
 				return fmt.Errorf("step %d: re needs re and var", i)
@@ -436,6 +437,20 @@ func (r *Recipe) run(ctx context.Context, c *http.Client, u *url.URL) (*plugin.E
 				return nil, fmt.Errorf("%w (step %d %s)", ErrDefect, i, st.Var)
 			}
 			s.lists[st.Var] = vals
+		case "replace":
+			if list, ok := s.lists[st.In]; ok && st.In != "" {
+				out := make([]string, len(list))
+				for i, v := range list {
+					out[i] = st.re.ReplaceAllString(v, st.Value)
+				}
+				s.lists[st.Var] = out
+				continue
+			}
+			src := s.vars[st.In]
+			if st.In == "" {
+				src = s.vars["body"]
+			}
+			s.vars[st.Var] = st.re.ReplaceAllString(src, st.Value)
 		case "package":
 			s.out.Package = strings.TrimSpace(s.tmpl(st.Value))
 		case "link":

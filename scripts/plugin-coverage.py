@@ -38,8 +38,9 @@ add("debrid (needs your account token)", ["real-debrid.com", "alldebrid.com", "p
 import json
 recipe_classes = {}
 for r in json.load(open(os.path.join(root, "plugins/recipe/recipes.json"))):
+    kind = r.get("kind") or ("hoster" if any(st["op"] == "file" for st in r["steps"]) else "decrypter")
     for c in ([r["class"]] if r.get("class") else []) + r.get("classes", []):
-        recipe_classes[c] = "recipes"
+        recipe_classes[(kind, c)] = "recipes"
 
 def domains_of(src):
     ds = []
@@ -59,7 +60,7 @@ for kind in ("hoster", "decrypter"):
         name = os.path.basename(f)[:-5]
         src = open(f, errors="ignore").read()
         ds = domains_of(src)
-        hit = recipe_classes.get(name) or next((ours[d] for d in ds if d in ours), None)
+        hit = recipe_classes.get((kind, name)) or next((ours[d] for d in ds if d in ours), None)
         if not hit and re.search(r"extends\s+UseNet\b", src):
             hit = "nzb (generic Usenet provider)"
         if not hit and re.search(r"extends\s+PornEmbedParser\b", src):
