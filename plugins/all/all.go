@@ -5,6 +5,7 @@ import (
 	"godownloader/plugins/archiveorg"
 	"godownloader/plugins/directhttp"
 	"godownloader/plugins/dropbox"
+	"godownloader/plugins/gofile"
 	"godownloader/plugins/googledrive"
 	"godownloader/plugins/hls"
 	"godownloader/plugins/mediafire"
@@ -18,6 +19,7 @@ func Registry() *plugin.Registry {
 	r.Register(mediafire.New())
 	r.Register(googledrive.New())
 	r.Register(hls.Hoster{})
+	r.Register(gofile.New())
 	r.Register(archiveorg.New())
 	r.SetFallback(directhttp.Hoster{})
 	return r
