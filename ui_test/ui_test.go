@@ -489,3 +489,37 @@ func TestLinkgrabberFilterPage(t *testing.T) {
 	p.click("filter-remove-0")
 	p.waitJS(`document.querySelector('[data-testid=filter-empty]')`)
 }
+
+func TestDeleteFromListAndDisk(t *testing.T) {
+	p := newPage(t)
+	p.grabAndStart(p.fileURL("/files/keep.bin"), p.fileURL("/files/gone.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 2`)
+	row := func(name string) string {
+		return fmt.Sprintf(`[...document.querySelectorAll('#panel-downloads tr.link')].find(r => r.innerText.includes('%s'))`, name)
+	}
+	ctx := func(name string) {
+		p.eval(fmt.Sprintf(`(() => { const r = %s; r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 70, clientY: 70})); return true })()`, row(name)), nil)
+	}
+	ctx("gone.bin")
+	p.click("ctx-delete-disk")
+	p.waitJS(`document.querySelector('[data-testid=confirm-dialog]').open`)
+	if !strings.Contains(p.text("confirm-text"), "1 file") {
+		t.Fatal(p.text("confirm-text"))
+	}
+	p.click("confirm-cancel")
+	p.waitJS(`!document.querySelector('[data-testid=confirm-dialog]').open`)
+	if _, err := os.Stat(filepath.Join(p.dl, "gone.bin")); err != nil {
+		t.Fatal("cancel must not delete anything")
+	}
+	ctx("gone.bin")
+	p.click("ctx-delete-disk")
+	p.waitJS(`document.querySelector('[data-testid=confirm-dialog]').open`)
+	p.click("confirm-ok")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 1`)
+	if _, err := os.Stat(filepath.Join(p.dl, "gone.bin")); !os.IsNotExist(err) {
+		t.Fatal("file must be deleted from disk")
+	}
+	if _, err := os.Stat(filepath.Join(p.dl, "keep.bin")); err != nil {
+		t.Fatal("other files must stay")
+	}
+}

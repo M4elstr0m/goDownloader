@@ -908,6 +908,44 @@ func (e *Engine) Remove(ids []int) int {
 	return n
 }
 
+func (e *Engine) RemoveWithFiles(ids []int) int {
+	e.mu.Lock()
+	var dests []string
+	var active []int
+	for _, id := range ids {
+		if l := e.find(id); l != nil {
+			if l.Dest != "" {
+				dests = append(dests, l.Dest)
+			}
+			if e.cancels[id] != nil {
+				active = append(active, id)
+			}
+		}
+	}
+	e.mu.Unlock()
+	n := e.Remove(ids)
+	for i := 0; i < 100 && len(active) > 0; i++ {
+		e.mu.Lock()
+		still := false
+		for _, id := range active {
+			if e.cancels[id] != nil {
+				still = true
+			}
+		}
+		e.mu.Unlock()
+		if !still {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	for _, d := range dests {
+		os.Remove(d)
+		os.Remove(transfer.PartPath(d))
+		os.Remove(transfer.PartPath(d) + ".json")
+	}
+	return n
+}
+
 func (e *Engine) ClearFinished() int {
 	e.mu.Lock()
 	defer e.mu.Unlock()
