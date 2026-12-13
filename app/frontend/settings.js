@@ -4,7 +4,7 @@ import { esc } from "./format.js";
 import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
-  ["General", "home", true], ["Reconnect", "reconnect"], ["Connection Manager", "download"], ["Account Manager", "premium", true],
+  ["General", "home", true], ["Reconnect", "reconnect"], ["Connection Manager", "download", true], ["Account Manager", "premium", true],
   ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings", true], ["Notifications", "help"], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true],
 ];
 
@@ -45,6 +45,21 @@ function restoreForm(root, snap) {
     const el = root.querySelector(`[data-testid="${id}"]`);
     if (el) el.value = v;
   }
+}
+
+let connError = "";
+
+function connBody() {
+  const s = store.settings;
+  const mode = (v, t) => `<option value="${v}" ${s.proxyMode === v ? "selected" : ""}>${t}</option>`;
+  return `<div class="settings-body" data-testid="settings-conn">
+    <h2>${icon("download")}Connection Manager</h2>
+    <p class="hint">Choose how downloads reach the internet. For a proxy that needs a login, add an account for the proxy host in Account Manager (the password is kept in the system keychain).</p>
+    <div class="srow"><span>Proxy</span><select data-testid="proxy-mode" data-key="proxyMode">${mode("system", "Use the system proxy settings (environment)")}${mode("none", "No proxy")}${mode("custom", "Custom proxy")}</select></div>
+    <div class="srow"><span>Proxy address</span><input type="text" data-testid="proxy-url" data-key="proxyUrl" placeholder="http://host:3128 or socks5://host:1080" value="${esc(s.proxyUrl || "")}" ${s.proxyMode === "custom" ? "" : "disabled"}></div>
+    <div class="srow"><span>Do not use the proxy for</span><input type="text" data-testid="proxy-bypass" data-key="proxyBypass" placeholder="intranet.example, .local" value="${esc(s.proxyBypass || "")}" ${s.proxyMode === "custom" ? "" : "disabled"}></div>
+    <div class="srow"><span class="error" data-testid="conn-error">${esc(connError)}</span><span></span></div>
+  </div>`;
 }
 
 let themeList = [];
@@ -194,7 +209,7 @@ function render(root) {
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
     <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    ${current === "Account Manager" ? accountsBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
+    ${current === "Account Manager" ? accountsBody() : current === "Connection Manager" ? connBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>
@@ -361,9 +376,13 @@ export function initSettings() {
     if (el.dataset.scale) v = Math.max(0, v) * Number(el.dataset.scale);
     try {
       await saveSettings({ [key]: v });
+      connError = "";
+    } catch (err) {
+      connError = err.message || String(err);
     } finally {
       dirty.delete(key);
     }
+    if (current === "Connection Manager") return render(root);
     if (key === "theme") await applyTheme(store.settings.theme);
     sync(root);
   });

@@ -230,6 +230,9 @@ func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) 
 	if err := engine.ValidatePackagizer(next.Packagizer); err != nil {
 		return engine.Settings{}, err
 	}
+	if err := engine.ValidateProxy(next); err != nil {
+		return engine.Settings{}, err
+	}
 	return s.SetSettings(next), nil
 }
 

@@ -39,6 +39,10 @@ const (
 	IfExistsOverwrite = "overwrite"
 	IfExistsSkip      = "skip"
 
+	ProxySystem = "system"
+	ProxyNone   = "none"
+	ProxyCustom = "custom"
+
 	AutostartNever       = "never"
 	AutostartAlways      = "always"
 	AutostartLastSession = "lastsession"
@@ -105,8 +109,72 @@ type Settings struct {
 	Theme          string           `json:"theme"`
 	Filters        []FilterRule     `json:"filters"`
 	Packagizer     []PackagizerRule `json:"packagizer"`
+	ProxyMode      string           `json:"proxyMode"`
+	ProxyURL       string           `json:"proxyUrl"`
+	ProxyBypass    string           `json:"proxyBypass"`
 	Paused         bool             `json:"paused"`
 	Rev            int              `json:"rev"`
+}
+
+func ValidateProxy(s Settings) error {
+	if s.ProxyMode != ProxyCustom {
+		return nil
+	}
+	if strings.TrimSpace(s.ProxyURL) == "" {
+		return nil
+	}
+	u, err := url.Parse(strings.TrimSpace(s.ProxyURL))
+	if err != nil || u.Host == "" {
+		return errors.New("enter the proxy as scheme://host:port")
+	}
+	switch u.Scheme {
+	case "http", "https", "socks5", "socks5h":
+	default:
+		return errors.New("proxy scheme must be http, https, socks5 or socks5h")
+	}
+	if _, has := u.User.Password(); has {
+		return errors.New("do not put the proxy password in the URL, add an account for the proxy host in Account Manager")
+	}
+	return nil
+}
+
+func bypassed(host, list string) bool {
+	host = strings.ToLower(host)
+	for _, entry := range strings.FieldsFunc(list, func(r rune) bool { return r == ',' || r == ';' || r == ' ' || r == '\n' }) {
+		entry = strings.ToLower(strings.TrimPrefix(entry, "*"))
+		if entry == "" {
+			continue
+		}
+		if host == strings.TrimPrefix(entry, ".") || strings.HasSuffix(host, entry) && strings.HasPrefix(entry, ".") {
+			return true
+		}
+	}
+	return false
+}
+
+func (e *Engine) proxyFor(req *http.Request) (*url.URL, error) {
+	e.mu.Lock()
+	s := e.settings
+	e.mu.Unlock()
+	switch s.ProxyMode {
+	case ProxyNone:
+		return nil, nil
+	case ProxyCustom:
+		if bypassed(req.URL.Hostname(), s.ProxyBypass) {
+			return nil, nil
+		}
+		u, err := url.Parse(strings.TrimSpace(s.ProxyURL))
+		if err != nil || u.Host == "" {
+			return nil, nil
+		}
+		if e.cfg.Accounts != nil && u.User == nil {
+			if user, pass, ok := e.cfg.Accounts.Credentials(u.Hostname()); ok {
+				u.User = url.UserPassword(user, pass)
+			}
+		}
+		return u, nil
+	}
+	return http.ProxyFromEnvironment(req)
 }
 
 func (s *Settings) normalize() {
@@ -135,6 +203,11 @@ func (s *Settings) normalize() {
 	case RemoveNever, RemoveImmediately:
 	default:
 		s.RemoveFinished = RemoveNever
+	}
+	switch s.ProxyMode {
+	case ProxySystem, ProxyNone, ProxyCustom:
+	default:
+		s.ProxyMode = ProxySystem
 	}
 	switch s.Autostart {
 	case AutostartNever, AutostartAlways, AutostartLastSession:
@@ -289,9 +362,11 @@ type Engine struct {
 
 func New(cfg Config) *Engine {
 	cfg.Settings.normalize()
+	var e *Engine
 	if cfg.Client == nil {
 		jar, _ := cookiejar.New(nil)
 		tr := http.DefaultTransport.(*http.Transport).Clone()
+		tr.Proxy = func(r *http.Request) (*url.URL, error) { return e.proxyFor(r) }
 		tr.ResponseHeaderTimeout = 45 * time.Second
 		tr.TLSHandshakeTimeout = 15 * time.Second
 		tr.DialContext = (&net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}).DialContext
@@ -306,7 +381,7 @@ func New(cfg Config) *Engine {
 	if cfg.Captcha == nil {
 		cfg.Captcha = captcha.NewBroker()
 	}
-	e := &Engine{
+	e = &Engine{
 		cfg:       cfg,
 		limiter:   transfer.NewLimiter(),
 		settings:  cfg.Settings,

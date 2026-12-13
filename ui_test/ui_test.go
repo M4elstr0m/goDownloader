@@ -677,3 +677,31 @@ func TestHostileNamesAreShownAsTextOnly(t *testing.T) {
 		t.Fatalf("the text must be displayed literally: %v", got)
 	}
 }
+
+func TestConnectionManagerProxySettings(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-Connection Manager")
+	p.waitJS(`document.querySelector('[data-testid=proxy-mode]')`)
+	var disabled bool
+	p.eval(`document.querySelector('[data-testid=proxy-url]').disabled`, &disabled)
+	if !disabled {
+		t.Fatal("the address is only editable in custom mode")
+	}
+	p.setValue("proxy-mode", "custom")
+	p.waitJS(`!document.querySelector('[data-testid=proxy-url]').disabled`)
+	p.setValue("proxy-url", "ftp://nope:1")
+	p.waitJS(`document.querySelector('[data-testid=conn-error]').innerText.includes('scheme')`)
+	if p.svc.Settings().ProxyURL != "" {
+		t.Fatal("an invalid proxy must not be saved")
+	}
+	p.setValue("proxy-url", "socks5://127.0.0.1:1080")
+	p.waitJS(`window.__godl.store.settings.proxyUrl === 'socks5://127.0.0.1:1080'`)
+	p.setValue("proxy-bypass", "intranet.example, .local")
+	p.waitJS(`window.__godl.store.settings.proxyBypass.includes('.local')`)
+	s := p.svc.Settings()
+	if s.ProxyMode != "custom" || s.ProxyURL != "socks5://127.0.0.1:1080" {
+		t.Fatalf("%+v", s)
+	}
+}
