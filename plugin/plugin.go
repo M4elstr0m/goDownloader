@@ -28,6 +28,10 @@ type Expander interface {
 	Expand(ctx context.Context, c *http.Client, u *url.URL) (*Expansion, error)
 }
 
+type Linker interface {
+	Link(ctx context.Context, c *http.Client, source *url.URL, r *Resolved) (*Resolved, error)
+}
+
 type Hoster interface {
 	Name() string
 	Matches(u *url.URL) bool
@@ -50,6 +54,20 @@ func (r *Registry) SetFallback(h Hoster) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.fallback = h
+}
+
+func (r *Registry) ByName(name string) Hoster {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, h := range r.specific {
+		if h.Name() == name {
+			return h
+		}
+	}
+	if r.fallback != nil && r.fallback.Name() == name {
+		return r.fallback
+	}
+	return nil
 }
 
 func (r *Registry) Find(rawURL string) (Hoster, *url.URL, error) {

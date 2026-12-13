@@ -522,6 +522,16 @@ func (e *Engine) worker(ctx context.Context) {
 		overwrite := e.settings.IfExists == IfExistsOverwrite
 		e.mu.Unlock()
 
+		if h, ok := e.cfg.Registry.ByName(snapshot.Plugin).(plugin.Linker); ok {
+			src, _ := url.Parse(snapshot.URL)
+			res, err := h.Link(lctx, e.cfg.Client, src, &plugin.Resolved{Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header})
+			if err != nil {
+				cancel()
+				e.finish(ctx, l, fmt.Errorf("could not get download link: %w", err))
+				continue
+			}
+			snapshot.Direct, snapshot.Header = res.URL, res.Header
+		}
 		if overwrite {
 			os.Remove(snapshot.Dest)
 		}

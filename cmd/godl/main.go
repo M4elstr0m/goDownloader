@@ -59,18 +59,23 @@ func get(args []string) int {
 	defer stop()
 	events, unsub := e.Subscribe()
 	defer unsub()
-	e.Start(ctx)
+	e.Spawn(ctx)
 
 	code := 0
-	for _, u := range urls {
-		l, err := e.Add(ctx, u, engine.Options{SHA256: *sum})
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "error:", err)
+	var ids []int
+	for _, l := range e.Grab(ctx, urls, engine.Options{SHA256: *sum}) {
+		if !l.Online {
+			fmt.Fprintf(os.Stderr, "error: %s: %s\n", l.URL, l.Error)
 			code = 1
 			continue
 		}
 		fmt.Fprintf(os.Stderr, "queued %s (%s)\n", l.Name, human(l.Size))
+		ids = append(ids, l.ID)
 	}
+	if len(ids) == 0 {
+		return code
+	}
+	e.Commit(ids, true)
 
 	done := make(chan struct{})
 	go func() {
@@ -82,13 +87,14 @@ func get(args []string) int {
 		case ev := <-events:
 			render(ev)
 		case <-done:
+			interrupted := ctx.Err() != nil
 			stop()
 			for _, l := range e.Links() {
 				if l.State == engine.Failed {
 					code = 1
 				}
 			}
-			if ctx.Err() != nil {
+			if interrupted {
 				code = 130
 			}
 			return code
