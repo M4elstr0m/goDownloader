@@ -590,36 +590,51 @@ func (e *Engine) worker(ctx context.Context) {
 		}
 		var lastT time.Time
 		var lastDone int64
-		err := transfer.Download(lctx, e.cfg.Client, transfer.Request{
-			URL:     snapshot.Direct,
-			Header:  snapshot.Header,
-			Dest:    snapshot.Dest,
-			Chunks:  chunks,
-			SHA256:  snapshot.SHA256,
-			Limiter: e.limiter,
-			OnProgress: func(done, total int64) {
-				e.mu.Lock()
-				now := time.Now()
-				if !lastT.IsZero() && now.After(lastT) {
-					inst := float64(done-lastDone) / now.Sub(lastT).Seconds()
-					if l.Speed == 0 {
-						l.Speed = int64(inst)
-					} else {
-						l.Speed = int64(float64(l.Speed)*0.6 + inst*0.4)
-					}
+		onProgress := func(done, total int64) {
+			e.mu.Lock()
+			now := time.Now()
+			if !lastT.IsZero() && now.After(lastT) {
+				inst := float64(done-lastDone) / now.Sub(lastT).Seconds()
+				if l.Speed == 0 {
+					l.Speed = int64(inst)
+				} else {
+					l.Speed = int64(float64(l.Speed)*0.6 + inst*0.4)
 				}
-				lastT, lastDone = now, done
-				l.Done = done
-				if total > 0 {
-					l.Size = total
+			}
+			lastT, lastDone = now, done
+			l.Done = done
+			if total > 0 {
+				l.Size = total
+			}
+			e.emitLocked(EventProgress, l)
+			e.mu.Unlock()
+		}
+		var err error
+		if d, ok := e.cfg.Registry.ByName(snapshot.Plugin).(plugin.Downloader); ok {
+			err = d.Download(lctx, e.cfg.Client, &plugin.Resolved{Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header}, snapshot.Dest, e.limiter, onProgress)
+			if err == nil {
+				if _, serr := os.Stat(snapshot.Dest); serr != nil {
+					err = serr
 				}
-				e.emitLocked(EventProgress, l)
-				e.mu.Unlock()
-			},
-		})
+			}
+		} else {
+			err = e.download(lctx, snapshot, chunks, onProgress)
+		}
 		cancel()
 		e.finish(ctx, l, err)
 	}
+}
+
+func (e *Engine) download(ctx context.Context, snapshot Link, chunks int, onProgress func(done, total int64)) error {
+	return transfer.Download(ctx, e.cfg.Client, transfer.Request{
+		URL:        snapshot.Direct,
+		Header:     snapshot.Header,
+		Dest:       snapshot.Dest,
+		Chunks:     chunks,
+		SHA256:     snapshot.SHA256,
+		Limiter:    e.limiter,
+		OnProgress: onProgress,
+	})
 }
 
 func (e *Engine) nextQueuedLocked() *Link {
