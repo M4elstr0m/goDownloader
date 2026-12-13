@@ -308,3 +308,45 @@ func TestAutostartPolicies(t *testing.T) {
 		}
 	}
 }
+
+func TestWebAPIRejectsForeignHostsOriginsAndContentTypes(t *testing.T) {
+	a, _ := newAPI(t)
+	do := func(mut func(*http.Request)) int {
+		req, _ := http.NewRequest("POST", a.url+"/api/Links", strings.NewReader("[]"))
+		req.Header.Set("Content-Type", "application/json")
+		mut(req)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if got := do(func(*http.Request) {}); got != 200 {
+		t.Fatalf("plain request: %d", got)
+	}
+	if got := do(func(r *http.Request) { r.Host = "evil.example" }); got != 403 {
+		t.Fatalf("DNS rebinding host must be refused, got %d", got)
+	}
+	if got := do(func(r *http.Request) { r.Header.Set("Origin", "http://evil.example") }); got != 403 {
+		t.Fatalf("foreign origin must be refused, got %d", got)
+	}
+	if got := do(func(r *http.Request) { r.Header.Set("Content-Type", "text/plain") }); got != 415 {
+		t.Fatalf("simple cross-site request shape must be refused, got %d", got)
+	}
+	if got := do(func(r *http.Request) { r.Header.Set("Origin", "http://"+r.Host) }); got != 200 {
+		t.Fatalf("same origin must work, got %d", got)
+	}
+}
+
+func TestListenAddressMustBeLoopback(t *testing.T) {
+	for addr, ok := range map[string]bool{"127.0.0.1:8080": true, "localhost:8080": true, "[::1]:8080": true, "0.0.0.0:8080": false, ":8080": false, "192.168.1.5:8080": false, "example.org:80": false} {
+		if err := CheckListenAddr(addr); (err == nil) != ok {
+			t.Errorf("%s: %v", addr, err)
+		}
+	}
+	t.Setenv("GODL_ALLOW_REMOTE", "1")
+	if err := CheckListenAddr("0.0.0.0:8080"); err != nil {
+		t.Fatal("explicit opt-in must be honored")
+	}
+}

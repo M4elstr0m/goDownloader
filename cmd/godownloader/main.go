@@ -71,6 +71,9 @@ func serveWeb(svc *app.Service, addr string) {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if err := app.CheckListenAddr(addr); err != nil {
+		log.Fatal(err)
+	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		log.Fatal(err)
