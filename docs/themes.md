@@ -1,0 +1,34 @@
+# Themes
+
+The default look is dark and lives in `app/frontend/theme.css` (every colour, spacing, radius, font and size is a CSS variable). `style.css` only uses those variables, and icons are inline SVG coloured by variables, so a theme can restyle everything.
+
+## Where themes come from
+- **Built in**: `Dark (default)` (the base stylesheet) and `Classic Light` (`app/frontend/themes/light.css`, the look of the original JDownloader 2).
+- **User themes**: `<config dir>/themes/<id>.css` (config dir: `~/.config/godownloader` on Linux, override with `GODL_CONFIG`). Settings, User Interface, lists them, switches between them live, and can add, edit and delete them: paste CSS, load a file, or start from the template (the full variable list). The choice is stored as `theme` in `settings.json`.
+- **Custom CSS**: `<config dir>/custom.css`, applied on top of the chosen theme for small personal tweaks.
+
+## Writing a theme
+A theme is one CSS file. Optional metadata goes in the first comment:
+
+```css
+/* name: Ocean
+   author: me
+   description: Deep blue. */
+:root {
+  --color-window: #001428;
+  --color-accent: #35a7ff;
+}
+#toolbar { border-bottom: 3px solid var(--color-accent); }
+```
+
+Rules:
+- It is applied after the base stylesheet, so any rule may override anything, not only variables.
+- `@import`, `url(http...)`, `url(//...)`, `javascript:`, `expression(` and `<script`/`</style` are rejected, and the page's Content-Security-Policy blocks remote images, fonts and scripts anyway. Use `data:` URLs for images or fonts.
+- Maximum 512 KB. The id is letters, digits, dot, dash, underscore.
+- `html[data-theme="<id>"]` is set, so rules can be scoped to one theme (the default has `dark`).
+
+## Variables (see the template in the UI for the current full list)
+Fonts: `--font-ui`, `--font-mono`, `--font-size`, `--font-size-small`, `--font-size-title`. Spacing: `--space-1` to `--space-5`. Radii: `--radius-1`, `--radius-2`. Colors: `--color-window`, `--color-surface`, `--color-surface-alt`, `--color-header`, `--color-header-text`, `--color-text`, `--color-text-muted`, `--color-text-disabled`, `--color-border`, `--color-border-strong`, `--color-button`, `--color-button-hover`, `--color-button-active`, `--color-tab`, `--color-tab-active`, `--color-row-hover`, `--color-row-selected`, `--color-package-row`, `--color-accent`, `--color-accent-text`, `--color-success`, `--color-warning`, `--color-danger`, `--color-progress-track`, `--color-progress-fill`, `--color-progress-done`, `--color-menu-bg`, `--color-menu-hover`, `--color-overlay`, icons: `--color-icon`, `--color-icon-accent`, `--color-icon-danger`, `--color-icon-ok`, `--color-icon-paper`, `--color-icon-folder`, `--color-icon-folder-stroke`. Shadows: `--shadow-menu`, `--shadow-dialog`. Sizes: `--menubar-height`, `--toolbar-height`, `--tab-height`, `--row-height`, `--header-height`, `--bottombar-height`, `--statusbar-height`. `color-scheme` is a variable too (`--color-scheme` is not needed, set `color-scheme` on `:root`).
+
+## Stable selectors for deeper changes
+`body`, `#menubar`, `.menu-title`, `.menu`, `.menu-item`, `#toolbar`, `.tb` (and `.tb.pressed`), `#tabs`, `.tab` (`.active`), `#main`, `.panel`, `.table-wrap`, `table`, `th`, `tr.row` (`.package`, `.link`, `.selected`), `td.name`, `.bar` (`.done`, inner `i`), `.overview`, `.overview-grid`, `.bottombar`, `#statusbar`, `.views`, `.settings-nav`, `.cat`, `.settings-body`, `dialog`, `.dialog-actions`, `.error`. Test hooks are `data-testid` attributes, those may change, the selectors above are meant to stay.
