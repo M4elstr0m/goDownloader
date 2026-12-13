@@ -248,6 +248,8 @@ func (s *Service) PickFolder(current string) (string, error) {
 	return s.picker(current)
 }
 
+func (s *Service) Log() []string { return s.eng.Log() }
+
 func (s *Service) Captchas() []captcha.Challenge { return s.eng.Captcha().Pending() }
 
 func (s *Service) AnswerCaptcha(id int, answer string) error {
