@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+
+	"godownloader/transfer"
 )
 
 var (
@@ -29,6 +31,10 @@ type Expansion struct {
 
 type Expander interface {
 	Expand(ctx context.Context, c *http.Client, u *url.URL) (*Expansion, error)
+}
+
+type Downloader interface {
+	Download(ctx context.Context, c *http.Client, r *Resolved, dest string, limiter *transfer.Limiter, progress func(done, total int64)) error
 }
 
 type Linker interface {
