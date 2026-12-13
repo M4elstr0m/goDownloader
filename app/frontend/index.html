@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>goDownloader</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="toolbar">
+    <button id="add" class="primary">Add links</button>
+    <button id="pause" disabled>Pause</button>
+    <button id="resume" disabled>Resume</button>
+    <button id="remove" disabled>Remove</button>
+    <span class="spacer"></span>
+    <button id="about">About</button>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="downloads">Downloads</button>
+    <button class="tab" data-tab="grabber">LinkGrabber</button>
+    <button class="tab" data-tab="captchas">Captchas</button>
+    <button class="tab" data-tab="settings">Settings</button>
+    <button class="tab" data-tab="log">Log</button>
+  </nav>
+  <main>
+    <section id="downloads" class="panel active">
+      <table>
+        <colgroup><col style="width:32%"><col style="width:12%"><col style="width:22%"><col style="width:12%"><col style="width:11%"><col style="width:11%"></colgroup>
+        <thead><tr><th>Name</th><th>Status</th><th>Progress</th><th>Size</th><th>Speed</th><th>Host</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <section id="grabber" class="panel placeholder">LinkGrabber is not implemented yet. Links are currently added straight to the download list.</section>
+    <section id="captchas" class="panel placeholder">Captcha solving will happen in this app, in a seamless window. Not implemented yet.</section>
+    <section id="settings" class="panel placeholder">Settings are not implemented yet.</section>
+    <section id="log" class="panel placeholder">Log view is not implemented yet.</section>
+  </main>
+  <div class="statusbar"><span id="count">0 links</span><span id="speed">0 B/s</span><span id="dir"></span></div>
+
+  <dialog id="addDialog">
+    <h2>Add links</h2>
+    <textarea id="urls" placeholder="One URL per line" spellcheck="false"></textarea>
+    <div id="addErrors" class="errors"></div>
+    <div class="actions"><button id="addCancel">Cancel</button><button id="addOk" class="primary">Add</button></div>
+  </dialog>
+
+  <dialog id="aboutDialog">
+    <h2>About goDownloader <span id="version"></span></h2>
+    <p id="unofficial"></p>
+    <pre id="disclaimer"></pre>
+    <div class="actions"><button id="aboutClose" class="primary">Close</button></div>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

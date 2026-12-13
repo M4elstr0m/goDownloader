@@ -15,13 +15,13 @@ check-tools:
 build:
     mkdir -p bin
     go build -trimpath -ldflags "-s -w -X main.version={{version}}" -o bin/godl ./cmd/godl
+    go build -trimpath -ldflags "-s -w -X main.version={{version}}" -o bin/godownloader ./cmd/godownloader
 
 run *args: build
     ./bin/godl {{args}}
 
 dev:
-    @echo "UI shell not implemented yet, see docs/progress.md"
-    @exit 1
+    go run ./cmd/godownloader
 
 test:
     go test -race ./...
