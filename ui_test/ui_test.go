@@ -632,3 +632,22 @@ func TestThemeFromConfigFolder(t *testing.T) {
 		t.Fatal("path traversal must be rejected")
 	}
 }
+
+func TestSortAndCollapseSurviveReload(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(strings.Join([]string{p.fileURL("/files/b.bin"), p.fileURL("/files/a.bin")}, "\n"), [2]string{"add-package", "keep"})
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 2`)
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 2`)
+	p.click("downloads-th-name")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link td.name').innerText.includes('a.bin')`)
+	p.eval(`document.querySelector('#panel-downloads [data-twisty]').click(); true`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 0`)
+
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('[data-testid=downloads-th-name]')?.innerText.includes('▲')`)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.package').length === 1`)
+	if p.count("#panel-downloads tr.link") != 0 {
+		t.Fatal("collapsed package must stay collapsed after a reload")
+	}
+}

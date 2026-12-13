@@ -17,6 +17,20 @@ export const store = {
   listeners: new Set(),
 };
 
+const UI_KEY = "godl.ui";
+
+export function persistUi() {
+  try {
+    localStorage.setItem(UI_KEY, JSON.stringify({ sort: store.sort, collapsed: [...store.collapsed] }));
+  } catch {}
+}
+
+try {
+  const saved = JSON.parse(localStorage.getItem(UI_KEY) || "null");
+  if (saved?.sort) store.sort = { ...store.sort, ...saved.sort };
+  if (saved?.collapsed) store.collapsed = new Set(saved.collapsed);
+} catch {}
+
 export function subscribe(fn) {
   store.listeners.add(fn);
 }
