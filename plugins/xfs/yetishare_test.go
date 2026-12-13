@@ -47,7 +47,7 @@ func TestYetiShareFullFlow(t *testing.T) {
 		t.Fatal("matching")
 	}
 	r, err := y.Resolve(context.Background(), http.DefaultClient, src)
-	if err != nil || r.Name != "Report.pdf" || r.Size != int64(3.2*float64(1<<20)) {
+	if err != nil || r.Name != "Report.pdf" || r.Size != 3355443 {
 		t.Fatalf("%+v %v", r, err)
 	}
 	sv := &solver{}
