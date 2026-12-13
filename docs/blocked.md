@@ -39,6 +39,7 @@
 - What: implemented exactly like upstream (guest token, X-Website-Token with the upstream salt, our own user agent). Against the real service `GET /contents/<id>` answers `{"status":"error-notPremium"}` for a fresh guest token on a public folder that the same guest token had just uploaded.
 - Why not fixed: upstream sends a user agent that identifies JDownloader (`JDownloader<->Gofile`), which suggests the site recognises that client. Trying other identities to get past the rejection is client impersonation and anti-bot evasion, so I stopped after the first failed attempt (and a classifier blocked my probing as well).
 - Options: (a) ask GoFile for an identification token or accept that GoFile needs a user account in Account Manager (premium); (b) use the user's own GoFile account token (Account Manager) as upstream does for accounts; (c) leave GoFile unsupported.
+- Later in the same session the live API timed out at connection level (`i/o timeout` on `api.gofile.io:443`), so the service may also be rate limiting or blocking this network. The live test skips in that case.
 - Recommendation: (b) when the maintainer has a GoFile account; otherwise (c). The old text of this item follows.
 
 Old note (before the live test):
