@@ -75,6 +75,8 @@ type Service struct {
 	schedLast map[int]string
 	opener    func(string) error
 	quitter   func()
+	inhibit   Inhibitor
+	awake     awakeState
 	quitOnce  sync.Once
 	clipMu    sync.Mutex
 	lastClip  string
@@ -203,6 +205,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 				}
 				s.trackCompletions(ev)
 				s.checkAfterDownloads(ev)
+				s.updateKeepAwake()
 				s.broadcast(ev)
 			}
 		}

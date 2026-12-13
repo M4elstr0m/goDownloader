@@ -2,6 +2,9 @@ package app
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -87,4 +90,39 @@ func TestApplicationClosesAfterDownloadsWhenAsked(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestKeepAwakeIsHeldOnlyWhileDownloading(t *testing.T) {
+	_, svc := newAPI(t)
+	var mu sync.Mutex
+	held, released := 0, 0
+	svc.SetInhibitor(func() (func(), error) {
+		mu.Lock()
+		held++
+		mu.Unlock()
+		return func() { mu.Lock(); released++; mu.Unlock() }, nil
+	})
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(600 * time.Millisecond)
+		w.Write([]byte("x"))
+	}))
+	defer slow.Close()
+	if _, err := svc.UpdateSettings(map[string]any{"keepAwake": true}); err != nil {
+		t.Fatal(err)
+	}
+	links := svc.Grab(context.Background(), slow.URL+"/a.bin", GrabOptions{})
+	svc.Commit([]int{links[0].ID}, true)
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		done := held == 1 && released == 1
+		mu.Unlock()
+		if done {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	t.Fatalf("held %d released %d", held, released)
 }
