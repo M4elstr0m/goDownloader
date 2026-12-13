@@ -10,8 +10,10 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
 	"godownloader/app"
 	"godownloader/updater"
@@ -47,19 +49,24 @@ func main() {
 		}
 		return dlg.PromptForSingleSelection()
 	})
+	notes := notifications.New()
 	a := application.New(application.Options{
 		Name:        "goDownloader",
 		Description: "Download manager (unofficial, not affiliated with AppWork)",
-		Services:    []application.Service{application.NewService(svc)},
+		Services:    []application.Service{application.NewService(svc), application.NewService(notes)},
 		Assets:      application.AssetOptions{Handler: svc.AssetHandler(application.AssetFileServerFS(sub))},
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
-	a.Window.NewWithOptions(application.WebviewWindowOptions{
+	win := a.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:  "goDownloader",
 		Width:  1024,
 		Height: 728,
 		URL:    "/",
 	})
+	svc.SetNotifier(func(title, body string) {
+		notes.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("godl-%d", time.Now().UnixNano()), Title: title, Body: body})
+	})
+	setupTray(a, win, svc)
 	if err := a.Run(); err != nil {
 		log.Fatal(err)
 	}

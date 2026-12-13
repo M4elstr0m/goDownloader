@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -348,5 +349,90 @@ func TestListenAddressMustBeLoopback(t *testing.T) {
 	t.Setenv("GODL_ALLOW_REMOTE", "1")
 	if err := CheckListenAddr("0.0.0.0:8080"); err != nil {
 		t.Fatal("explicit opt-in must be honored")
+	}
+}
+
+type notes struct {
+	mu   sync.Mutex
+	list []string
+}
+
+func (n *notes) add(title, body string) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.list = append(n.list, title+": "+body)
+}
+
+func (n *notes) get() []string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return append([]string(nil), n.list...)
+}
+
+func waitNotes(t *testing.T, n *notes, count int) []string {
+	for i := 0; i < 300; i++ {
+		if got := n.get(); len(got) >= count {
+			return got
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("expected %d notifications, got %v", count, n.get())
+	return nil
+}
+
+func TestNotificationsAreSummarizedWhenTheQueueGoesIdle(t *testing.T) {
+	a, svc := newAPI(t)
+	n := &notes{}
+	svc.SetNotifier(n.add)
+	fs := fileServer(t)
+
+	raw, _ := a.call("Grab", fs.URL+"/one.bin", GrabOptions{})
+	var links []engine.Link
+	json.Unmarshal(raw, &links)
+	a.call("Commit", []int{links[0].ID}, true)
+	if got := waitNotes(t, n, 1); got[0] != "Download finished: one.bin" {
+		t.Fatalf("%v", got)
+	}
+
+	raw, _ = a.call("Grab", fs.URL+"/a.bin\n"+fs.URL+"/b.bin\n"+fs.URL+"/c.bin", GrabOptions{})
+	json.Unmarshal(raw, &links)
+	ids := []int{}
+	for _, l := range links {
+		ids = append(ids, l.ID)
+	}
+	a.call("Commit", ids, true)
+	got := waitNotes(t, n, 2)
+	time.Sleep(200 * time.Millisecond)
+	got = n.get()
+	if len(got) != 2 || got[1] != "Downloads finished: 3 downloads finished" {
+		t.Fatalf("a batch must produce one summary: %v", got)
+	}
+
+	a.call("UpdateSettings", map[string]any{"notifyOff": true})
+	raw, _ = a.call("Grab", fs.URL+"/quiet.bin", GrabOptions{})
+	json.Unmarshal(raw, &links)
+	a.call("Commit", []int{links[0].ID}, true)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		raw, _ := a.call("Links")
+		var cur []engine.Link
+		json.Unmarshal(raw, &cur)
+		done := 0
+		for _, l := range cur {
+			if l.State == engine.Finished {
+				done++
+			}
+		}
+		if done == 5 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("not finished")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if len(n.get()) != 2 {
+		t.Fatalf("notifications are switched off: %v", n.get())
 	}
 }

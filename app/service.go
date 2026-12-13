@@ -5,6 +5,7 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -43,12 +44,15 @@ type Capabilities struct {
 }
 
 type Service struct {
-	Version       string
-	themeDir      string
-	picker        FolderPicker
-	upd           *updater.Client
-	captchaScript string
-	updRel        *updater.Release
+	Version              string
+	themeDir             string
+	picker               FolderPicker
+	upd                  *updater.Client
+	notify               func(title, body string)
+	notifyMu             sync.Mutex
+	doneCount, failCount int
+	captchaScript        string
+	updRel               *updater.Release
 
 	eng          *engine.Engine
 	accounts     *accounts.Manager
@@ -144,10 +148,41 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 				if s.emit != nil {
 					s.emit(ev)
 				}
+				s.trackCompletions(ev)
 				s.broadcast(ev)
 			}
 		}
 	}()
+}
+
+func (s *Service) trackCompletions(ev engine.Event) {
+	if ev.Kind != engine.EventState || s.notify == nil {
+		return
+	}
+	s.notifyMu.Lock()
+	switch ev.Link.State {
+	case engine.Finished:
+		s.doneCount++
+	case engine.Failed:
+		s.failCount++
+	}
+	done, failed := s.doneCount, s.failCount
+	idle := s.eng.Idle()
+	if idle {
+		s.doneCount, s.failCount = 0, 0
+	}
+	s.notifyMu.Unlock()
+	if !idle || done+failed == 0 || s.eng.Settings().NotifyOff {
+		return
+	}
+	switch {
+	case failed == 0 && done == 1:
+		s.notify("Download finished", ev.Link.Name)
+	case failed == 0:
+		s.notify("Downloads finished", fmt.Sprintf("%d downloads finished", done))
+	default:
+		s.notify("Downloads finished with errors", fmt.Sprintf("%d finished, %d failed", done, failed))
+	}
 }
 
 func (s *Service) broadcast(ev engine.Event) {
@@ -245,6 +280,8 @@ func (s *Service) SetSettings(in engine.Settings) engine.Settings {
 	}
 	return out
 }
+
+func (s *Service) SetNotifier(f func(title, body string)) { s.notify = f }
 
 func (s *Service) SetFolderPicker(p FolderPicker) { s.picker = p }
 

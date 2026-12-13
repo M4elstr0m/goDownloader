@@ -107,6 +107,7 @@ type Settings struct {
 	IfExists       string           `json:"ifExists"`
 	Autostart      string           `json:"autostart"`
 	Theme          string           `json:"theme"`
+	NotifyOff      bool             `json:"notifyOff"`
 	Filters        []FilterRule     `json:"filters"`
 	Packagizer     []PackagizerRule `json:"packagizer"`
 	ProxyMode      string           `json:"proxyMode"`
@@ -1233,6 +1234,8 @@ func (e *Engine) WaitIdle(ctx context.Context) error {
 		}
 	}
 }
+
+func (e *Engine) Idle() bool { return e.idle() }
 
 func (e *Engine) idle() bool {
 	e.mu.Lock()
