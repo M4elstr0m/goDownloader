@@ -454,3 +454,38 @@ func TestBrowseButtonOnlyWhereAFolderPickerExists(t *testing.T) {
 		t.Fatalf("engine folder %q", got)
 	}
 }
+
+func TestLinkgrabberFilterPage(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-Linkgrabber Filter")
+	p.waitJS(`document.querySelector('[data-testid=filter-empty]')`)
+	p.setValue("filter-pattern", "(broken")
+	p.click("filter-add")
+	p.waitJS(`document.querySelector('[data-testid=filter-error]').innerText.length > 0`)
+	if got := p.svc.Settings().Filters; len(got) != 0 {
+		t.Fatalf("invalid filter must not be saved: %+v", got)
+	}
+	p.setValue("filter-field", "name")
+	p.setValue("filter-pattern", `\.nfo$`)
+	p.click("filter-add")
+	p.waitJS(`document.querySelector('[data-testid=filter-row-0]')`)
+	if got := p.svc.Settings().Filters; len(got) != 1 || !got[0].Enabled || got[0].Pattern != `\.nfo$` {
+		t.Fatalf("%+v", got)
+	}
+
+	p.addLinks(p.fileURL("/files/keep.bin") + "\n" + p.fileURL("/files/drop.nfo"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+	if got := p.texts("#panel-grabber tr.link td.name"); len(got) != 1 || !strings.Contains(got[0], "keep.bin") {
+		t.Fatalf("%v", got)
+	}
+
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-Linkgrabber Filter")
+	p.click("filter-enabled-0")
+	p.waitJS(`window.__godl.store.settings.filters[0].enabled === false`)
+	p.click("filter-remove-0")
+	p.waitJS(`document.querySelector('[data-testid=filter-empty]')`)
+}

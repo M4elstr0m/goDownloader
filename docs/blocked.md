@@ -23,7 +23,8 @@
 - Why skipped: no display automation was set up for the native window.
 - Recommendation: run `just dev`, add a URL, confirm it downloads, pause and resume work, and the About dialog shows the disclaimer.
 
-## B5. Native folder picker (Browse button)
+## B5. Native folder picker (Browse button) (PARTLY DONE)
+- Done: `Service.PickFolder` with an injected picker, Wails shell wires `Dialog.OpenFile`, UI shows Browse only when available, tested with a fake picker. Remaining: the real native dialog is not automated.
 - What: JDownloader's Add Links dialog and download-folder setting have a Browse button. Not implemented.
 - Why: needs a Wails dialog API call in the desktop shell, and web mode has no equivalent, so it cannot be tested through the browser harness (ADR 0009).
 - Options: add `Service.PickFolder` that uses `application.Get().Dialog.OpenFile()` in the Wails shell and returns an error in web mode; test only the Go side plus the smoke script.
