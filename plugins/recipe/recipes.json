@@ -4137,5 +4137,362 @@
    "file": "https://w.wallhaven.cc/full/9o/wallhaven-9oe8yd.jpg",
    "name": "L\u00e9a Pinto, Goat (movie), digital art, artwork, illustration, digital painting, concept art, environment, ultrawide, wide screen, street, architecture, night, stars, nature, plants, trees, outdoor.jpg"
   }
+ },
+ {
+  "name": "ti1ca.com-album",
+  "class": "Ti1caComDecrypter",
+  "hosts": [
+   "ti1ca.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "align=\"bottom\"><a href=\"(https?://(?:www\\.)?ti1ca\\.com/[a-z0-9]+-[^<>\"]*?\\.html)",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://ti1ca.com/Album-Test",
+   "pages": {
+    "/Album-Test": "<td align=\"bottom\"><a href=\"https://ti1ca.com/abc1-file.html\">f</a></td>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "links": [
+    "https://ti1ca.com/abc1-file.html"
+   ]
+  },
+  "match": "ti1ca\\.com/Album-.+"
+ },
+ {
+  "name": "katholisch.de",
+  "class": "KatholischDe",
+  "hosts": [
+   "katholisch.de"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>\\s*(.*?)\\s*(?:-\\s*katholisch\\.de)?\\s*</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "file\\s*:\\s*'(https?://[^']*\\.m3u8)'",
+    "var": "found",
+    "all": false,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://www.katholisch.de/video/123-some-video",
+   "pages": {
+    "/video/123-some-video": "<title>Some Video - katholisch.de</title><script>file: 'https://cdn.kath.de/v/index.m3u8'</script>"
+   },
+   "links": [
+    "https://cdn.kath.de/v/index.m3u8"
+   ]
+  },
+  "match": "katholisch\\.de/video/\\d+[a-z0-9\\-]+"
+ },
+ {
+  "name": "tistory.com",
+  "class": "TistoryCom",
+  "hosts": [
+   "tistory.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>[^\\\"/]+ :: ([^<>\\\"]+)</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "class=\"imageblock\".*?<img src=\"(http[^<>\"]+)\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://blog.tistory.com/123",
+   "pages": {
+    "/123": "<title>Blog :: Post Title</title><div class=\"imageblock\"><img src=\"https://img.tistory.com/a.jpg\"></div>"
+   },
+   "links": [
+    "https://img.tistory.com/a.jpg"
+   ]
+  },
+  "match": "[a-z0-9]+\\.tistory\\.com/\\d+"
+ },
+ {
+  "name": "byte.to-go",
+  "class": "BteTo",
+  "kind": "decrypter",
+  "hosts": [
+   "byte.to"
+  ],
+  "match": "byte\\.to/go\\.php\\?hash=.+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://byte.to/go.php?hash=abc",
+   "pages": {
+    "/go.php": "REDIRECT https://example.net/real"
+   },
+   "links": [
+    "https://example.net/real"
+   ]
+  }
+ },
+ {
+  "name": "byte.to-page",
+  "class": "BteToPage",
+  "kind": "decrypter",
+  "hosts": [
+   "byte.to"
+  ],
+  "match": "byte\\.to/(?:category/[A-Za-z0-9\\-/]+-\\d+\\.html|\\?id=\\d+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*Es existiert kein Eintrag mit der ID"
+   },
+   {
+    "op": "re",
+    "re": "<title>Byte\\.to -([^<>\\\"]*?)</title>",
+    "var": "t",
+    "optional": true,
+    "alt": [
+     "<title>\\s*(?:byte\\.to)?(.*?)</title>"
+    ],
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "re",
+    "re": "/widgets/button\\.php\\?([a-zA-Z0-9_/\\+=\\-%]+)",
+    "var": "ids",
+    "all": true
+   },
+   {
+    "op": "link",
+    "var": "ids",
+    "url": "https://byte.to/go.php?hash={_}"
+   }
+  ],
+  "test": {
+   "url": "https://byte.to/?id=12",
+   "pages": {
+    "/": "<title>Byte.to - Some Release</title><img src=\"/widgets/button.php?aGFzaA==\">"
+   },
+   "links": [
+    "https://byte.to/go.php?hash=aGFzaA=="
+   ]
+  }
+ },
+ {
+  "name": "clictune.com",
+  "class": "ClictuneCom",
+  "kind": "decrypter",
+  "hosts": [
+   "clictune.com",
+   "dlink4.com",
+   "dlink8.com",
+   "mylinks.xyz"
+  ],
+  "match": "/([A-Za-z0-9]+)$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "redirect/\\?url=(http[^\"]+)\"",
+    "var": "f",
+    "decode": "url"
+   },
+   {
+    "op": "link",
+    "var": "f"
+   }
+  ],
+  "test": {
+   "url": "https://clictune.com/AbC12",
+   "pages": {
+    "/AbC12": "<a href=\"/redirect/?url=https%3A%2F%2Fexample.net%2Ffile\">go</a>"
+   },
+   "links": [
+    "https://example.net/file"
+   ]
+  }
+ },
+ {
+  "name": "v.douyin.com",
+  "class": "DouyinComCrawler",
+  "kind": "decrypter",
+  "hosts": [
+   "douyin.com"
+  ],
+  "match": "v\\.douyin\\.com/[A-Za-z0-9]+/?",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://v.douyin.com/AbC12/",
+   "pages": {
+    "/AbC12/": "REDIRECT https://www.douyin.com/video/123"
+   },
+   "links": [
+    "https://www.douyin.com/video/123"
+   ]
+  }
+ },
+ {
+  "name": "streamable.com",
+  "class": "StreamableCom",
+  "kind": "hoster",
+  "hosts": [
+   "streamable.com"
+  ],
+  "match": "streamable\\.com/(?:[a-z]/)?([A-Za-z0-9\\-_]+)$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://api.streamable.com/videos/{id1}",
+    "header": {
+     "Accept": "application/json"
+    }
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "status=410"
+   },
+   {
+    "op": "json",
+    "path": "title",
+    "var": "title",
+    "optional": true
+   },
+   {
+    "op": "json",
+    "path": "files.mp4.url",
+    "var": "raw"
+   },
+   {
+    "op": "replace",
+    "re": "^https?:(https?://)",
+    "in": "raw",
+    "var": "dl",
+    "value": "${1}"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://streamable.com/moo",
+   "pages": {
+    "/videos/moo": "{\"status\": 2, \"title\": \"Please don't eat me!\", \"files\": {\"mp4\": {\"url\": \"https:https://cdn.streamable.com/video/a.mp4?Expires=1\", \"size\": 0}, \"original\": {\"url\": null, \"size\": 34220382}}}"
+   },
+   "file": "https://cdn.streamable.com/video/a.mp4?Expires=1",
+   "name": "Please don't eat me!.mp4"
+  }
  }
 ]
