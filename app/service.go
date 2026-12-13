@@ -111,16 +111,24 @@ func DefaultPaths() (Paths, error) {
 
 func NewService(version string, p Paths) (*Service, error) {
 	var eng *engine.Engine
+	var acc *accounts.Manager
 	reg := all.RegistryWith(func() nzb.Server {
 		if eng == nil {
 			return nzb.Server{}
 		}
 		st := eng.Settings()
 		return nzb.Server{Host: st.UsenetHost, Port: st.UsenetPort, TLS: st.UsenetTLS, Connections: st.UsenetConnections}
+	}, func(host string) bool {
+		if acc == nil {
+			return false
+		}
+		_, _, ok := acc.Credentials(host)
+		return ok
 	})
 	svc, err := NewServiceWith(version, p, reg)
 	if svc != nil {
 		eng = svc.eng
+		acc = svc.accounts
 	}
 	return svc, err
 }

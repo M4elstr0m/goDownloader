@@ -5,6 +5,7 @@ import (
 	"godownloader/plugins/archiveorg"
 	"godownloader/plugins/bandcamp"
 	"godownloader/plugins/dailymotion"
+	"godownloader/plugins/debrid"
 	"godownloader/plugins/dropbox"
 	"godownloader/plugins/ftp"
 	"godownloader/plugins/gofile"
@@ -16,21 +17,22 @@ import (
 	"godownloader/plugins/mega"
 	"godownloader/plugins/nzb"
 	"godownloader/plugins/paste"
-	"godownloader/plugins/recipe"
 	"godownloader/plugins/pixeldrain"
+	"godownloader/plugins/recipe"
 	"godownloader/plugins/soundcloud"
 	"godownloader/plugins/vimeo"
 	"godownloader/plugins/web"
 	"godownloader/plugins/xfs"
 )
 
-func Registry() *plugin.Registry { return RegistryWith(nil) }
+func Registry() *plugin.Registry { return RegistryWith(nil, nil) }
 
-func RegistryWith(usenet func() nzb.Server) *plugin.Registry {
+func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *plugin.Registry {
 	if usenet == nil {
 		usenet = func() nzb.Server { return nzb.Server{} }
 	}
 	r := &plugin.Registry{}
+	r.Register(debrid.New(hasAccount))
 	r.Register(nzb.New(usenet))
 	r.Register(pixeldrain.New())
 	r.Register(dropbox.New())

@@ -33,6 +33,7 @@ add("imgur", ["imgur.com"])
 add("paste", ["pastebin.com", "rentry.co", "rentry.org", "paste.ee", "hastebin.com", "controlc.com", "justpaste.it", "pastes.io"])
 add("kvs", go_strings("plugins/kvs/domains.go"))
 add("hls", ["m3u8"])
+add("debrid (needs your account token)", ["real-debrid.com", "alldebrid.com", "premiumize.me"])
 
 import json
 recipe_classes = {}
