@@ -672,8 +672,8 @@ func (r *Recipe) exec(ctx context.Context, s *state, steps []compiled, u *url.UR
 			if st.If != "" && !s.cond(st.If) {
 				continue
 			}
-			if list := s.lists[st.Var]; st.Var != "" && len(list) > 0 {
-				for _, v := range list {
+			if st.Var != "" {
+				for _, v := range s.lists[st.Var] {
 					if abs := s.absolute(v); abs != "" && !s.seen[abs] {
 						s.seen[abs] = true
 						s.out.Items = append(s.out.Items, &plugin.Resolved{Source: u.String(), Name: plugin.Sanitize(nameFromURL(abs)), URL: abs, Header: refererHeader(u)})
