@@ -1,0 +1,324 @@
+package uitest
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"godownloader/engine"
+)
+
+func (p *page) grabAndStart(urls ...string) {
+	p.t.Helper()
+	p.addLinks(strings.Join(urls, "\n"))
+	p.waitJS(fmt.Sprintf(`document.querySelectorAll('#panel-grabber tr.link').length === %d`, len(urls)))
+	p.click("grabber-start-all")
+}
+
+func TestLayoutMatchesReference(t *testing.T) {
+	p := newPage(t)
+	if got := p.texts("#menubar .menu-title"); !reflect.DeepEqual(got, []string{"File", "Settings", "Tools", "Help"}) {
+		t.Fatalf("menus: %v", got)
+	}
+	for _, id := range []string{"start", "pause", "stop", "move-top", "move-up", "move-down", "move-bottom", "clipboard", "reconnect", "premium", "clear", "update", "help"} {
+		if !p.exists(sel("tb-" + id)) {
+			t.Errorf("toolbar button %s missing", id)
+		}
+	}
+	if got := p.texts("#tabs .tab"); !reflect.DeepEqual(got, []string{"Downloads", "LinkGrabber"}) {
+		t.Fatalf("tabs: %v", got)
+	}
+	want := []string{"Name", "Size", "Hoster", "Connection", "Status", "Speed", "ETA", "Bytes Loaded", "Progress", "Save to", "Comment"}
+	if got := p.texts("#panel-downloads th"); !reflect.DeepEqual(got, want) {
+		t.Fatalf("download columns: %v", got)
+	}
+	if !strings.Contains(p.text("downloads-overview"), "Download Overview") {
+		t.Fatal("overview title")
+	}
+	for _, l := range []string{"Package(s):", "Link(s):", "Total Bytes:", "Downloadspeed:", "Bytes loaded:", "Remaining Bytes:", "ETA:", "Running Downloads:", "Open Connections:"} {
+		if !strings.Contains(p.text("downloads-overview"), l) {
+			t.Errorf("overview lacks %s", l)
+		}
+	}
+	p.click("tab-grabber")
+	if got := p.texts("#panel-grabber th"); !reflect.DeepEqual(got, []string{"Name", "Save to", "Size", "Hoster", "Availability"}) {
+		t.Fatalf("grabber columns: %v", got)
+	}
+	for _, s := range []string{"Views", "File Types", "Hoster"} {
+		if !strings.Contains(p.text("grabber-views"), s) {
+			t.Errorf("views panel lacks %s", s)
+		}
+	}
+	if !p.exists(sel("grabber-start-all")) || !p.exists(sel("grabber-add")) {
+		t.Fatal("grabber bottom bar")
+	}
+	var disabled bool
+	p.eval(`document.querySelector('[data-testid=grabber-start-all]').disabled`, &disabled)
+	if !disabled {
+		t.Fatal("Start all Downloads must be disabled while the grabber is empty")
+	}
+	var unavailable bool
+	p.eval(`document.querySelector('[data-testid=tb-clipboard]').disabled`, &unavailable)
+	if !unavailable {
+		t.Fatal("unimplemented toolbar toggles must be disabled")
+	}
+}
+
+func TestMenus(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-File")
+	got := p.texts(`[data-testid="menu-File"] .menu-item`)
+	if len(got) != 5 || !strings.HasPrefix(got[0], "Analyse Text with Links") || !strings.HasPrefix(got[4], "Exit") {
+		t.Fatalf("file menu: %v", got)
+	}
+	p.click("menu-File-Analyse-Text-with-Links")
+	p.waitJS(`document.querySelector('[data-testid=add-dialog]').open`)
+	p.click("add-cancel")
+
+	p.click("menu-title-Settings")
+	p.setValue("menu-Settings-Max-simultaneous-Downloads-input", "5")
+	p.eval(`(() => { const i = document.querySelector('[data-testid=menu-Settings-Max-simultaneous-Downloads-input]'); i.dispatchEvent(new Event('change', {bubbles: true})); return true })()`, nil)
+	p.waitJS(`window.__godl.store.settings.maxParallel === 5`)
+	p.setValue("menu-Settings-Max-Chunks-per-Download-input", "3")
+	p.eval(`(() => { const i = document.querySelector('[data-testid=menu-Settings-Max-Chunks-per-Download-input]'); i.dispatchEvent(new Event('change', {bubbles: true})); return true })()`, nil)
+	p.waitJS(`window.__godl.store.settings.chunks === 3`)
+	p.run()
+	s := p.svc.Settings()
+	if s.MaxParallel != 5 || s.Chunks != 3 {
+		t.Fatalf("engine settings not updated: %+v", s)
+	}
+	if m := p.settingsFile(); m == nil || m["maxParallel"].(float64) != 5 {
+		t.Fatalf("settings not persisted: %v", m)
+	}
+
+	p.click("menu-Settings-Speed-Limit-KiB-s--check")
+	p.setValue("menu-Settings-Speed-Limit-KiB-s--input", "128")
+	p.eval(`(() => { const i = document.querySelector('[data-testid="menu-Settings-Speed-Limit-KiB-s--input"]'); i.dispatchEvent(new Event('change', {bubbles: true})); return true })()`, nil)
+	p.waitJS(`window.__godl.store.settings.speedLimit === 131072 && window.__godl.store.settings.speedLimitOn`)
+
+	p.click("menu-title-Help")
+	p.click("menu-Help-About-goDownloader")
+	p.waitJS(`document.querySelector('[data-testid=about-dialog]').open`)
+	if !strings.Contains(p.text("about-unofficial"), "not affiliated") {
+		t.Fatal("about must state the project is unofficial")
+	}
+	if !strings.Contains(p.text("about-disclaimer"), "as is") {
+		t.Fatal("about must show the disclaimer")
+	}
+	p.click("about-close")
+}
+
+func TestGrabberToDownloadsFlow(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(strings.Join([]string{p.fileURL("/files/alpha.zip"), p.fileURL("/files/beta.mp4"), p.fileURL("/nothing/gone.bin")}, "\n"),
+		[2]string{"add-comment", "from test"})
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 3`)
+	if p.exists("#panel-downloads tr.link") {
+		t.Fatal("grabbed links must not appear in downloads yet")
+	}
+	if !p.exists(`#panel-grabber .tab, [data-testid=tab-grabber].active`) {
+		t.Fatal("must switch to the LinkGrabber tab")
+	}
+	if got := p.texts("#panel-grabber tr.package td.name"); len(got) != 1 || !strings.Contains(got[0], "Various Package [3]") {
+		t.Fatalf("package row: %v", got)
+	}
+	avail := p.texts(`#panel-grabber tr.link td[data-col=avail]`)
+	if strings.Join(avail, ",") != "Online,Online,Offline" {
+		t.Fatalf("availability: %v", avail)
+	}
+	ov := p.text("grabber-overview")
+	for _, s := range []string{"Link(s):\n3", "Online:\n2", "Offline:\n1"} {
+		if !strings.Contains(strings.ReplaceAll(ov, "\n\n", "\n"), s) {
+			t.Errorf("grabber overview lacks %q in %q", s, ov)
+		}
+	}
+	if !strings.Contains(p.text("grabber-views"), "Archives (1)") || !strings.Contains(p.text("grabber-views"), "Video (1)") {
+		t.Fatalf("views: %s", p.text("grabber-views"))
+	}
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 2`)
+	if p.count("#panel-grabber tr.link") != 1 {
+		t.Fatal("offline link must remain in the grabber")
+	}
+	if got := p.texts("#panel-downloads tr.link td[data-col=progress]"); got[0] != "100.00 %" {
+		t.Fatalf("progress: %v", got)
+	}
+	if got := p.texts("#panel-downloads tr.link td[data-col=status]"); got[0] != "Finished" {
+		t.Fatalf("status: %v", got)
+	}
+	if got := p.texts("#panel-downloads tr.link td[data-col=comment]"); got[0] != "from test" {
+		t.Fatalf("comment: %v", got)
+	}
+	for _, n := range []string{"alpha.zip", "beta.mp4"} {
+		fi, err := os.Stat(filepath.Join(p.dl, n))
+		if err != nil || fi.Size() != 200_000 {
+			t.Fatalf("%s: %v", n, err)
+		}
+	}
+	p.click("tb-clear")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 0`)
+}
+
+func TestSelectionMoveContextAndSearch(t *testing.T) {
+	p := newPage(t)
+	for _, n := range []string{"a.bin", "b.bin", "c.bin", "d.bin"} {
+		p.addLinks(p.fileURL("/files/"+n), [2]string{"add-package", "pkg"})
+		p.waitJS(fmt.Sprintf(`[...document.querySelectorAll('#panel-grabber tr.link td.name')].some(e => e.innerText.includes('%s'))`, n))
+	}
+	p.click("tab-grabber")
+	p.eval(`window.__godl.store.links.size`, nil)
+	p.eval(`document.querySelector('#panel-grabber tr.link').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 100, clientY: 100})); true`, nil)
+	p.click("ctx-add")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 1`)
+	if p.svc.Running() {
+		t.Fatal("adding to the download list must not start it")
+	}
+	p.click("tab-grabber")
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 4`)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 4`)
+
+	names := func() string { return strings.Join(p.texts("#panel-downloads tr.link td.name"), ",") }
+	if names() != "a.bin,b.bin,c.bin,d.bin" {
+		t.Fatal(names())
+	}
+	p.eval(`document.querySelectorAll('#panel-downloads tr.link')[3].click(); true`, nil)
+	p.click("tb-move-top")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link td.name').innerText.includes('d.bin')`)
+	p.click("tb-move-down")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link td.name')[1].innerText.includes('d.bin')`)
+	p.click("tb-move-bottom")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link td.name')[3].innerText.includes('d.bin')`)
+
+	p.eval(`document.querySelectorAll('#panel-downloads tr.link')[0].click(); document.querySelectorAll('#panel-downloads tr.link')[2].dispatchEvent(new MouseEvent('click', {bubbles: true, shiftKey: true})); true`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link.selected').length === 3`)
+	p.eval(`document.querySelectorAll('#panel-downloads tr.link')[1].dispatchEvent(new MouseEvent('click', {bubbles: true, ctrlKey: true})); true`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link.selected').length === 2`)
+
+	p.run()
+	p.eval(`(() => { const i = document.querySelector('[data-testid=downloads-search]'); i.value = 'c.b'; i.dispatchEvent(new Event('input', {bubbles: true})); return true })()`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 1`)
+	if got := names(); got != "c.bin" {
+		t.Fatalf("search result: %s", got)
+	}
+	p.eval(`(() => { const i = document.querySelector('[data-testid=downloads-search]'); i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true})); return true })()`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 4`)
+
+	p.eval(`document.querySelector('#panel-downloads tr.link').click(); document.querySelector('#panel-downloads tr.link').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 50, clientY: 50})); true`, nil)
+	p.click("ctx-remove")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 3`)
+}
+
+func TestPackageCollapseAndFilterCombo(t *testing.T) {
+	p := newPage(t)
+	p.grabAndStart(p.fileURL("/files/one.bin"), p.fileURL("/files/two.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 2`)
+	p.eval(`document.querySelector('#panel-downloads [data-twisty]').click(); true`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 0`)
+	p.eval(`document.querySelector('#panel-downloads [data-twisty]').click(); true`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 2`)
+	p.eval(`(() => { const s = document.querySelector('[data-testid=downloads-filter]'); s.value = 'failed'; s.dispatchEvent(new Event('change', {bubbles: true})); return true })()`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 0`)
+	p.eval(`(() => { const s = document.querySelector('[data-testid=downloads-filter]'); s.value = 'finished'; s.dispatchEvent(new Event('change', {bubbles: true})); return true })()`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 2`)
+}
+
+func TestRunningStateStopPauseStart(t *testing.T) {
+	p := newPage(t)
+	p.grabAndStart(p.fileURL("/slow/big.iso"))
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=downloading]')`)
+	p.waitJS(`document.querySelector('#panel-downloads td[data-col=speed]') && document.querySelector('#panel-downloads tr.link td[data-col=speed]').innerText.endsWith('/s')`)
+	if got := p.texts("#panel-downloads tr.link td[data-col=status]")[0]; got != "Running" {
+		t.Fatalf("status %q", got)
+	}
+	if !strings.Contains(p.text("status-summary"), "1 running") {
+		t.Fatal(p.text("status-summary"))
+	}
+	p.click("tb-pause")
+	p.waitJS(`document.querySelector('[data-testid=tb-pause]').classList.contains('pressed')`)
+	if !p.svc.Settings().Paused {
+		t.Fatal("engine not paused")
+	}
+	p.click("tb-pause")
+	p.waitJS(`!document.querySelector('[data-testid=tb-pause]').classList.contains('pressed')`)
+
+	p.click("tb-stop")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=queued]')`)
+	if p.svc.Running() {
+		t.Fatal("engine still running after Stop")
+	}
+	p.click("tb-start")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=finished]')`)
+	fi, err := os.Stat(filepath.Join(p.dl, "big.iso"))
+	if err != nil || fi.Size() != 4<<20 {
+		t.Fatalf("resumed download: %v", err)
+	}
+}
+
+func TestContextMenuStopResetOnRunning(t *testing.T) {
+	p := newPage(t)
+	p.grabAndStart(p.fileURL("/slow/ctx.iso"))
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=downloading]')`)
+	p.eval(`document.querySelector('#panel-downloads tr.link').click(); document.querySelector('#panel-downloads tr.link').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 60, clientY: 60})); true`, nil)
+	p.click("ctx-stop")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=paused]')`)
+	if got := p.texts("#panel-downloads tr.link td[data-col=status]")[0]; got != "Stopped" {
+		t.Fatalf("status %q", got)
+	}
+	p.eval(`document.querySelector('#panel-downloads tr.link').click(); document.querySelector('#panel-downloads tr.link').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 60, clientY: 60})); true`, nil)
+	p.click("ctx-start")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=finished]')`)
+}
+
+func TestSettingsTab(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.waitJS(`document.querySelector('[data-testid=tab-settings]')`)
+	p.waitJS(`document.querySelector('#panel-settings').classList.contains('active')`)
+	if !strings.Contains(p.text("settings-general"), "Download Folder") || !strings.Contains(p.text("settings-general"), "Max. simultaneous Downloads") {
+		t.Fatal(p.text("settings-general"))
+	}
+	if !p.exists(sel("cat-General")) || !p.exists(sel("cat-Plugins")) {
+		t.Fatal("category list")
+	}
+	p.setValue("set-parallel", "7")
+	p.eval(`document.querySelector('[data-testid=set-parallel]').dispatchEvent(new Event('change', {bubbles: true})); true`, nil)
+	p.waitJS(`window.__godl.store.settings.maxParallel === 7`)
+	p.setValue("set-remove", "immediately")
+	p.eval(`document.querySelector('[data-testid=set-remove]').dispatchEvent(new Event('change', {bubbles: true})); true`, nil)
+	p.waitJS(`window.__godl.store.settings.removeFinished === 'immediately'`)
+	p.setValue("set-dir", p.dl+"/sub")
+	p.eval(`document.querySelector('[data-testid=set-dir]').dispatchEvent(new Event('change', {bubbles: true})); true`, nil)
+	p.waitJS(`window.__godl.store.settings.downloadDir.endsWith('/sub')`)
+	if s := p.svc.Settings(); s.MaxParallel != 7 || s.RemoveFinished != engine.RemoveImmediately || !strings.HasSuffix(s.DownloadDir, "/sub") {
+		t.Fatalf("%+v", s)
+	}
+	p.click("tab-settings-close")
+	p.waitJS(`!document.querySelector('[data-testid=tab-settings]')`)
+	p.waitJS(`document.querySelector('#panel-downloads').classList.contains('active')`)
+
+	p.addLinks(p.fileURL("/files/sub.bin"))
+	p.waitJS(`document.querySelector('[data-testid=add-dir]') && true`)
+	var dir string
+	p.eval(`document.querySelector('[data-testid=add-dir]').value`, &dir)
+	if !strings.HasSuffix(dir, "/sub") {
+		t.Fatalf("add dialog must default to the configured folder, got %q", dir)
+	}
+}
+
+func TestAddDialogValidationAndCancel(t *testing.T) {
+	p := newPage(t)
+	p.eval(`document.dispatchEvent(new KeyboardEvent('keydown', {key: 'l', ctrlKey: true, bubbles: true})); true`, nil)
+	p.waitJS(`document.querySelector('[data-testid=add-dialog]').open`)
+	p.setValue("add-text", "no links in here")
+	p.click("add-continue")
+	p.waitJS(`document.querySelector('[data-testid=add-error]').innerText.includes('No links')`)
+	p.click("add-cancel")
+	p.waitJS(`!document.querySelector('[data-testid=add-dialog]').open`)
+	p.click("downloads-add")
+	p.waitJS(`document.querySelector('[data-testid=add-dialog]').open`)
+}

@@ -7,48 +7,34 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="toolbar">
-    <button id="add" class="primary">Add links</button>
-    <button id="pause" disabled>Pause</button>
-    <button id="resume" disabled>Resume</button>
-    <button id="remove" disabled>Remove</button>
-    <span class="spacer"></span>
-    <button id="about">About</button>
-  </div>
-  <nav class="tabs">
-    <button class="tab active" data-tab="downloads">Downloads</button>
-    <button class="tab" data-tab="grabber">LinkGrabber</button>
-    <button class="tab" data-tab="captchas">Captchas</button>
-    <button class="tab" data-tab="settings">Settings</button>
-    <button class="tab" data-tab="log">Log</button>
-  </nav>
-  <main>
-    <section id="downloads" class="panel active">
-      <table>
-        <colgroup><col style="width:32%"><col style="width:12%"><col style="width:22%"><col style="width:12%"><col style="width:11%"><col style="width:11%"></colgroup>
-        <thead><tr><th>Name</th><th>Status</th><th>Progress</th><th>Size</th><th>Speed</th><th>Host</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </section>
-    <section id="grabber" class="panel placeholder">LinkGrabber is not implemented yet. Links are currently added straight to the download list.</section>
-    <section id="captchas" class="panel placeholder">Captcha solving will happen in this app, in a seamless window. Not implemented yet.</section>
-    <section id="settings" class="panel placeholder">Settings are not implemented yet.</section>
-    <section id="log" class="panel placeholder">Log view is not implemented yet.</section>
+  <div id="menubar" role="menubar" data-testid="menubar"></div>
+  <div id="toolbar" data-testid="toolbar"></div>
+  <nav id="tabs" role="tablist" data-testid="tabs"></nav>
+  <main id="main">
+    <section id="panel-downloads" class="panel" data-testid="panel-downloads"></section>
+    <section id="panel-grabber" class="panel" data-testid="panel-grabber"></section>
+    <section id="panel-settings" class="panel" data-testid="panel-settings"></section>
   </main>
-  <div class="statusbar"><span id="count">0 links</span><span id="speed">0 B/s</span><span id="dir"></span></div>
+  <div id="statusbar" data-testid="statusbar"></div>
+  <div id="contextmenu" class="menu" hidden data-testid="contextmenu"></div>
 
-  <dialog id="addDialog">
-    <h2>Add links</h2>
-    <textarea id="urls" placeholder="One URL per line" spellcheck="false"></textarea>
-    <div id="addErrors" class="errors"></div>
-    <div class="actions"><button id="addCancel">Cancel</button><button id="addOk" class="primary">Add</button></div>
+  <dialog id="addDialog" data-testid="add-dialog">
+    <textarea id="addText" data-testid="add-text" placeholder="Enter Links, URLs, Websites, or any other text here..." spellcheck="false"></textarea>
+    <label class="field"><span>Download folder</span><input id="addDir" data-testid="add-dir" type="text"></label>
+    <label class="field"><span>Package name</span><input id="addPackage" data-testid="add-package" type="text" placeholder="Enter a Package name, or leave empty for auto mode"></label>
+    <label class="field"><span>Comment</span><input id="addComment" data-testid="add-comment" type="text" placeholder="Enter a comment or leave empty..."></label>
+    <div class="dialog-actions">
+      <span id="addError" class="error" data-testid="add-error"></span>
+      <button id="addContinue" data-testid="add-continue">Continue</button>
+      <button id="addCancel" data-testid="add-cancel">Cancel</button>
+    </div>
   </dialog>
 
-  <dialog id="aboutDialog">
-    <h2>About goDownloader <span id="version"></span></h2>
-    <p id="unofficial"></p>
-    <pre id="disclaimer"></pre>
-    <div class="actions"><button id="aboutClose" class="primary">Close</button></div>
+  <dialog id="aboutDialog" data-testid="about-dialog">
+    <h2>About goDownloader <span id="aboutVersion"></span></h2>
+    <p id="aboutUnofficial" data-testid="about-unofficial"></p>
+    <pre id="aboutDisclaimer" data-testid="about-disclaimer"></pre>
+    <div class="dialog-actions"><button id="aboutClose" data-testid="about-close">Ok</button></div>
   </dialog>
 
   <script type="module" src="app.js"></script>

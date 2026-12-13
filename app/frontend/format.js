@@ -1,0 +1,47 @@
+export function bytes(n) {
+  if (n == null || n < 0) return "~";
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return (i === 0 ? String(Math.round(n)) : n.toFixed(2)) + " " + u[i];
+}
+
+export function speed(n) {
+  return bytes(n || 0) + "/s";
+}
+
+export function eta(remaining, bps) {
+  if (!bps || remaining <= 0) return "~";
+  const s = Math.round(remaining / bps);
+  if (s < 60) return `${s} secs`;
+  if (s < 3600) return `${Math.floor(s / 60)} mins, ${s % 60} secs`;
+  return `${Math.floor(s / 3600)} hrs, ${Math.floor((s % 3600) / 60)} mins`;
+}
+
+export function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+export function statusText(l) {
+  switch (l.state) {
+    case "downloading": return "Running";
+    case "queued": return "Waiting";
+    case "paused": return "Stopped";
+    case "finished": return "Finished";
+    case "failed": return l.error ? `Failed: ${l.error}` : "Failed";
+    default: return l.state;
+  }
+}
+
+const types = {
+  Archives: ["zip", "rar", "7z", "tar", "gz", "bz2", "xz"],
+  Audio: ["mp3", "flac", "ogg", "wav", "m4a", "aac"],
+  Video: ["mp4", "mkv", "avi", "mov", "webm", "wmv"],
+  Images: ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg"],
+};
+
+export function fileType(name) {
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  for (const [k, list] of Object.entries(types)) if (list.includes(ext)) return k;
+  return "Other";
+}

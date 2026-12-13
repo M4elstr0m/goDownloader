@@ -38,8 +38,9 @@ type Service struct {
 	settingsPath string
 	emit         func(engine.Event)
 
-	mu   sync.Mutex
-	subs map[chan engine.Event]struct{}
+	mu         sync.Mutex
+	settingsMu sync.Mutex
+	subs       map[chan engine.Event]struct{}
 }
 
 type Paths struct {
@@ -168,6 +169,29 @@ func (s *Service) Move(ids []int, where string) { s.eng.Move(ids, where) }
 func (s *Service) Running() bool { return s.eng.Running() }
 
 func (s *Service) Settings() engine.Settings { return s.eng.Settings() }
+
+func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) {
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+	cur, err := json.Marshal(s.eng.Settings())
+	if err != nil {
+		return engine.Settings{}, err
+	}
+	merged := map[string]any{}
+	json.Unmarshal(cur, &merged)
+	for k, v := range patch {
+		merged[k] = v
+	}
+	b, err := json.Marshal(merged)
+	if err != nil {
+		return engine.Settings{}, err
+	}
+	var next engine.Settings
+	if err := json.Unmarshal(b, &next); err != nil {
+		return engine.Settings{}, err
+	}
+	return s.SetSettings(next), nil
+}
 
 func (s *Service) SetSettings(in engine.Settings) engine.Settings {
 	out := s.eng.SetSettings(in)

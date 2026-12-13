@@ -1,0 +1,359 @@
+import { call } from "./bridge.js";
+import { icon } from "./icons.js";
+import { bytes, speed, eta, esc, statusText, fileType } from "./format.js";
+import { store, subscribe, changed, linksIn, groups, matches, packageKey } from "./store.js";
+
+const $ = (id) => document.getElementById(id);
+let activeTab = "downloads";
+let settingsOpen = false;
+
+export function currentTab() {
+  return activeTab;
+}
+
+export function selectTab(name) {
+  activeTab = name;
+  renderTabs();
+  for (const p of ["downloads", "grabber", "settings"]) {
+    $(`panel-${p}`).classList.toggle("active", p === name);
+  }
+  changed();
+}
+
+function renderTabs() {
+  const t = [
+    ["downloads", "download", "Downloads"],
+    ["grabber", "grabber", "LinkGrabber"],
+  ];
+  if (settingsOpen) t.push(["settings", "settings", "Settings"]);
+  $("tabs").innerHTML = t
+    .map(([id, ic, label]) => `<div class="tab ${id === activeTab ? "active" : ""}" role="tab" data-tab="${id}" data-testid="tab-${id}">${icon(ic)}<span>${label}</span>${id === "settings" ? '<button class="close" data-testid="tab-settings-close" aria-label="Close settings">✕</button>' : ""}</div>`)
+    .join("");
+}
+
+export function openSettings() {
+  settingsOpen = true;
+  selectTab("settings");
+}
+
+function closeSettings() {
+  settingsOpen = false;
+  selectTab("downloads");
+}
+
+export function initTabs() {
+  $("tabs").addEventListener("click", (e) => {
+    if (e.target.closest(".close")) return closeSettings();
+    const tab = e.target.closest(".tab");
+    if (tab) selectTab(tab.dataset.tab);
+  });
+  renderTabs();
+}
+
+const dlCols = [
+  ["name", "Name", 26], ["size", "Size", 8], ["host", "Hoster", 9], ["conn", "Connection", 8], ["status", "Status", 10],
+  ["speed", "Speed", 8], ["eta", "ETA", 8], ["loaded", "Bytes Loaded", 9], ["progress", "Progress", 12], ["dest", "Save to", 14], ["comment", "Comment", 8],
+];
+const lgCols = [["name", "Name", 40], ["dest", "Save to", 26], ["size", "Size", 10], ["host", "Hoster", 12], ["avail", "Availability", 12]];
+
+function isSelected(l) {
+  return store.selection.has(l.id);
+}
+
+function cells(tab, l) {
+  const remaining = l.size > 0 ? l.size - l.done : -1;
+  const pct = l.size > 0 ? Math.min(100, (l.done / l.size) * 100) : 0;
+  const dir = l.dest ? l.dest.replace(/[\\/][^\\/]*$/, "") : "";
+  const bar = `<div class="bar ${l.state === "finished" ? "done" : ""}"><i style="width:${pct}%"></i><span>${pct.toFixed(2)} %</span></div>`;
+  const avail = l.online ? "Online" : "Offline";
+  return {
+    name: `<span class="cell-icon">${icon("file")}</span>${esc(l.name)}`,
+    size: bytes(l.size),
+    host: esc(l.host),
+    conn: l.connections ? String(l.connections) : "",
+    status: esc(statusText(l)),
+    speed: l.state === "downloading" ? speed(l.speed) : "",
+    eta: l.state === "downloading" ? eta(remaining, l.speed) : "",
+    loaded: bytes(l.done),
+    progress: bar,
+    dest: esc(dir),
+    comment: esc(l.comment || ""),
+    avail: `<span class="${l.online ? "" : "st-offline"}">${avail}</span>`,
+  };
+}
+
+function statusClass(l) {
+  return l.state === "failed" ? "st-failed" : l.state === "finished" ? "st-finished" : l.state === "paused" ? "st-paused" : "";
+}
+
+function packageCells(tab, g) {
+  const size = g.links.reduce((n, l) => n + (l.size > 0 ? l.size : 0), 0);
+  const done = g.links.reduce((n, l) => n + l.done, 0);
+  const finished = g.links.filter((l) => l.state === "finished").length;
+  const spd = g.links.reduce((n, l) => n + (l.state === "downloading" ? l.speed : 0), 0);
+  const pct = size > 0 ? Math.min(100, (done / size) * 100) : 0;
+  const base = Object.fromEntries((tab === "downloads" ? dlCols : lgCols).map(([k]) => [k, ""]));
+  return {
+    ...base,
+    size: bytes(size),
+    status: tab === "downloads" ? `${finished} / ${g.links.length}` : "",
+    speed: spd ? speed(spd) : "",
+    loaded: bytes(done),
+    progress: `<div class="bar ${finished === g.links.length ? "done" : ""}"><i style="width:${pct}%"></i><span>${pct.toFixed(2)} %</span></div>`,
+    avail: tab === "grabber" ? `${g.links.filter((l) => l.online).length} online` : "",
+  };
+}
+
+function renderTable(tab, cols, list) {
+  const f = store.filters[tab];
+  const gs = groups(list);
+  let html = `<colgroup>${cols.map(([, , w]) => `<col style="width:${w}%">`).join("")}</colgroup><thead><tr>${cols.map(([k, t]) => `<th data-col="${k}">${t}</th>`).join("")}</tr></thead><tbody>`;
+  let rows = 0;
+  for (const g of gs) {
+    const visible = g.links.filter((l) => matches(l, f) && (tab !== "grabber" || (passesViews(l, f))));
+    if (!visible.length) continue;
+    const key = packageKey(tab, g.name);
+    const collapsed = store.collapsed.has(key);
+    const pc = packageCells(tab, { name: g.name, links: visible });
+    const allSel = visible.every(isSelected);
+    html += `<tr class="row package ${allSel ? "selected" : ""}" data-pkg="${esc(g.name)}" data-testid="pkg-${esc(g.name)}">`;
+    cols.forEach(([k], i) => {
+      html += `<td data-col="${k}" class="${i === 0 ? "name" : ""}">${i === 0 ? `<span class="twisty" data-twisty>${collapsed ? "▸" : "▾"}</span><span class="cell-icon">${icon("package")}</span>${esc(g.name)} [${visible.length}]` : pc[k]}</td>`;
+    });
+    html += "</tr>";
+    rows++;
+    if (collapsed) continue;
+    for (const l of visible) {
+      const c = cells(tab, l);
+      html += `<tr class="row link ${isSelected(l) ? "selected" : ""}" data-id="${l.id}" data-testid="row-${l.id}" data-state="${l.state}">`;
+      cols.forEach(([k]) => {
+        const cls = (k === "status" ? statusClass(l) : "") + (["size", "speed", "loaded"].includes(k) ? " num" : "") + (k === "name" ? " name" : "");
+        html += `<td class="${cls}" data-col="${k}">${c[k]}</td>`;
+      });
+      html += "</tr>";
+      rows++;
+    }
+  }
+  html += "</tbody>";
+  if (!rows) html += "";
+  return { html, rows };
+}
+
+function passesViews(l, f) {
+  if (f.types.size && !f.types.has(fileType(l.name))) return false;
+  if (f.hosters.size && !f.hosters.has(l.host)) return false;
+  return true;
+}
+
+function overviewDownloads(list) {
+  const pkgs = new Set(list.map((l) => l.package)).size;
+  const total = list.reduce((n, l) => n + (l.size > 0 ? l.size : 0), 0);
+  const done = list.reduce((n, l) => n + l.done, 0);
+  const run = list.filter((l) => l.state === "downloading");
+  const spd = run.reduce((n, l) => n + l.speed, 0);
+  const conns = run.reduce((n, l) => n + l.connections, 0);
+  const kv = [
+    ["Package(s)", pkgs, "pkgs"], ["Total Bytes", bytes(total), "total"], ["Bytes loaded", bytes(done), "loaded"], ["ETA", eta(total - done, spd), "eta"],
+    ["Link(s)", list.length, "links"], ["Downloadspeed", speed(spd), "speed"], ["Remaining Bytes", bytes(total - done), "remaining"], ["Running Downloads", run.length, "running"],
+    ["Open Connections", conns, "conns"],
+  ];
+  return `<h3>${icon("download")}Download Overview</h3><div class="overview-grid">${kv.map(([k, v, id]) => `<span class="k">${k}:</span><b data-testid="ov-${id}">${v}</b>`).join("")}</div>`;
+}
+
+function overviewGrabber(list) {
+  const pkgs = new Set(list.map((l) => l.package)).size;
+  const total = list.reduce((n, l) => n + (l.size > 0 ? l.size : 0), 0);
+  const hosters = new Set(list.map((l) => l.host)).size;
+  const online = list.filter((l) => l.online).length;
+  const kv = [["Package(s)", pkgs, "pkgs"], ["Total Bytes", bytes(total), "total"], ["Hoster(s)", hosters, "hosters"], ["Link(s)", list.length, "links"], ["Online", online, "online"], ["Offline", list.length - online, "offline"]];
+  return `<h3>${icon("download")}Overview</h3><div class="overview-grid">${kv.map(([k, v, id]) => `<span class="k">${k}:</span><b data-testid="ov-${id}">${v}</b>`).join("")}</div>`;
+}
+
+function bottomBar(tab) {
+  const f = store.filters[tab];
+  const fields = [["name", "File Name"], ["host", "Hoster"], ["package", "Package Name"], ["comment", "Comment"]];
+  const fieldKey = { name: "name", host: "hoster", package: "package", comment: "comment" };
+  const sel = `<select data-testid="${tab}-search-field">${fields.map(([k, t]) => `<option value="${fieldKey[k]}" ${f.field === fieldKey[k] ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+  const mode =
+    tab === "downloads"
+      ? `<select data-testid="downloads-filter"><option value="all" ${f.mode === "all" ? "selected" : ""}>All Downloads</option><option value="running" ${f.mode === "running" ? "selected" : ""}>Running Downloads</option><option value="finished" ${f.mode === "finished" ? "selected" : ""}>Finished Downloads</option><option value="failed" ${f.mode === "failed" ? "selected" : ""}>Failed Downloads</option></select>`
+      : `<button data-testid="grabber-start-all" ${linksIn("grabber").some((l) => l.online) ? "" : "disabled"}>${icon("play")}Start all Downloads</button>`;
+  return `<button data-testid="${tab}-add">${icon("add")}Add New Links</button>${sel}<input type="text" data-testid="${tab}-search" placeholder="Please enter the file name you are looking for..." value="${esc(f.text)}">${mode}`;
+}
+
+function renderViews() {
+  const list = linksIn("grabber");
+  const f = store.filters.grabber;
+  const count = (fn) => list.reduce((m, l) => m.set(fn(l), (m.get(fn(l)) || 0) + 1), new Map());
+  const ft = count((l) => fileType(l.name));
+  const hs = count((l) => l.host);
+  const section = (title, map, set, kind) => `<h3>${title}</h3>${[...map].map(([k, n]) => `<div class="view-row"><label for="v-${kind}-${esc(k)}">${esc(k)} (${n})</label><input type="checkbox" id="v-${kind}-${esc(k)}" data-view="${kind}" data-value="${esc(k)}" data-testid="view-${kind}-${esc(k)}" ${set.has(k) ? "checked" : ""}></div>`).join("")}`;
+  return `<h3>Views</h3>${section("File Types", ft, f.types, "type")}${section("Hoster", hs, f.hosters, "host")}`;
+}
+
+let stable = { downloads: "", grabber: "" };
+function setHTML(el, html, key) {
+  if (stable[key] === html) return;
+  stable[key] = html;
+  el.innerHTML = html;
+}
+
+function keepFocus(root, fn) {
+  const a = document.activeElement;
+  const id = a && root.contains(a) ? a.dataset.testid : null;
+  const pos = a && a.selectionStart != null ? a.selectionStart : null;
+  fn();
+  if (id) {
+    const n = root.querySelector(`[data-testid="${id}"]`);
+    if (n) {
+      n.focus();
+      if (pos != null && n.setSelectionRange) n.setSelectionRange(pos, pos);
+    }
+  }
+}
+
+function build(panelId, tab) {
+  const el = $(panelId);
+  if (el.dataset.built) return;
+  el.dataset.built = "1";
+  el.innerHTML =
+    tab === "downloads"
+      ? `<div class="table-wrap" data-testid="downloads-table-wrap"><table data-testid="downloads-table"></table></div><div class="overview" data-testid="downloads-overview"></div><div class="bottombar" data-testid="downloads-bottom"></div>`
+      : `<div class="split"><div class="table-wrap"><table data-testid="grabber-table"></table></div><aside class="views" data-testid="grabber-views"></aside></div><div class="overview" data-testid="grabber-overview"></div><div class="bottombar" data-testid="grabber-bottom"></div>`;
+}
+
+export function renderAll() {
+  build("panel-downloads", "downloads");
+  build("panel-grabber", "grabber");
+  const dl = linksIn("downloads").filter((l) => {
+    const m = store.filters.downloads.mode;
+    return m === "all" || (m === "running" && l.state === "downloading") || (m === "finished" && l.state === "finished") || (m === "failed" && l.state === "failed");
+  });
+  const lg = linksIn("grabber");
+
+  const d = renderTable("downloads", dlCols, dl);
+  const dp = $("panel-downloads");
+  const dt = dp.querySelector("table");
+  const dsc = dp.querySelector(".table-wrap").scrollTop;
+  setHTML(dt, d.html, "downloads");
+  dp.querySelector(".table-wrap").scrollTop = dsc;
+  dp.querySelector(".overview").innerHTML = overviewDownloads(linksIn("downloads"));
+  keepFocus(dp.querySelector(".bottombar"), () => setHTML(dp.querySelector(".bottombar"), bottomBar("downloads"), "dbb"));
+
+  const g = renderTable("grabber", lgCols, lg);
+  const gp = $("panel-grabber");
+  setHTML(gp.querySelector("table"), g.html, "grabber");
+  setHTML(gp.querySelector(".views"), renderViews(), "views");
+  gp.querySelector(".overview").innerHTML = overviewGrabber(lg);
+  keepFocus(gp.querySelector(".bottombar"), () => setHTML(gp.querySelector(".bottombar"), bottomBar("grabber"), "gbb"));
+
+  updateToolbar();
+}
+
+function selectedIds() {
+  return [...store.selection].filter((id) => store.links.has(id));
+}
+
+function visibleIds(tab) {
+  return [...$(`panel-${tab}`).querySelectorAll("tr.link")].map((r) => Number(r.dataset.id));
+}
+
+export function initTables(handlers) {
+  for (const tab of ["downloads", "grabber"]) {
+    const panel = $(`panel-${tab}`);
+    panel.addEventListener("click", (e) => {
+      const twisty = e.target.closest("[data-twisty]");
+      const row = e.target.closest("tr.row");
+      if (twisty && row) {
+        const key = packageKey(tab, row.dataset.pkg);
+        store.collapsed.has(key) ? store.collapsed.delete(key) : store.collapsed.add(key);
+        return changed();
+      }
+      if (row) return selectRow(tab, row, e);
+      const btn = e.target.closest("button");
+      if (btn?.dataset.testid === `${tab}-add`) handlers.openAdd();
+      if (btn?.dataset.testid === "grabber-start-all") handlers.startAllGrabbed();
+    });
+    panel.addEventListener("contextmenu", (e) => {
+      const row = e.target.closest("tr.row");
+      if (!row) return;
+      e.preventDefault();
+      if (!rowSelected(row)) selectRow(tab, row, {});
+      handlers.contextMenu(tab, e.clientX, e.clientY);
+    });
+    panel.addEventListener("input", (e) => {
+      const t = e.target.dataset.testid;
+      if (t === `${tab}-search`) {
+        store.filters[tab].text = e.target.value;
+        changed();
+      }
+    });
+    panel.addEventListener("change", (e) => {
+      const t = e.target.dataset.testid;
+      if (t === `${tab}-search-field`) store.filters[tab].field = e.target.value;
+      else if (t === "downloads-filter") store.filters.downloads.mode = e.target.value;
+      else if (e.target.dataset.view === "type") toggle(store.filters.grabber.types, e.target.dataset.value, e.target.checked);
+      else if (e.target.dataset.view === "host") toggle(store.filters.grabber.hosters, e.target.dataset.value, e.target.checked);
+      else return;
+      changed();
+    });
+  }
+  subscribe(renderAll);
+}
+
+function toggle(set, v, on) {
+  on ? set.add(v) : set.delete(v);
+}
+
+function rowSelected(row) {
+  if (row.dataset.id) return store.selection.has(Number(row.dataset.id));
+  return row.classList.contains("selected");
+}
+
+function selectRow(tab, row, e) {
+  let ids;
+  if (row.dataset.id) {
+    ids = [Number(row.dataset.id)];
+  } else {
+    ids = [...store.links.values()].filter((l) => l.package === row.dataset.pkg && (tab === "grabber") === (l.state === "grabbed")).map((l) => l.id);
+  }
+  if (e.shiftKey && store.anchor != null && row.dataset.id) {
+    const vis = visibleIds(tab);
+    const a = vis.indexOf(store.anchor);
+    const b = vis.indexOf(ids[0]);
+    if (a >= 0 && b >= 0) ids = vis.slice(Math.min(a, b), Math.max(a, b) + 1);
+    store.selection = new Set(ids);
+  } else if (e.ctrlKey || e.metaKey) {
+    for (const id of ids) store.selection.has(id) ? store.selection.delete(id) : store.selection.add(id);
+    store.anchor = ids[0];
+  } else {
+    store.selection = new Set(ids);
+    store.anchor = ids[0];
+  }
+  changed();
+}
+
+export function getSelected() {
+  return selectedIds();
+}
+
+export function clearSelection() {
+  store.selection = new Set();
+}
+
+function updateToolbar() {
+  const has = selectedIds().length > 0 && activeTab === "downloads";
+  for (const id of ["top", "up", "down", "bottom"]) {
+    const b = document.querySelector(`[data-testid="tb-move-${id}"]`);
+    if (b) b.disabled = !has;
+  }
+  const pause = document.querySelector('[data-testid="tb-pause"]');
+  if (pause) pause.classList.toggle("pressed", !!store.settings.paused);
+  const start = document.querySelector('[data-testid="tb-start"]');
+  if (start) start.classList.toggle("pressed", store.running);
+  const clear = document.querySelector('[data-testid="tb-clear"]');
+  if (clear) clear.disabled = !linksIn("downloads").some((l) => l.state === "finished");
+  const sb = $("statusbar");
+  const run = linksIn("downloads").filter((l) => l.state === "downloading");
+  sb.innerHTML = `<span class="unavailable" data-testid="status-premium" title="Accounts are not implemented yet">+ Add a Premium Account...</span><span style="margin-left:auto" data-testid="status-summary">${run.length} running, ${speed(run.reduce((n, l) => n + l.speed, 0))}${store.settings.speedLimitOn ? " (limited)" : ""}${store.settings.paused ? " (paused)" : ""}</span>`;
+}

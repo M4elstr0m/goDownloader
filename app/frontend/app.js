@@ -1,134 +1,243 @@
-import { Call, Events } from "/wails/runtime.js";
+import { call } from "./bridge.js";
+import { icon } from "./icons.js";
+import { store, start, reload, changed } from "./store.js";
+import { initTabs, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
+import { initSettings, saveSettings, renderSettingsNow } from "./settings.js";
+import { esc } from "./format.js";
 
-const svc = (m, ...args) => Call.ByName(`godownloader/app.Service.${m}`, ...args);
 const $ = (id) => document.getElementById(id);
+const err = (e) => alert(e?.message || String(e));
 
-const links = new Map();
-const speeds = new Map();
-let selected = null;
+const toolbar = [
+  ["start", "play", "Start all Downloads", () => call("Start")],
+  ["pause", "pause", "Pause Downloads (limits speed to 10 KiB/s)", () => call("TogglePause")],
+  ["stop", "stop", "Stop all Downloads", () => call("Stop")],
+  "|",
+  ["move-top", "top", "Move selected to top", () => move("top")],
+  ["move-up", "up", "Move selected up", () => move("up")],
+  ["move-down", "down", "Move selected down", () => move("down")],
+  ["move-bottom", "bottom", "Move selected to bottom", () => move("bottom")],
+  "|",
+  ["clipboard", "clipboard", "Clipboard observer (not implemented yet)", null],
+  ["reconnect", "reconnect", "Automatic reconnect (not implemented yet)", null],
+  ["premium", "premium", "Use premium accounts (not implemented yet)", null],
+  ["clear", "clear", "Remove finished downloads", () => call("ClearFinished")],
+  "|",
+  ["update", "update", "Check for updates (not implemented yet)", null],
+  ["help", "help", "About", () => openAbout()],
+];
 
-function human(n) {
-  if (n == null || n < 0) return "?";
-  const u = ["B", "KiB", "MiB", "GiB", "TiB"];
-  let i = 0;
-  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
-  return (i === 0 ? n.toFixed(0) : n.toFixed(1)) + " " + u[i];
+function move(where) {
+  const ids = getSelected();
+  if (ids.length) call("Move", ids, where).catch(err);
 }
 
-function host(l) {
-  try { return new URL(l.url).hostname; } catch { return ""; }
-}
-
-function render() {
-  const rows = $("rows");
-  rows.replaceChildren();
-  let total = 0;
-  for (const l of links.values()) {
-    const tr = document.createElement("tr");
-    if (l.id === selected) tr.className = "selected";
-    tr.addEventListener("click", () => { selected = l.id; render(); });
-    const pct = l.size > 0 ? Math.min(100, (l.done / l.size) * 100) : 0;
-    const speed = l.state === "downloading" ? speeds.get(l.id) || 0 : 0;
-    total += speed;
-    const cells = [
-      [l.name, ""],
-      [l.error ? `${l.state}: ${l.error}` : l.state, `state-${l.state}`],
-      [null, ""],
-      [human(l.size), "num"],
-      [speed ? human(speed) + "/s" : "", "num"],
-      [host(l), "num"],
-    ];
-    for (const [text, cls] of cells) {
-      const td = document.createElement("td");
-      td.className = cls;
-      if (text === null) {
-        const bar = document.createElement("div");
-        bar.className = "bar";
-        const fill = document.createElement("i");
-        fill.style.width = pct + "%";
-        bar.append(fill);
-        td.append(bar);
-      } else {
-        td.textContent = text;
-        td.title = text;
-      }
-      tr.append(td);
-    }
-    rows.append(tr);
-  }
-  $("count").textContent = `${links.size} link${links.size === 1 ? "" : "s"}`;
-  $("speed").textContent = human(total) + "/s";
-  const sel = links.get(selected);
-  $("pause").disabled = !sel || !["downloading", "queued"].includes(sel.state);
-  $("resume").disabled = !sel || !["paused", "failed"].includes(sel.state);
-  $("remove").disabled = !sel;
-}
-
-const last = new Map();
-Events.On("link", (ev) => {
-  const { Kind, Link } = ev.data;
-  if (Kind === "removed") {
-    links.delete(Link.id);
-    if (selected === Link.id) selected = null;
-  } else {
-    if (Kind === "progress") {
-      const prev = last.get(Link.id);
-      const now = performance.now();
-      if (prev && now > prev.t) {
-        const inst = ((Link.done - prev.done) * 1000) / (now - prev.t);
-        speeds.set(Link.id, (speeds.get(Link.id) || inst) * 0.7 + inst * 0.3);
-      }
-      last.set(Link.id, { done: Link.done, t: now });
-    } else {
-      speeds.delete(Link.id);
-      last.delete(Link.id);
-    }
-    links.set(Link.id, Link);
-  }
-  render();
-});
-
-for (const tab of document.querySelectorAll(".tab")) {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
-    document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === tab.dataset.tab));
+function renderToolbar() {
+  $("toolbar").innerHTML = toolbar
+    .map((t) => (t === "|" ? '<div class="tb-sep"></div>' : `<button class="tb ${t[3] ? "" : "unavailable"}" data-testid="tb-${t[0]}" title="${esc(t[2])}" ${t[3] ? "" : "disabled"}>${icon(t[1])}</button>`))
+    .join("");
+  $("toolbar").addEventListener("click", (e) => {
+    const b = e.target.closest("button.tb");
+    if (!b) return;
+    const item = toolbar.find((t) => t !== "|" && `tb-${t[0]}` === b.dataset.testid);
+    item?.[3]?.();
   });
 }
 
-$("add").addEventListener("click", () => { $("addErrors").textContent = ""; $("addDialog").showModal(); $("urls").focus(); });
-$("addCancel").addEventListener("click", () => $("addDialog").close());
-$("addOk").addEventListener("click", async () => {
-  const text = $("urls").value;
-  $("addOk").disabled = true;
-  try {
-    const failures = (await svc("Add", text)) || [];
-    if (failures.length) {
-      $("addErrors").textContent = failures.join("\n");
-    } else {
-      $("urls").value = "";
-      $("addDialog").close();
-    }
-  } catch (e) {
-    $("addErrors").textContent = String(e);
-  } finally {
-    $("addOk").disabled = false;
-  }
-});
-$("pause").addEventListener("click", () => svc("Pause", selected));
-$("resume").addEventListener("click", () => svc("Resume", selected));
-$("remove").addEventListener("click", () => svc("Remove", selected));
-$("aboutClose").addEventListener("click", () => $("aboutDialog").close());
-$("about").addEventListener("click", async () => {
-  const a = await svc("About");
-  $("version").textContent = a.version;
-  $("unofficial").textContent = a.unofficial;
-  $("disclaimer").textContent = a.disclaimer;
-  $("aboutDialog").showModal();
-});
+function menus() {
+  const spin = (label, key, scale = 1) => ({ spin: true, label, key, scale });
+  return {
+    File: [
+      { label: "Analyse Text with Links", shortcut: "Ctrl+L", action: openAdd },
+      { label: "Load Linkcontainer", shortcut: "Ctrl+O", disabled: true },
+      { label: "Backup", disabled: true },
+      { label: "Restart", shortcut: "Ctrl+Shift+R", disabled: true },
+      { label: "Exit", shortcut: "Ctrl+Q", disabled: true },
+    ],
+    Settings: [
+      { label: "Settings", action: () => openSettings() },
+      "-",
+      spin("Max. Chunks per Download", "chunks"),
+      spin("Max. simultaneous Downloads", "maxParallel"),
+      { check: true, label: "Speed Limit (KiB/s)", key: "speedLimitOn", valueKey: "speedLimit", scale: 1024 },
+    ],
+    Tools: [{ label: "Extract Files", disabled: true }],
+    Help: [
+      { label: "Online Help", disabled: true },
+      { label: "Create a Log", disabled: true },
+      { label: "Find Updates", disabled: true },
+      "-",
+      { label: "About goDownloader", action: openAbout },
+    ],
+  };
+}
 
-(async () => {
-  const a = await svc("About");
-  $("dir").textContent = a.dir;
-  for (const l of (await svc("Links")) || []) links.set(l.id, l);
-  render();
-})();
+let openMenu = null;
+let hoverOpenedAt = 0;
+function closeMenus() {
+  document.querySelectorAll("#menubar .menu").forEach((m) => m.remove());
+  document.querySelectorAll(".menu-title.open").forEach((t) => t.classList.remove("open"));
+  openMenu = null;
+}
+
+function menuHTML(items, name) {
+  return items
+    .map((it, i) => {
+      if (it === "-") return '<div class="menu-sep"></div>';
+      const id = `menu-${name}-${it.label.replace(/\W+/g, "-")}`;
+      if (it.spin) return `<div class="menu-item" data-testid="${id}"><span>${it.label}</span><input type="number" min="1" data-testid="${id}-input" data-key="${it.key}" value="${store.settings[it.key]}"></div>`;
+      if (it.check) return `<div class="menu-item" data-testid="${id}"><input type="checkbox" data-testid="${id}-check" data-key="${it.key}" ${store.settings[it.key] ? "checked" : ""}><span>${it.label}</span><input type="number" min="0" data-testid="${id}-input" data-key="${it.valueKey}" data-scale="${it.scale}" value="${Math.round(store.settings[it.valueKey] / it.scale)}"></div>`;
+      return `<div class="menu-item ${it.disabled ? "disabled" : ""}" data-idx="${i}" data-testid="${id}"><span>${it.label}</span>${it.shortcut ? `<span class="shortcut">${it.shortcut}</span>` : ""}</div>`;
+    })
+    .join("");
+}
+
+function showMenu(title) {
+  closeMenus();
+  const all = menus();
+  const items = all[title.dataset.menu];
+  title.classList.add("open");
+  const m = document.createElement("div");
+  m.className = "menu";
+  m.dataset.testid = `menu-${title.dataset.menu}`;
+  m.style.left = `${title.offsetLeft}px`;
+  m.style.top = `${title.offsetHeight}px`;
+  m.innerHTML = menuHTML(items, title.dataset.menu);
+  $("menubar").append(m);
+  openMenu = title.dataset.menu;
+  m.addEventListener("click", (e) => {
+    const row = e.target.closest(".menu-item");
+    if (!row || e.target.matches("input")) return;
+    const it = items[Number(row.dataset.idx)];
+    if (!it || it.disabled) return;
+    closeMenus();
+    it.action?.();
+  });
+  m.addEventListener("change", async (e) => {
+    const el = e.target;
+    let v = el.type === "checkbox" ? el.checked : Number(el.value);
+    if (el.dataset.scale) v = Math.max(0, v) * Number(el.dataset.scale);
+    await saveSettings({ [el.dataset.key]: v });
+  });
+}
+
+function initMenubar() {
+  $("menubar").innerHTML = ["File", "Settings", "Tools", "Help"].map((n) => `<div class="menu-title" role="menuitem" data-menu="${n}" data-testid="menu-title-${n}">${n}</div>`).join("");
+  $("menubar").addEventListener("click", (e) => {
+    const t = e.target.closest(".menu-title");
+    if (!t) return;
+    if (openMenu === t.dataset.menu && Date.now() - hoverOpenedAt > 400) closeMenus();
+    else if (openMenu !== t.dataset.menu) showMenu(t);
+  });
+  $("menubar").addEventListener("mouseover", (e) => {
+    const t = e.target.closest(".menu-title");
+    if (t && openMenu && openMenu !== t.dataset.menu) {
+      hoverOpenedAt = Date.now();
+      showMenu(t);
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#menubar")) closeMenus();
+    if (!e.target.closest("#contextmenu")) $("contextmenu").hidden = true;
+  });
+}
+
+function showContext(tab, x, y) {
+  const ids = getSelected();
+  const items =
+    tab === "downloads"
+      ? [
+          ["Start", () => Promise.all(ids.map((id) => call("Resume", id))), "ctx-start"],
+          ["Stop", () => Promise.all(ids.map((id) => call("Pause", id))), "ctx-stop"],
+          ["Reset", () => Promise.all(ids.map((id) => call("Reset", id))), "ctx-reset"],
+          ["Remove from list", () => call("Remove", ids), "ctx-remove"],
+        ]
+      : [
+          ["Add to downloadlist", () => call("Commit", ids, false), "ctx-add"],
+          ["Start Downloads", () => call("Commit", ids, true), "ctx-start-grabbed"],
+          ["Remove from list", () => call("Remove", ids), "ctx-remove"],
+        ];
+  const m = $("contextmenu");
+  m.innerHTML = items.map(([t, , id]) => `<div class="menu-item" data-testid="${id}" data-act="${id}">${t}</div>`).join("");
+  m.style.left = `${x}px`;
+  m.style.top = `${y}px`;
+  m.hidden = false;
+  m.onclick = async (e) => {
+    const row = e.target.closest(".menu-item");
+    if (!row) return;
+    m.hidden = true;
+    const it = items.find((i) => i[2] === row.dataset.act);
+    try {
+      await it[1]();
+      if (tab === "grabber" && row.dataset.act !== "ctx-remove") selectTab("downloads");
+      clearSelection();
+      changed();
+    } catch (e2) {
+      err(e2);
+    }
+  };
+}
+
+async function openAdd() {
+  $("addDir").value = store.settings.downloadDir;
+  $("addError").textContent = "";
+  $("addDialog").showModal();
+  $("addText").focus();
+}
+
+async function submitAdd() {
+  const text = $("addText").value;
+  $("addContinue").disabled = true;
+  try {
+    const links = (await call("Grab", text, { dir: $("addDir").value.trim(), package: $("addPackage").value.trim(), comment: $("addComment").value.trim() })) || [];
+    if (!links.length) {
+      $("addError").textContent = "No links found in the text.";
+      return;
+    }
+    $("addText").value = "";
+    $("addPackage").value = "";
+    $("addComment").value = "";
+    $("addDialog").close();
+    selectTab("grabber");
+  } catch (e) {
+    $("addError").textContent = e.message || String(e);
+  } finally {
+    $("addContinue").disabled = false;
+  }
+}
+
+async function openAbout() {
+  const a = await call("About");
+  $("aboutVersion").textContent = a.version;
+  $("aboutUnofficial").textContent = a.unofficial;
+  $("aboutDisclaimer").textContent = a.disclaimer;
+  $("aboutDialog").showModal();
+}
+
+async function startAllGrabbed() {
+  const ids = [...store.links.values()].filter((l) => l.state === "grabbed" && l.online).map((l) => l.id);
+  await call("Commit", ids, true);
+  selectTab("downloads");
+}
+
+initMenubar();
+renderToolbar();
+initTabs();
+initTables({ openAdd, startAllGrabbed, contextMenu: showContext });
+initSettings();
+$("addContinue").addEventListener("click", submitAdd);
+$("addCancel").addEventListener("click", () => $("addDialog").close());
+$("aboutClose").addEventListener("click", () => $("aboutDialog").close());
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
+    e.preventDefault();
+    openAdd();
+  }
+  if (e.key === "Escape") closeMenus();
+});
+selectTab("downloads");
+start().then(() => {
+  renderAll();
+  renderSettingsNow();
+});
+window.__godl = { store, currentTab };
