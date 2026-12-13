@@ -16,6 +16,7 @@ import (
 	"godownloader/plugins/mediafire"
 	"godownloader/plugins/mega"
 	"godownloader/plugins/nzb"
+	"godownloader/plugins/onefichier"
 	"godownloader/plugins/paste"
 	"godownloader/plugins/pixeldrain"
 	"godownloader/plugins/recipe"
@@ -34,6 +35,7 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r := &plugin.Registry{}
 	r.Register(debrid.New(hasAccount))
 	r.Register(nzb.New(usenet))
+	r.Register(onefichier.New())
 	r.Register(pixeldrain.New())
 	r.Register(dropbox.New())
 	r.Register(mediafire.New())
