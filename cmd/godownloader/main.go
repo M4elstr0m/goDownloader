@@ -1,8 +1,15 @@
 package main
 
 import (
+	"context"
+	"flag"
+	"fmt"
 	"io/fs"
 	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -12,9 +19,20 @@ import (
 var version = "dev"
 
 func main() {
-	svc, err := app.NewService(version)
+	web := flag.String("web", "", "serve the UI over HTTP on this address (e.g. 127.0.0.1:8080) instead of opening a window")
+	flag.Parse()
+
+	paths, err := app.DefaultPaths()
 	if err != nil {
 		log.Fatal(err)
+	}
+	svc, err := app.NewService(version, paths)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if *web != "" {
+		serveWeb(svc, *web)
+		return
 	}
 	sub, err := fs.Sub(app.Assets, "frontend")
 	if err != nil {
@@ -29,11 +47,34 @@ func main() {
 	})
 	a.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:  "goDownloader",
-		Width:  1100,
-		Height: 700,
+		Width:  1024,
+		Height: 728,
 		URL:    "/",
 	})
 	if err := a.Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func serveWeb(svc *app.Service, addr string) {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	svc.Run(ctx, nil)
+	h, err := svc.Handler()
+	if err != nil {
+		log.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("listening on http://" + ln.Addr().String())
+	srv := &http.Server{Handler: h}
+	go func() {
+		<-ctx.Done()
+		srv.Close()
+	}()
+	if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
 }
