@@ -5941,5 +5941,136 @@
    "file": "https://filetransfer.io/data-package/AbC12/download",
    "name": "holiday.zip"
   }
+ },
+ {
+  "name": "clyp.it",
+  "class": "ClypIt",
+  "kind": "hoster",
+  "hosts": [
+   "clyp.it"
+  ],
+  "match": "clyp\\.it/([A-Za-z0-9]+)$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://api.clyp.it/{id1}/playlist",
+    "header": {
+     "Accept": "application/json"
+    }
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "json",
+    "path": "Title",
+    "var": "title",
+    "optional": true
+   },
+   {
+    "op": "json",
+    "path": "SecureMp3Url",
+    "alt": [
+     "Mp3Url"
+    ],
+    "var": "dl",
+    "optional": true
+   },
+   {
+    "op": "set",
+    "var": "dl",
+    "value": "https://a.clyp.it/{id1}.mp3",
+    "if": "empty:dl"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp3"
+   }
+  ],
+  "test": {
+   "url": "https://clyp.it/abc123",
+   "pages": {
+    "/abc123/playlist": "{\"Title\": \"My Clip\", \"SecureMp3Url\": \"https://audio.clyp.it/abc123.mp3?x=1\"}"
+   },
+   "file": "https://audio.clyp.it/abc123.mp3?x=1",
+   "name": "My Clip.mp3"
+  }
+ },
+ {
+  "name": "nubilefilms.com",
+  "class": "NubilefilmsCom",
+  "hosts": [
+   "nubilefilms.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<source src=\"((?:https?:)?//[^<>\"]*?)\"[^>]*?type=[\"\\']video/(?:mp4|flv)[\"\\']",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://nubilefilms.com/tube/watch/9",
+   "pages": {
+    "/tube/watch/9": "<video id=\"tubeThumbVideo_9\"><source src=\"//cdn.nf.com/v.mp4\" type=\"video/mp4\"></video>"
+   },
+   "file": "https://cdn.nf.com/v.mp4",
+   "name": "v.mp4"
+  },
+  "match": "nubilefilms\\.com/tube/watch/\\d+"
+ },
+ {
+  "name": "freetp.org",
+  "class": "FreetpOrg",
+  "kind": "hoster",
+  "hosts": [
+   "freetp.org"
+  ],
+  "match": "freetp\\.org/getfile-(\\d+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "\u0418\u043c\u044f:</b></font>([^<>\\\"]+)<br",
+    "var": "title",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "http://{host}/engine/download.php?id={id1}&area=",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "http://freetp.org/getfile-77",
+   "pages": {
+    "/getfile-77": "<font><b>\u0418\u043c\u044f:</b></font>game.rar<br"
+   },
+   "file": "http://freetp.org/engine/download.php?id=77&area=",
+   "name": "game.rar"
+  }
  }
 ]
