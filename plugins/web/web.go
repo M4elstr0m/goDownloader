@@ -68,10 +68,47 @@ func (h Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin
 	}
 	title, links := Extract(resp.Request.URL, string(body))
 	embeds := Embeds(resp.Request.URL, string(body))
-	if len(links) == 0 && len(embeds) == 0 {
+	hosted := Anchors(resp.Request.URL, string(body))
+	if len(links) == 0 && len(embeds) == 0 && len(hosted) == 0 {
 		return nil, fmt.Errorf("%w: no media found on this page", directhttp.ErrNotAFile)
 	}
-	return &plugin.Expansion{Package: plugin.Sanitize(title), Links: links, Optional: embeds}, nil
+	return &plugin.Expansion{Package: plugin.Sanitize(title), Links: links, Optional: embeds, Hosted: hosted}, nil
+}
+
+var anchorTag = regexp.MustCompile(`(?is)<a\b[^>]*>`)
+
+func Anchors(base *url.URL, page string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, tag := range anchorTag.FindAllString(page, -1) {
+		href := attrs(tag)["href"]
+		ref, err := base.Parse(strings.TrimSpace(href))
+		if err != nil || (ref.Scheme != "http" && ref.Scheme != "https") || ref.Hostname() == "" || ref.Host == base.Host {
+			continue
+		}
+		ref.Fragment = ""
+		if s := ref.String(); !seen[s] && len(out) < 300 {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	for _, l := range pageTextLinks(page) {
+		if !seen[l] && len(out) < 300 {
+			seen[l] = true
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+var textLink = regexp.MustCompile(`(?i)\b(?:https?|ftp)://[^\s<>"'\\]+`)
+
+func pageTextLinks(page string) []string {
+	var out []string
+	for _, m := range textLink.FindAllString(page, -1) {
+		out = append(out, strings.TrimRight(m, ".,;:!?)]}"))
+	}
+	return out
 }
 
 var iframeTag = regexp.MustCompile(`(?is)<iframe\b[^>]*>`)

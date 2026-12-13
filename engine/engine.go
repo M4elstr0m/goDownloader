@@ -585,6 +585,18 @@ func (e *Engine) resolveOne(ctx context.Context, raw string, depth int) grabOutc
 					}
 				}
 			}
+			if depth < maxCrawlDepth {
+				for _, link := range exp.Hosted {
+					if link == raw || !e.cfg.Registry.FindSpecific(link) {
+						continue
+					}
+					for _, it := range e.resolveOne(ctx, link, depth+1).items {
+						if it.err == nil {
+							o.items = append(o.items, it)
+						}
+					}
+				}
+			}
 			var unique []grabItem
 			seenRaw := map[string]bool{}
 			for _, it := range o.items {

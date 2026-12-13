@@ -31,6 +31,7 @@ type Expansion struct {
 	Items    []*Resolved
 	Links    []string
 	Optional []string
+	Hosted   []string
 }
 
 type Expander interface {
@@ -118,6 +119,21 @@ func (r *Registry) ByName(name string) Hoster {
 		return r.fallback
 	}
 	return nil
+}
+
+func (r *Registry) FindSpecific(rawURL string) bool {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return false
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, h := range r.specific {
+		if !r.disabled[h.Name()] && h.Matches(u) {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *Registry) Find(rawURL string) (Hoster, *url.URL, error) {
