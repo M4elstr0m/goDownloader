@@ -189,6 +189,8 @@ func (s *Service) Reset(id int) error { return s.eng.Reset(id) }
 
 func (s *Service) Remove(ids []int) int { return s.eng.Remove(ids) }
 
+func (s *Service) RemoveWithFiles(ids []int) int { return s.eng.RemoveWithFiles(ids) }
+
 func (s *Service) ClearFinished() int { return s.eng.ClearFinished() }
 
 func (s *Service) Move(ids []int, where string) { s.eng.Move(ids, where) }

@@ -616,3 +616,60 @@ func TestLinkFilters(t *testing.T) {
 		t.Fatal("unknown field must be reported")
 	}
 }
+
+func TestRemoveWithFilesDeletesPartialDownload(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Range") == "bytes=0-0" {
+			w.Header().Set("Content-Range", "bytes 0-0/4000000")
+			w.WriteHeader(http.StatusPartialContent)
+			w.Write([]byte("x"))
+			return
+		}
+		w.Header().Set("Content-Range", "bytes 0-3999999/4000000")
+		w.WriteHeader(http.StatusPartialContent)
+		for i := 0; i < 100; i++ {
+			if _, err := w.Write(make([]byte, 40000)); err != nil {
+				return
+			}
+			w.(http.Flusher).Flush()
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(20 * time.Millisecond):
+			}
+		}
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	e := newEngine(t, dir)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	l, err := e.Add(ctx, srv.URL+"/big.bin", engine.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		links := e.Links()
+		if len(links) == 1 && links[0].Done > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("download never progressed")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if n := e.RemoveWithFiles([]int{l.ID}); n != 1 {
+		t.Fatalf("removed %d", n)
+	}
+	entries, _ := os.ReadDir(dir)
+	for _, en := range entries {
+		if strings.HasPrefix(en.Name(), "big.bin") {
+			t.Fatalf("leftover file %s", en.Name())
+		}
+	}
+	if len(e.Links()) != 0 {
+		t.Fatal("link must be gone")
+	}
+}

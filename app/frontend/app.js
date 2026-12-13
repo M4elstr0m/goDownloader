@@ -152,6 +152,10 @@ function showContext(tab, x, y) {
           ["Stop", () => Promise.all(ids.map((id) => call("Pause", id))), "ctx-stop"],
           ["Reset", () => Promise.all(ids.map((id) => call("Reset", id))), "ctx-reset"],
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
+          ["Delete from list and disk", async () => {
+            const n = ids.length;
+            if (await confirmDialog("Delete files", `Delete ${n} file${n > 1 ? "s" : ""} from disk? This cannot be undone.`)) await call("RemoveWithFiles", ids);
+          }, "ctx-delete-disk"],
         ]
       : [
           ["Add to downloadlist", () => call("Commit", ids, false), "ctx-add"],
@@ -189,6 +193,23 @@ async function browseInto(input) {
   } catch (e) {
     err(e);
   }
+}
+
+function confirmDialog(title, text) {
+  return new Promise((resolve) => {
+    const dlg = $("confirmDialog");
+    $("confirmTitle").textContent = title;
+    $("confirmText").textContent = text;
+    const done = (v) => {
+      dlg.close();
+      $("confirmOk").onclick = $("confirmCancel").onclick = null;
+      resolve(v);
+    };
+    $("confirmOk").onclick = () => done(true);
+    $("confirmCancel").onclick = () => done(false);
+    dlg.showModal();
+    $("confirmCancel").focus();
+  });
 }
 
 async function openAdd() {
