@@ -48,6 +48,7 @@ type Step struct {
 	Skip     string            `json:"skip,omitempty"`
 	Alt      []string          `json:"alt,omitempty"`
 	Steps    []Step            `json:"steps,omitempty"`
+	Body     string            `json:"body,omitempty"`
 	Max      int               `json:"max,omitempty"`
 	Size     int               `json:"size,omitempty"`
 }
@@ -296,7 +297,9 @@ func (s *state) fetch(ctx context.Context, st compiled, post bool) error {
 		target = ref.String()
 	}
 	var body io.Reader
-	if post {
+	if post && st.Body != "" {
+		body = strings.NewReader(s.tmpl(st.Body))
+	} else if post {
 		f := url.Values{}
 		for k, v := range st.Form {
 			f.Set(k, s.tmpl(v))
@@ -313,7 +316,9 @@ func (s *state) fetch(ctx context.Context, st compiled, post bool) error {
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
-	if post {
+	if post && st.Body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	} else if post {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	if s.cur != nil {

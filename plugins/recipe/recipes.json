@@ -6307,5 +6307,108 @@
    "name": "12.mp4"
   },
   "match": "sexbot\\.com/(?:video/\\d+/[a-z0-9\\-]+|embed/\\d+/?)"
+ },
+ {
+  "name": "bitchute.com",
+  "class": "BitchuteCom",
+  "kind": "hoster",
+  "hosts": [
+   "bitchute.com"
+  ],
+  "match": "bitchute\\.com/video/([A-Za-z0-9\\-_]+)",
+  "steps": [
+   {
+    "op": "post",
+    "url": "https://api.bitchute.com/api/beta9/video",
+    "body": "{\"video_id\":\"{id1}\"}",
+    "header": {
+     "Origin": "https://www.bitchute.com",
+     "Referer": "https://www.bitchute.com/"
+    }
+   },
+   {
+    "op": "offline",
+    "if": "status=403"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "json",
+    "path": "video_name",
+    "var": "title"
+   },
+   {
+    "op": "post",
+    "url": "https://api.bitchute.com/api/beta/video/media",
+    "body": "{\"video_id\":\"{id1}\"}",
+    "header": {
+     "Accept": "*/*",
+     "Origin": "https://www.bitchute.com",
+     "Referer": "https://www.bitchute.com/"
+    }
+   },
+   {
+    "op": "json",
+    "path": "media_url",
+    "var": "dl"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.bitchute.com/video/AbC123xyz/",
+   "pages": {
+    "/api/beta9/video": "{\"video_name\": \"Talk\"}",
+    "/api/beta/video/media": "{\"media_url\": \"https://seed.bitchute.com/x/AbC123xyz.mp4\"}"
+   },
+   "file": "https://seed.bitchute.com/x/AbC123xyz.mp4",
+   "name": "Talk.mp4"
+  }
+ },
+ {
+  "name": "dropden.com",
+  "class": "DropdenCom",
+  "kind": "decrypter",
+  "hosts": [
+   "dropden.com"
+  ],
+  "match": "/([a-z0-9]{10,})$",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{origin}/{id1}.json",
+    "header": {
+     "Accept": "application/json"
+    }
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "json",
+    "path": "items.*.url",
+    "var": "urls",
+    "all": true
+   },
+   {
+    "op": "link",
+    "var": "urls"
+   }
+  ],
+  "test": {
+   "url": "https://dropden.com/abcdefghij12",
+   "pages": {
+    "/abcdefghij12.json": "{\"items\": [{\"url\": \"/f/a.png\", \"size\": 1, \"metadata\": {\"name\": \"a.png\"}}]}"
+   },
+   "links": [
+    "https://dropden.com/f/a.png"
+   ]
+  }
  }
 ]
