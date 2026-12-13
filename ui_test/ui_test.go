@@ -240,6 +240,7 @@ func TestRunningStateStopPauseStart(t *testing.T) {
 	if !strings.Contains(p.text("status-summary"), "1 running") {
 		t.Fatal(p.text("status-summary"))
 	}
+	p.waitJS(`document.title.startsWith('goDownloader (') && document.title.endsWith('/s)')`)
 	p.click("tb-pause")
 	p.waitJS(`document.querySelector('[data-testid=tb-pause]').classList.contains('pressed')`)
 	if !p.svc.Settings().Paused {
