@@ -520,6 +520,9 @@ func (r *Recipe) exec(ctx context.Context, s *state, steps []compiled, u *url.UR
 				return ErrOffline
 			}
 		case "set":
+			if st.If != "" && !s.cond(st.If) {
+				continue
+			}
 			s.vars[st.Var] = decode(s.tmpl(st.Value), st.Decode)
 		case "re":
 			in := s.vars["body"]
