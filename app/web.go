@@ -30,7 +30,7 @@ func (s *Service) Handler() (http.Handler, error) {
 func (s *Service) serveCall(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("method")
 	m := reflect.ValueOf(s).MethodByName(name)
-	if !m.IsValid() || name == "Run" || name == "Handler" || name == "ServiceStartup" {
+	if !m.IsValid() || name == "Run" || name == "Handler" || name == "Engine" || name == "ServiceStartup" {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown method " + name})
 		return
 	}

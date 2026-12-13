@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"godownloader/captcha"
 	"godownloader/plugin"
 	"godownloader/transfer"
 )
@@ -70,12 +71,15 @@ const (
 	EventRemoved  EventKind = "removed"
 	EventOrder    EventKind = "order"
 	EventSettings EventKind = "settings"
+	EventCaptcha  EventKind = "captcha"
 )
 
 type Event struct {
-	Kind     EventKind
-	Link     Link
-	Settings *Settings
+	Kind        EventKind
+	Link        Link
+	Settings    *Settings
+	Captcha     *captcha.Challenge
+	CaptchaDone bool
 }
 
 type Settings struct {
@@ -123,6 +127,7 @@ type Config struct {
 	Registry  *plugin.Registry
 	Client    *http.Client
 	StatePath string
+	Captcha   *captcha.Broker
 }
 
 type Options struct {
@@ -157,6 +162,9 @@ func New(cfg Config) *Engine {
 	if cfg.Registry == nil {
 		cfg.Registry = &plugin.Registry{}
 	}
+	if cfg.Captcha == nil {
+		cfg.Captcha = captcha.NewBroker()
+	}
 	e := &Engine{
 		cfg:      cfg,
 		limiter:  transfer.NewLimiter(),
@@ -170,6 +178,8 @@ func New(cfg Config) *Engine {
 	e.applyLimiterLocked()
 	return e
 }
+
+func (e *Engine) Captcha() *captcha.Broker { return e.cfg.Captcha }
 
 func (e *Engine) Settings() Settings {
 	e.mu.Lock()
@@ -445,6 +455,24 @@ func (e *Engine) Start(ctx context.Context) {
 }
 
 func (e *Engine) Spawn(ctx context.Context) {
+	events, unsub := e.cfg.Captcha.Subscribe()
+	go func() {
+		defer unsub()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case ev, ok := <-events:
+				if !ok {
+					return
+				}
+				c := ev.Challenge
+				e.mu.Lock()
+				e.publishLocked(Event{Kind: EventCaptcha, Captcha: &c, CaptchaDone: ev.Kind == captcha.EventDone})
+				e.mu.Unlock()
+			}
+		}
+	}()
 	go func() {
 		<-ctx.Done()
 		e.mu.Lock()
@@ -524,7 +552,8 @@ func (e *Engine) worker(ctx context.Context) {
 
 		if h, ok := e.cfg.Registry.ByName(snapshot.Plugin).(plugin.Linker); ok {
 			src, _ := url.Parse(snapshot.URL)
-			res, err := h.Link(lctx, e.cfg.Client, src, &plugin.Resolved{Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header})
+			cctx := captcha.WithLink(captcha.WithSolver(lctx, e.cfg.Captcha), snapshot.Name)
+			res, err := h.Link(cctx, e.cfg.Client, src, &plugin.Resolved{Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header})
 			if err != nil {
 				cancel()
 				e.finish(ctx, l, fmt.Errorf("could not get download link: %w", err))

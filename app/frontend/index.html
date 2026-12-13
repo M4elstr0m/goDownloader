@@ -30,6 +30,19 @@
     </div>
   </dialog>
 
+  <dialog id="captchaDialog" data-testid="captcha-dialog">
+    <h2>Captcha required <span id="captchaCount" data-testid="captcha-count"></span></h2>
+    <p id="captchaWhat" data-testid="captcha-what"></p>
+    <p id="captchaPrompt" data-testid="captcha-prompt"></p>
+    <div class="captcha-image"><img id="captchaImage" data-testid="captcha-image" alt="captcha"></div>
+    <input id="captchaAnswer" data-testid="captcha-answer" type="text" autocomplete="off" spellcheck="false">
+    <div class="dialog-actions">
+      <button id="captchaLater" data-testid="captcha-later">Later</button>
+      <button id="captchaSkip" data-testid="captcha-skip">Skip</button>
+      <button id="captchaSubmit" data-testid="captcha-submit">Ok</button>
+    </div>
+  </dialog>
+
   <dialog id="aboutDialog" data-testid="about-dialog">
     <h2>About goDownloader <span id="aboutVersion"></span></h2>
     <p id="aboutUnofficial" data-testid="about-unofficial"></p>

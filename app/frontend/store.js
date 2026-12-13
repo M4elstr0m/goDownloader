@@ -4,6 +4,7 @@ export const store = {
   links: new Map(),
   settings: { downloadDir: "", maxParallel: 3, chunks: 1, speedLimitOn: false, speedLimit: 0, removeFinished: "never", ifExists: "rename", paused: false },
   running: false,
+  captchas: new Map(),
   selection: new Set(),
   anchor: null,
   collapsed: new Set(),
@@ -29,7 +30,8 @@ export function changed() {
 }
 
 export async function reload() {
-  const [links, settings, running] = await Promise.all([call("Links"), call("Settings"), call("Running")]);
+  const [links, settings, running, captchas] = await Promise.all([call("Links"), call("Settings"), call("Running"), call("Captchas")]);
+  store.captchas = new Map((captchas || []).map((c) => [c.id, c]));
   store.links = new Map((links || []).map((l) => [l.id, l]));
   store.settings = settings;
   store.running = running;
@@ -40,26 +42,41 @@ export function applySettings(s) {
   if ((s.rev ?? 0) >= (store.settings.rev ?? 0)) store.settings = s;
 }
 
+async function apply(ev) {
+  switch (ev.Kind) {
+    case "removed":
+      store.links.delete(ev.Link.id);
+      store.selection.delete(ev.Link.id);
+      break;
+    case "order":
+      await reload();
+      return;
+    case "captcha":
+      ev.CaptchaDone ? store.captchas.delete(ev.Captcha.id) : store.captchas.set(ev.Captcha.id, ev.Captcha);
+      break;
+    case "settings":
+      applySettings(ev.Settings);
+      store.running = await call("Running");
+      break;
+    default:
+      store.links.set(ev.Link.id, ev.Link);
+  }
+  changed();
+}
+
 export async function start() {
-  await reload();
-  await onEvent(async (ev) => {
-    switch (ev.Kind) {
-      case "removed":
-        store.links.delete(ev.Link.id);
-        store.selection.delete(ev.Link.id);
-        break;
-      case "order":
-        await reload();
-        return;
-      case "settings":
-        applySettings(ev.Settings);
-        store.running = await call("Running");
-        break;
-      default:
-        store.links.set(ev.Link.id, ev.Link);
-    }
-    changed();
+  let buffer = [];
+  let live = false;
+  await onEvent((ev) => {
+    if (live) apply(ev);
+    else buffer.push(ev);
   });
+  await reload();
+  const early = buffer;
+  buffer = [];
+  live = true;
+  for (const ev of early) await apply(ev);
+  if (early.length) await reload();
 }
 
 export function linksIn(tab) {
