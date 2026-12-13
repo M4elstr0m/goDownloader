@@ -3,7 +3,7 @@
 Go + Wails v3 port of JDownloader2 (unofficial, GPLv3). Engine is a headless library with a CLI (`cmd/godl`), UI comes later. Linux first.
 
 ## Rules
-- `docs/PROMPT.md` is the FROZEN original brief. Never edit it. Direction changes go in a new ADR.
+- `docs/PROMPT.md` is the FROZEN original brief. Never edit it (git does not keep the read-only bit, run `just freeze` after cloning). Direction changes go in a new ADR.
 - Resume work from this file plus `docs/progress.md`. Update docs in the same commit as the change.
 - No personal data in any file or commit (names, e-mail, home paths, machine name). Use `~/` and placeholders.
 - No code comments unless a non-obvious WHY. No em dashes or spaced hyphens as connectors in prose.

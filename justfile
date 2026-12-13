@@ -42,6 +42,9 @@ lint:
 fmt:
     gofmt -w .
 
+freeze:
+    chmod a-w docs/PROMPT.md
+
 clean:
     rm -rf bin dist build
 
