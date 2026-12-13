@@ -27,7 +27,7 @@ export function statusText(l) {
     case "downloading": return "Running";
     case "queued": return l.error ? `Waiting: ${l.error}` : "Waiting";
     case "paused": return "Stopped";
-    case "finished": return l.error ? `Finished (${l.error})` : "Finished";
+    case "finished": return l.error ? `Finished (${l.error})` : l.extracted ? `Finished (extracted: ${l.extracted})` : "Finished";
     case "failed": return l.error ? `Failed: ${l.error}` : "Failed";
     default: return l.state;
   }

@@ -20,7 +20,7 @@ Source of data: the compiled install found at `~/.jd` (build revision 50639, bui
 | `jd/controlling/proxy` | 45 | 0.15 MB | Proxy selection and rotation | not started | `engine/proxy` |
 | `org/jdownloader/myjdownloader` | 178 | 0.3 MB | Remote service (closed server side) | excluded | see `excluded.md` |
 | `jd/controlling/packagecontroller` | 34 | 0.1 MB | Package and link model | in progress (minimal) | `engine/model` |
-| `org/jdownloader/extensions` | 30 | 0.1 MB | Extension system (Extraction.jar is the only one shipped) | not started | later |
+| `org/jdownloader/extensions` | 30 | 0.1 MB | Extension system (Extraction.jar is the only one shipped) | the Extraction extension is done: zip, tar, tar.gz, tar.bz2, rar, 7z, passwords, auto extract, multi-part rar waits for all parts (`extract`); no extension system | `extract`, `engine` |
 | `org/jdownloader/scripting` | 20 | 0.08 MB | Event scripter (JS via Rhino) | not started | later, needs a JS engine decision |
 
 ## Plugins (`jd/plugins`)

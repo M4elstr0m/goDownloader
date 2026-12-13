@@ -103,7 +103,7 @@ function menus() {
       spin("Max. simultaneous Downloads", "maxParallel"),
       { check: true, label: "Speed Limit (KiB/s)", key: "speedLimitOn", valueKey: "speedLimit", scale: 1024 },
     ],
-    Tools: [{ icon: "package", label: "Extract Files", disabled: true }],
+    Tools: [{ icon: "package", label: "Extract Files", action: openExtract }],
     Help: [
       { icon: "help", label: "Online Help", disabled: true },
       { icon: "file", label: "Create a Log", action: openLog },
@@ -192,6 +192,7 @@ function showContext(tab, x, y) {
           ["Start", () => Promise.all(ids.map((id) => call("Resume", id))), "ctx-start"],
           ["Stop", () => Promise.all(ids.map((id) => call("Pause", id))), "ctx-stop"],
           ["Reset", () => Promise.all(ids.map((id) => call("Reset", id))), "ctx-reset"],
+          ["Extract", async () => { await openExtract(); }, "ctx-extract"],
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
           ["Delete from list and disk", async () => {
             const n = ids.length;
@@ -321,6 +322,26 @@ async function applyUpdate() {
   }
 }
 
+async function openExtract() {
+  $("extractPassword").value = "";
+  $("extractResult").textContent = getSelected().length ? "" : "Select finished archives in the download list first.";
+  $("extractRun").disabled = !getSelected().length;
+  $("extractDialog").showModal();
+}
+
+async function runExtract() {
+  $("extractRun").disabled = true;
+  $("extractResult").textContent = "Extracting...";
+  try {
+    const res = (await call("Extract", getSelected(), $("extractPassword").value)) || [];
+    $("extractResult").textContent = res.map((r) => `${r.name || "#" + r.id}: ${r.error ? "failed, " + r.error : r.files + " files extracted"}`).join("\n");
+  } catch (e) {
+    $("extractResult").textContent = e.message || String(e);
+  } finally {
+    $("extractRun").disabled = false;
+  }
+}
+
 async function openAbout() {
   const a = await call("About");
   $("aboutVersion").textContent = a.version;
@@ -353,6 +374,8 @@ $("logClose").addEventListener("click", () => $("logDialog").close());
 $("logCopy").addEventListener("click", () => navigator.clipboard?.writeText($("logText").textContent).catch(() => {}));
 $("updateApply").addEventListener("click", applyUpdate);
 $("updateClose").addEventListener("click", () => $("updateDialog").close());
+$("extractRun").addEventListener("click", runExtract);
+$("extractClose").addEventListener("click", () => $("extractDialog").close());
 $("aboutClose").addEventListener("click", () => $("aboutDialog").close());
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {

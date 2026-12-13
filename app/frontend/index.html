@@ -69,6 +69,13 @@
     </div>
   </dialog>
 
+  <dialog id="extractDialog" data-testid="extract-dialog">
+    <h2>Extract Files</h2>
+    <label class="field"><span>Password</span><input id="extractPassword" data-testid="extract-password" type="password" autocomplete="off" placeholder="Leave empty to use the saved passwords"></label>
+    <pre id="extractResult" data-testid="extract-result"></pre>
+    <div class="dialog-actions"><button id="extractRun" data-testid="extract-run">Extract</button><button id="extractClose" data-testid="extract-close">Close</button></div>
+  </dialog>
+
   <dialog id="aboutDialog" data-testid="about-dialog">
     <h2>About goDownloader <span id="aboutVersion"></span></h2>
     <p id="aboutUnofficial" data-testid="about-unofficial"></p>

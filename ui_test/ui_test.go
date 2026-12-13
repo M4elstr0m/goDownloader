@@ -721,3 +721,40 @@ func TestNotificationSettingToggle(t *testing.T) {
 	p.click("set-notify")
 	p.waitJS(`window.__godl.store.settings.notifyOff === false`)
 }
+
+func TestExtractFilesFromToolsMenuAndAutoExtractSetting(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(p.fileURL("/arc/bundle.zip"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=finished]')`)
+
+	p.click("menu-title-Tools")
+	p.click("menu-Tools-Extract-Files")
+	p.waitJS(`document.querySelector('[data-testid=extract-dialog]').open`)
+	if !strings.Contains(p.text("extract-result"), "Select finished archives") {
+		t.Fatal("nothing is selected yet: " + p.text("extract-result"))
+	}
+	p.click("extract-close")
+	p.eval(`document.querySelector('#panel-downloads tr.link').click(); true`, nil)
+	p.waitJS(`document.querySelector('#panel-downloads tr.link.selected')`)
+	p.click("menu-title-Tools")
+	p.click("menu-Tools-Extract-Files")
+	p.waitJS(`!document.querySelector('[data-testid=extract-run]').disabled`)
+	p.click("extract-run")
+	p.waitJS(`document.querySelector('[data-testid=extract-result]').innerText.includes('1 files extracted')`)
+	b, err := os.ReadFile(filepath.Join(p.dl, "bundle", "inside", "hello.txt"))
+	if err != nil || string(b) != "zipped hello" {
+		t.Fatalf("%v %q", err, b)
+	}
+	p.click("extract-close")
+	p.waitJS(`document.querySelector('#panel-downloads td[data-col=status]') && [...document.querySelectorAll('#panel-downloads tr.link td[data-col=status]')].some(c => c.innerText.includes('extracted: 1 files'))`)
+
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.waitJS(`document.querySelector('[data-testid=set-autoextract]')`)
+	p.click("set-autoextract")
+	p.waitJS(`window.__godl.store.settings.autoExtract === true`)
+	p.setValue("set-extract-passwords", "one\ntwo")
+	p.waitJS(`window.__godl.store.settings.extractPasswords === 'one\ntwo'`)
+}

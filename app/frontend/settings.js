@@ -219,6 +219,10 @@ function render(root) {
       <p class="hint">Choose if, and when the application should start pending downloads without user interaction.</p>
       <div class="srow"><span>Autostart downloads at application start</span><select data-testid="set-autostart" data-key="autostart">${sel(s.autostart, [["lastsession", "Only if downloads were running at last Session's end"], ["always", "Always"], ["never", "Never"]])}</select></div>
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-notify" data-key="notifyOff" data-invert="1" ${s.notifyOff ? "" : "checked"}>Show a notification when downloads finish</span><span></span></div>
+      <h2>${icon("package")}Archive Extraction</h2>
+      <p class="hint">Archives (zip, tar, rar, 7z) are extracted into a folder named after the archive. Multi-part archives are extracted when all parts are done.</p>
+      <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-autoextract" data-key="autoExtract" ${s.autoExtract ? "checked" : ""}>Extract archives automatically after download</span><span></span></div>
+      <div class="srow"><span>Passwords to try (one per line)</span><textarea data-testid="set-extract-passwords" data-key="extractPasswords" rows="3">${esc(s.extractPasswords || "")}</textarea></div>
       <div class="srow"><span>Max. simultaneous Downloads</span><input type="number" min="1" max="32" data-testid="set-parallel" data-key="maxParallel" value="${s.maxParallel}"></div>
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-perhost-on" data-key="maxPerHostOn" ${s.maxPerHostOn ? "checked" : ""}>Maximum of simultaneous downloads per host</span><input type="number" min="1" max="32" data-testid="set-perhost" data-key="maxPerHost" value="${s.maxPerHost}"></div>
       <div class="srow"><span>Max. Chunks per Download</span><input type="number" min="1" max="20" data-testid="set-chunks" data-key="chunks" value="${s.chunks}"></div>
