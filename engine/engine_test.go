@@ -1184,3 +1184,27 @@ func (h embedHost) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*pl
 	}
 	return &plugin.Resolved{Name: "ok.mp4", Size: 20, URL: h.real + "/f"}, nil
 }
+
+func TestPagesYieldLinksOfKnownHostersOnly(t *testing.T) {
+	data := randomBytes(30)
+	real := rangeServer(data)
+	defer real.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, `<html><title>Release post</title><a href="http://embed.invalid/media/one.zip">one</a> and plain text http://embed.invalid/media/two.zip ... <a href="http://random-blog.invalid/about">about</a><a href="http://ads.invalid/x">ad</a></html>`)
+	}))
+	defer srv.Close()
+	reg := &plugin.Registry{}
+	reg.Register(embedHost{real.URL})
+	reg.SetFallback(web.Hoster{})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir()}, Registry: reg})
+	got := e.Grab(context.Background(), []string{srv.URL + "/post"}, engine.Options{})
+	if len(got) != 2 || !strings.HasSuffix(got[0].URL, "one.zip") || !strings.HasSuffix(got[1].URL, "two.zip") {
+		t.Fatalf("only links that a specific plugin handles are followed (anchor and plain text): %+v", got)
+	}
+	for _, l := range got {
+		if strings.Contains(l.URL, "random-blog") || strings.Contains(l.URL, "ads.invalid") {
+			t.Fatalf("unknown sites must not be followed: %s", l.URL)
+		}
+	}
+}
