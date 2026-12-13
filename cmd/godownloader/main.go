@@ -14,11 +14,13 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"godownloader/app"
+	"godownloader/updater"
 )
 
 var version = "dev"
 
 func main() {
+	updater.CleanupOld()
 	web := flag.String("web", "", "serve the UI over HTTP on this address (e.g. 127.0.0.1:8080) instead of opening a window")
 	flag.Parse()
 

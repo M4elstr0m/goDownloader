@@ -31,6 +31,7 @@ Flow: the registry returns the first registered hoster whose `Matches` is true, 
 | mediafire | `MediafireCom` | done for `/file/` links: API info and page scraping (`kNO`, `downloadButton`, scrambled URL) at download start. Missing: password files, folders, accounts |
 | googledrive | `GoogleDrive` | done for file links: `uc?export=download`, large-file confirm page, quota and virus messages. Missing: folders, Google Docs export, API mode, accounts |
 | hls | `GenericM3u8Decrypter` | done for VOD playlists: master picks highest bandwidth, `EXT-X-MAP`, concatenates to `.ts`. Missing: encrypted streams, live, resume, parallel segments, muxing to mp4 |
+| gofile | `GofileIo`, `GoFileIoCrawler` | done like upstream: guest token from `POST /accounts`, `X-Website-Token` (SHA-256 of agent, token, 4 hour block and the upstream salt), folder expansion with subfolders (depth 3), fresh token-bound links at download start with the account cookie and referer. Tested against a fake API only: the real service is not contacted by tests, so a change on their side would show up first in use. Missing: passwords, premium accounts, our own agent string may be treated differently from upstream's |
 | youtube | `YoutubeDashV2` | not started |
 | mega | `MegaNz` | not started |
 | imgur | `ImgurComHoster` | not started |

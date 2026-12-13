@@ -24,7 +24,7 @@ const toolbar = [
   ["premium", "premium", "Use premium accounts (not implemented yet)", null],
   ["clear", "clear", "Remove finished downloads", () => call("ClearFinished")],
   "|",
-  ["update", "update", "Check for updates (not implemented yet)", null],
+  ["update", "update", "Check for updates", () => openUpdate()],
   ["help", "help", "About", () => openAbout()],
 ];
 
@@ -107,7 +107,7 @@ function menus() {
     Help: [
       { icon: "help", label: "Online Help", disabled: true },
       { icon: "file", label: "Create a Log", action: openLog },
-      { icon: "update", label: "Find Updates", disabled: true },
+      { icon: "update", label: "Find Updates", action: openUpdate },
       "-",
       { icon: "help", label: "About goDownloader", action: openAbout },
     ],
@@ -288,6 +288,39 @@ async function openLog() {
   $("logDialog").showModal();
 }
 
+async function openUpdate() {
+  $("updateApply").hidden = true;
+  $("updateNotes").textContent = "";
+  $("updateStatus").textContent = "Checking for updates...";
+  $("updateDialog").showModal();
+  try {
+    const info = await call("CheckUpdate");
+    if (info.available) {
+      $("updateStatus").textContent = `Version ${info.latest} is available (you have ${info.current}).`;
+      $("updateNotes").textContent = info.notes || "";
+      $("updateApply").hidden = false;
+    } else {
+      $("updateStatus").textContent = `You are up to date (${info.current}).`;
+    }
+  } catch (e) {
+    $("updateStatus").textContent = e.message || String(e);
+  }
+}
+
+async function applyUpdate() {
+  $("updateApply").disabled = true;
+  $("updateStatus").textContent = "Downloading and verifying the update...";
+  try {
+    const files = await call("ApplyUpdate");
+    $("updateApply").hidden = true;
+    $("updateStatus").textContent = `Updated ${(files || []).join(", ")}. Restart the application to use the new version.`;
+  } catch (e) {
+    $("updateStatus").textContent = `Update failed: ${e.message || e}`;
+  } finally {
+    $("updateApply").disabled = false;
+  }
+}
+
 async function openAbout() {
   const a = await call("About");
   $("aboutVersion").textContent = a.version;
@@ -317,6 +350,8 @@ $("addContinue").addEventListener("click", submitAdd);
 $("addCancel").addEventListener("click", () => $("addDialog").close());
 $("logClose").addEventListener("click", () => $("logDialog").close());
 $("logCopy").addEventListener("click", () => navigator.clipboard?.writeText($("logText").textContent).catch(() => {}));
+$("updateApply").addEventListener("click", applyUpdate);
+$("updateClose").addEventListener("click", () => $("updateDialog").close());
 $("aboutClose").addEventListener("click", () => $("aboutDialog").close());
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {

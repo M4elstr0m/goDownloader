@@ -11,6 +11,7 @@ case "$mode" in --dry-run|--draft|--publish) ;; *) echo "unknown mode $mode" >&2
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
+repo="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || true)"
 dist="dist/$version"
 rm -rf "$dist"
 mkdir -p "$dist"
@@ -24,9 +25,9 @@ for t in "${targets[@]}"; do
   mkdir -p "$stage"
   bin=godl; [ "$os" = windows ] && bin=godl.exe
   CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
-    -ldflags "-s -w -X main.version=$version" -o "$stage/$bin" ./cmd/godl
+    -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo" -o "$stage/$bin" ./cmd/godl
   if [ "$os" = linux ] && [ "$arch" = "$(go env GOHOSTARCH)" ] && [ "$(go env GOHOSTOS)" = linux ]; then
-    if CGO_ENABLED=1 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=$version" -o "$stage/godownloader" ./cmd/godownloader 2>/dev/null; then
+    if CGO_ENABLED=1 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo" -o "$stage/godownloader" ./cmd/godownloader 2>/dev/null; then
       echo "  with desktop UI ($name)"
     else
       echo "  desktop UI not built for $name (needs GTK and WebKitGTK dev packages)"

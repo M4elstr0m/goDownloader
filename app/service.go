@@ -19,6 +19,7 @@ import (
 	"godownloader/engine"
 	"godownloader/plugin"
 	"godownloader/plugins/all"
+	"godownloader/updater"
 )
 
 //go:embed all:frontend
@@ -46,6 +47,8 @@ type Service struct {
 	Version  string
 	themeDir string
 	picker   FolderPicker
+	upd      *updater.Client
+	updRel   *updater.Release
 
 	eng          *engine.Engine
 	accounts     *accounts.Manager
@@ -115,7 +118,7 @@ func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, er
 	if err := e.Load(); err != nil {
 		return nil, err
 	}
-	return &Service{Version: version, themeDir: filepath.Join(p.Config, "themes"), eng: e, accounts: acc, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
+	return &Service{Version: version, upd: updater.New(version), themeDir: filepath.Join(p.Config, "themes"), eng: e, accounts: acc, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
 }
 
 func (s *Service) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
@@ -280,6 +283,24 @@ func (s *Service) ThemeCSS(name string) (string, error) {
 		return "", errors.New("theme file is too large")
 	}
 	return string(b), nil
+}
+
+func (s *Service) SetUpdater(c *updater.Client) { s.upd = c }
+
+func (s *Service) CheckUpdate(ctx context.Context) (updater.Info, error) {
+	info, rel, err := s.upd.Check(ctx)
+	if err != nil {
+		return info, err
+	}
+	s.updRel = rel
+	return info, nil
+}
+
+func (s *Service) ApplyUpdate(ctx context.Context) ([]string, error) {
+	if s.updRel == nil {
+		return nil, errors.New("check for updates first")
+	}
+	return s.upd.Apply(ctx, s.updRel)
 }
 
 func (s *Service) Log() []string { return s.eng.Log() }
