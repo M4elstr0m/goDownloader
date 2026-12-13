@@ -128,6 +128,7 @@ type Config struct {
 	Client    *http.Client
 	StatePath string
 	Captcha   *captcha.Broker
+	Accounts  plugin.CredentialSource
 }
 
 type Options struct {
@@ -258,6 +259,7 @@ func (e *Engine) emitLocked(kind EventKind, l *Link) {
 }
 
 func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Link {
+	ctx = plugin.WithCredentials(ctx, e.cfg.Accounts)
 	var urls []string
 	for _, u := range rawURLs {
 		if u = strings.TrimSpace(u); u != "" {
@@ -552,7 +554,7 @@ func (e *Engine) worker(ctx context.Context) {
 
 		if h, ok := e.cfg.Registry.ByName(snapshot.Plugin).(plugin.Linker); ok {
 			src, _ := url.Parse(snapshot.URL)
-			cctx := captcha.WithLink(captcha.WithSolver(lctx, e.cfg.Captcha), snapshot.Name)
+			cctx := plugin.WithCredentials(captcha.WithLink(captcha.WithSolver(lctx, e.cfg.Captcha), snapshot.Name), e.cfg.Accounts)
 			res, err := h.Link(cctx, e.cfg.Client, src, &plugin.Resolved{Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header})
 			if err != nil {
 				cancel()

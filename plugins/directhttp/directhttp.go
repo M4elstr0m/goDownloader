@@ -41,21 +41,34 @@ func Probe(ctx context.Context, c *http.Client, u *url.URL, extra http.Header) (
 		header.Set("Authorization", "Basic "+token)
 		target.User = nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
+	do := func() (*http.Response, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
+		if err != nil {
+			return nil, err
+		}
+		for k, v := range header {
+			req.Header[k] = v
+		}
+		req.Header.Set("Range", "bytes=0-0")
+		req.Header.Set("Accept-Encoding", "identity")
+		if req.Header.Get("User-Agent") == "" {
+			req.Header.Set("User-Agent", "godownloader/0.1")
+		}
+		return c.Do(req)
+	}
+	resp, err := do()
 	if err != nil {
 		return nil, err
 	}
-	for k, v := range header {
-		req.Header[k] = v
-	}
-	req.Header.Set("Range", "bytes=0-0")
-	req.Header.Set("Accept-Encoding", "identity")
-	if req.Header.Get("User-Agent") == "" {
-		req.Header.Set("User-Agent", "godownloader/0.1")
-	}
-	resp, err := c.Do(req)
-	if err != nil {
-		return nil, err
+	if resp.StatusCode == http.StatusUnauthorized && header.Get("Authorization") == "" &&
+		strings.HasPrefix(strings.ToLower(resp.Header.Get("WWW-Authenticate")), "basic") {
+		if user, pass, ok := plugin.CredentialsFor(ctx, target.Hostname()); ok {
+			resp.Body.Close()
+			header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(user+":"+pass)))
+			if resp, err = do(); err != nil {
+				return nil, err
+			}
+		}
 	}
 	defer resp.Body.Close()
 	switch {

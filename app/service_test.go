@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"godownloader/accounts"
 	"godownloader/engine"
 )
 
@@ -40,7 +41,7 @@ func (a api) call(method string, args ...any) (json.RawMessage, int) {
 
 func newAPI(t *testing.T) (api, *Service) {
 	t.Helper()
-	svc, err := NewService("test", Paths{Config: t.TempDir(), Downloads: t.TempDir()})
+	svc, err := NewService("test", Paths{Config: t.TempDir(), Downloads: t.TempDir(), Secrets: &accounts.MemoryStore{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,5 +196,67 @@ func TestUpdateSettingsMergesPatchAndBumpsRev(t *testing.T) {
 	}
 	if _, err := svc.UpdateSettings(map[string]any{"maxParallel": "many"}); err == nil {
 		t.Fatal("bad type must be rejected")
+	}
+}
+
+func TestAccountsAPIAndBasicAuthDownload(t *testing.T) {
+	a, _ := newAPI(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if u, p, ok := r.BasicAuth(); !ok || u != "carol" || p != "hunter2" {
+			w.Header().Set("WWW-Authenticate", `Basic realm="private"`)
+			http.Error(w, "denied", http.StatusUnauthorized)
+			return
+		}
+		http.ServeContent(w, r, "f", time.Time{}, strings.NewReader(strings.Repeat("s", 3000)))
+	}))
+	defer srv.Close()
+
+	raw, _ := a.call("Grab", srv.URL+"/private.bin", GrabOptions{})
+	var links []engine.Link
+	json.Unmarshal(raw, &links)
+	if len(links) != 1 || links[0].Online {
+		t.Fatalf("without an account the link is offline: %+v", links)
+	}
+	a.call("Remove", []int{links[0].ID})
+
+	host := strings.Split(strings.TrimPrefix(srv.URL, "http://"), ":")[0]
+	raw, code := a.call("AddAccount", host, "carol", "hunter2")
+	if code != 200 || strings.Contains(string(raw), "hunter2") {
+		t.Fatalf("add: %d %s", code, raw)
+	}
+	raw, _ = a.call("Accounts")
+	if strings.Contains(string(raw), "hunter2") || !strings.Contains(string(raw), "carol") {
+		t.Fatalf("listing must not contain secrets: %s", raw)
+	}
+	var accs []accounts.Account
+	json.Unmarshal(raw, &accs)
+
+	raw, _ = a.call("Grab", srv.URL+"/private.bin", GrabOptions{})
+	json.Unmarshal(raw, &links)
+	if len(links) != 1 || !links[0].Online || links[0].Size != 3000 {
+		t.Fatalf("with an account the link resolves: %+v", links)
+	}
+	a.call("Commit", []int{links[0].ID}, true)
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		raw, _ := a.call("Links")
+		var cur []engine.Link
+		json.Unmarshal(raw, &cur)
+		if len(cur) == 1 && cur[0].State == engine.Finished {
+			break
+		}
+		if len(cur) == 1 && cur[0].State == engine.Failed {
+			t.Fatalf("download failed: %s", cur[0].Error)
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("not finished: %s", raw)
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	if _, code := a.call("RemoveAccount", accs[0].ID); code != 200 {
+		t.Fatal("remove account")
+	}
+	if raw, _ := a.call("Accounts"); strings.Contains(string(raw), "carol") {
+		t.Fatalf("account not removed: %s", raw)
 	}
 }

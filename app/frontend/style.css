@@ -130,3 +130,7 @@ dialog pre { white-space: pre-wrap; max-height: 40vh; overflow: auto; user-selec
 #captchaAnswer { width: 100%; font-size: 16px; }
 #captchaDialog { width: 420px; }
 .statuslink { cursor: pointer; color: var(--color-danger); font-weight: bold; }
+table.plain { width: 100%; max-width: 640px; background: var(--color-surface-alt); border: 1px solid var(--color-border); }
+table.plain th { position: static; }
+table.plain td { border-bottom: 1px solid var(--color-border); }
+.settings-nav .cat:not(.unavailable) { cursor: pointer; }

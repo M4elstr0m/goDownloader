@@ -322,3 +322,76 @@ func TestAddDialogValidationAndCancel(t *testing.T) {
 	p.click("downloads-add")
 	p.waitJS(`document.querySelector('[data-testid=add-dialog]').open`)
 }
+
+func TestSortingAndKeyboard(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(strings.Join([]string{p.fileURL("/files/c.bin"), p.fileURL("/files/a.bin"), p.fileURL("/files/b.bin")}, "\n"), [2]string{"add-package", "p"})
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 3`)
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 3`)
+	names := func() string { return strings.Join(p.texts("#panel-downloads tr.link td.name"), ",") }
+	if names() != "c.bin,a.bin,b.bin" {
+		t.Fatal(names())
+	}
+	p.click("downloads-th-name")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link td.name').innerText.includes('a.bin')`)
+	if names() != "a.bin,b.bin,c.bin" {
+		t.Fatal(names())
+	}
+	if !strings.Contains(p.text("downloads-th-name"), "▲") {
+		t.Fatal("ascending arrow missing")
+	}
+	p.click("downloads-th-name")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link td.name').innerText.includes('c.bin')`)
+	if names() != "c.bin,b.bin,a.bin" {
+		t.Fatal(names())
+	}
+	p.click("downloads-th-name")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link td.name').innerText.includes('c.bin') && !document.querySelector('[data-testid=downloads-th-name]').innerText.includes('▼')`)
+	if names() != "c.bin,a.bin,b.bin" {
+		t.Fatalf("third click must restore the original order: %s", names())
+	}
+
+	p.eval(`document.dispatchEvent(new KeyboardEvent('keydown', {key: 'a', ctrlKey: true, bubbles: true})); true`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link.selected').length === 3`)
+	p.eval(`document.querySelectorAll('#panel-downloads tr.link')[1].click(); true`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link.selected').length === 1`)
+	p.eval(`document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Delete', bubbles: true})); true`, nil)
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 2`)
+	if names() != "c.bin,b.bin" {
+		t.Fatal(names())
+	}
+}
+
+func TestAccountManagerPage(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.waitJS(`document.querySelector('#panel-settings').classList.contains('active')`)
+	p.click("cat-Account Manager")
+	p.waitJS(`document.querySelector('[data-testid=acc-empty]')`)
+	p.setValue("acc-host", "files.example.org")
+	p.setValue("acc-user", "dave")
+	p.setValue("acc-pass", "pw-123")
+	p.click("acc-add")
+	p.waitJS(`document.querySelector('[data-testid=accounts-table]').innerText.includes('dave')`)
+	if strings.Contains(p.text("settings-accounts"), "pw-123") {
+		t.Fatal("the password must never be displayed")
+	}
+	if got := p.svc.Accounts(); len(got) != 1 || got[0].Host != "files.example.org" {
+		t.Fatalf("%+v", got)
+	}
+	p.setValue("acc-host", "files.example.org")
+	p.setValue("acc-user", "dave")
+	p.setValue("acc-pass", "again")
+	p.click("acc-add")
+	p.waitJS(`document.querySelector('[data-testid=acc-error]').innerText.includes('already exists')`)
+	p.click("acc-remove-dave")
+	p.waitJS(`document.querySelector('[data-testid=acc-empty]')`)
+	p.click("cat-General")
+	p.waitJS(`document.querySelector('[data-testid=settings-general]')`)
+	p.click("cat-Reconnect")
+	if !p.exists(sel("settings-general")) {
+		t.Fatal("unavailable categories must not navigate")
+	}
+}

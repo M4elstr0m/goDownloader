@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"godownloader/plugin"
 )
 
 func mustURL(t *testing.T, s string) *url.URL {
@@ -145,5 +147,36 @@ func TestExpandIgnoresNonIndexes(t *testing.T) {
 		if err != nil || exp != nil {
 			t.Fatalf("%s: %v %v", p, exp, err)
 		}
+	}
+}
+
+type creds struct{ host, user, pass string }
+
+func (c creds) Credentials(host string) (string, string, bool) {
+	if host == c.host {
+		return c.user, c.pass, true
+	}
+	return "", "", false
+}
+
+func TestBasicAuthFromStoredAccount(t *testing.T) {
+	s := server()
+	defer s.Close()
+	u := mustURL(t, s.URL+"/secret")
+	ctx := plugin.WithCredentials(context.Background(), creds{host: u.Hostname(), user: "bob", pass: "pw"})
+	r, err := Hoster{}.Resolve(ctx, http.DefaultClient, u)
+	if err != nil || r.Size != 3 {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if r.Header.Get("Authorization") == "" {
+		t.Fatal("header must be kept for the download")
+	}
+	wrong := plugin.WithCredentials(context.Background(), creds{host: u.Hostname(), user: "bob", pass: "nope"})
+	if _, err := (Hoster{}).Resolve(wrong, http.DefaultClient, u); err == nil || !strings.Contains(err.Error(), "401") {
+		t.Fatalf("wrong password must fail with 401: %v", err)
+	}
+	other := plugin.WithCredentials(context.Background(), creds{host: "other.example", user: "bob", pass: "pw"})
+	if _, err := (Hoster{}).Resolve(other, http.DefaultClient, u); err == nil {
+		t.Fatal("credentials of another host must not be used")
 	}
 }
