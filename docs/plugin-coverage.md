@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 415 | 721 |
-| decrypter | 660 | 102 | 558 |
-| **total** | **1796** | **517** | **1279** |
+| hoster | 1136 | 418 | 718 |
+| decrypter | 660 | 108 | 552 |
+| **total** | **1796** | **526** | **1270** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -659,7 +659,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | OmfoSpace | 365file.me, 365file.net, omfo.space |  |  |
 | hoster | OneCloudfileCom | 1cloudfile.com | yetishare |  |
 | hoster | OneDriveLiveCom | onedrive.live.com |  |  |
-| hoster | OneFichierCom | 1fichier.com, alterupload.com, cjoint.net, desfichiers.com ... |  |  |
+| hoster | OneFichierCom | 1fichier.com, alterupload.com, cjoint.net, desfichiers.com ... | 1fichier (fake-site tested) |  |
 | hoster | OneFilesharingCom | 1filesharing.com | yetishare |  |
 | hoster | OneHundretSixteenPanXyz | 116pan.com, 116pan.xyz |  |  |
 | hoster | OneTwoThreePanCom |  |  |  |
@@ -859,7 +859,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | StileProjectCom |  |  |  |
 | hoster | StoragePortalCom | storage-portal.com |  |  |
 | hoster | Streama2zCom | streama2z.com, streama2z.pro, streama2z.xyz | xfilesharing |  |
-| hoster | StreamableCom | streamable.com |  |  |
+| hoster | StreamableCom | streamable.com | recipes |  |
 | hoster | StreamcashTo | streamcash.to |  |  |
 | hoster | StreamclClick | streamcl.click |  |  |
 | hoster | StreamflashSx | streamflash.sx, turbostream.tv |  |  |
@@ -1057,7 +1057,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | VtubeTo | vtbe.to, vtplayer.net, vtube.network, vtube.to | xfilesharing |  |
 | hoster | VudeoWs | vudeo.ws | xfilesharing |  |
 | hoster | VxxxCom | vxxx.com | kvs |  |
-| hoster | WallhavenCc | wallhaven.cc, whvn.cc |  |  |
+| hoster | WallhavenCc | wallhaven.cc, whvn.cc | recipes |  |
 | hoster | WatchMdhTo | fyxporn.co, fyxstream.cc, fyxxr.to, mdhporn.co ... | kvs |  |
 | hoster | WavehdCom | bigwings.io, tenstream.net, wavehd.com | xfilesharing |  |
 | hoster | WayshareCc | wayshare.cc | xfilesharing |  |
@@ -1214,7 +1214,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | BrightcoveDecrypter | brightcove.com |  |  |
 | decrypter | BsTo | bs-to.fun, bs.cine.to, bs.to, burning-series.fun ... |  |  |
 | decrypter | BtcutIo | btcut.io, psa.btcut.io |  |  |
-| decrypter | BteTo | byte.to |  |  |
+| decrypter | BteTo | byte.to | recipes |  |
 | decrypter | BunkrAlbum | bunkr.ac, bunkr.ax, bunkr.black, bunkr.cat ... |  |  |
 | decrypter | BuzzheavierComFolder | buzzheavier.com, bzzhr.co, bzzhr.to, fuckingfast.net |  |  |
 | decrypter | CNL |  |  |  |
@@ -1233,7 +1233,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | CivitaiComCrawler |  |  |  |
 | decrypter | ClickaCc | clicka.cc | recipes |  |
 | decrypter | ClicksflyCom | clicksfly.com, clk.asia, clkfly.pw, enit.in |  |  |
-| decrypter | ClictuneCom | clictune.com, dlink4.com, dlink8.com, mylinks.xyz |  |  |
+| decrypter | ClictuneCom | clictune.com, dlink4.com, dlink8.com, mylinks.xyz | recipes |  |
 | decrypter | Cloud1und1De | cloud.1und1.de |  |  |
 | decrypter | CloudMailRuDecrypter | cloud.mail.ru |  |  |
 | decrypter | CloudUpCom | cloudup.com |  |  |
@@ -1275,7 +1275,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | DociPlCrawler | doci.pl |  |  |
 | decrypter | DonkPartyComCrawler | donkparty.com | kvs |  |
 | decrypter | DoodstreamComFolder |  |  |  |
-| decrypter | DouyinComCrawler |  |  |  |
+| decrypter | DouyinComCrawler |  | recipes |  |
 | decrypter | DownlInk | downl.ink |  |  |
 | decrypter | DownloadRuFolder |  |  |  |
 | decrypter | DownmagazNet | downmagaz.net |  |  |
@@ -1455,7 +1455,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | JumpshareComCrawler | jumpshare.com |  |  |
 | decrypter | JustPasteIt | jpst.it, justpaste.it | paste |  |
 | decrypter | KamababaComCrawler | kamababa.com, kamababa.desi, kamababa2.com, kamababax.com | web (iframe crawler) |  |
-| decrypter | KatholischDe | katholisch.de |  |  |
+| decrypter | KatholischDe | katholisch.de | recipes |  |
 | decrypter | Keep2ShareCcDecrypter |  |  |  |
 | decrypter | KeepLinksMe | keeplinks.org, kprotector.com |  |  |
 | decrypter | KeepshieldOrg | keepshield.org |  |  |
@@ -1717,11 +1717,11 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | ThisvidComAlbums | thisvid.com | kvs |  |
 | decrypter | ThreeCatCat | 3cat.cat |  |  |
 | decrypter | ThreeQVideo | playout.3qsdn.com |  |  |
-| decrypter | Ti1caComDecrypter | ti1ca.com |  |  |
+| decrypter | Ti1caComDecrypter | ti1ca.com | recipes |  |
 | decrypter | TiktokComCrawler |  |  | blocked (B9) |
 | decrypter | TinyCc | tiny.cc | recipes |  |
 | decrypter | TinyurlCom | tinyurl.com | recipes |  |
-| decrypter | TistoryCom | tistory.com |  |  |
+| decrypter | TistoryCom | tistory.com | recipes |  |
 | decrypter | TopDocumentaryFilmsCom | topdocumentaryfilms.com | recipes |  |
 | decrypter | TopkySk | topky.sk, zoznam.sk |  |  |
 | decrypter | TorboxAppCrawler | torbox.app |  |  |
