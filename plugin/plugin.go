@@ -50,10 +50,47 @@ type Hoster interface {
 	Resolve(ctx context.Context, c *http.Client, u *url.URL) (*Resolved, error)
 }
 
+type Info struct {
+	Name      string `json:"name"`
+	Expands   bool   `json:"expands"`
+	Links     bool   `json:"links"`
+	Downloads bool   `json:"downloads"`
+	Fallback  bool   `json:"fallback"`
+}
+
 type Registry struct {
+	disabled map[string]bool
 	mu       sync.RWMutex
 	specific []Hoster
 	fallback Hoster
+}
+
+func (r *Registry) SetDisabled(names []string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.disabled = map[string]bool{}
+	for _, n := range names {
+		r.disabled[n] = true
+	}
+}
+
+func (r *Registry) List() []Info {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var out []Info
+	add := func(h Hoster, fb bool) {
+		_, ex := h.(Expander)
+		_, ln := h.(Linker)
+		_, dl := h.(Downloader)
+		out = append(out, Info{Name: h.Name(), Expands: ex, Links: ln, Downloads: dl, Fallback: fb})
+	}
+	for _, h := range r.specific {
+		add(h, false)
+	}
+	if r.fallback != nil {
+		add(r.fallback, true)
+	}
+	return out
 }
 
 func (r *Registry) Register(h Hoster) {
@@ -90,7 +127,7 @@ func (r *Registry) Find(rawURL string) (Hoster, *url.URL, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	for _, h := range r.specific {
-		if h.Matches(u) {
+		if !r.disabled[h.Name()] && h.Matches(u) {
 			return h, u, nil
 		}
 	}

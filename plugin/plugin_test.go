@@ -1,6 +1,7 @@
 package plugin
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strings"
@@ -72,4 +73,34 @@ func FuzzFileNameFromHeadersAndURL(f *testing.F) {
 			t.Fatalf("unsafe file name %q from %q %q", got, cd, raw)
 		}
 	})
+}
+
+type named struct{ name string }
+
+func (n named) Name() string            { return n.name }
+func (n named) Matches(u *url.URL) bool { return strings.HasSuffix(u.Host, n.name+".test") }
+func (n named) Resolve(context.Context, *http.Client, *url.URL) (*Resolved, error) {
+	return nil, nil
+}
+
+func TestDisabledPluginsAreSkippedAndListed(t *testing.T) {
+	r := &Registry{}
+	r.Register(named{"alpha"})
+	r.SetFallback(named{"any"})
+	u := "http://x.alpha.test/f"
+	if h, _, err := r.Find(u); err != nil || h.Name() != "alpha" {
+		t.Fatalf("%v %v", h, err)
+	}
+	r.SetDisabled([]string{"alpha"})
+	if _, _, err := r.Find(u); err == nil {
+		t.Fatal("with the plugin disabled and a fallback that does not match, nothing handles it")
+	}
+	list := r.List()
+	if len(list) != 2 || list[0].Name != "alpha" || list[0].Fallback || !list[1].Fallback {
+		t.Fatalf("%+v", list)
+	}
+	r.SetDisabled(nil)
+	if h, _, _ := r.Find(u); h == nil || h.Name() != "alpha" {
+		t.Fatal("re-enabled")
+	}
 }

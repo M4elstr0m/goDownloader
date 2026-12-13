@@ -245,6 +245,8 @@ func (s *Service) ReconnectNow(ctx context.Context) (reconnect.Result, error) {
 	return s.eng.ReconnectNow(ctx)
 }
 
+func (s *Service) Plugins() []plugin.Info { return s.eng.Plugins() }
+
 func (s *Service) Running() bool { return s.eng.Running() }
 
 func (s *Service) Settings() engine.Settings { return s.eng.Settings() }

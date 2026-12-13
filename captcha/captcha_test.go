@@ -3,6 +3,7 @@ package captcha
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -96,5 +97,20 @@ func TestContextSolver(t *testing.T) {
 	b.Answer(b.Pending()[0].ID, "via-helper")
 	if got := <-r; got.answer != "via-helper" {
 		t.Fatalf("%+v", got)
+	}
+}
+
+func TestTimeoutSolverFailsWithAReadableMessage(t *testing.T) {
+	b := NewBroker()
+	s := WithTimeout(b, 80*time.Millisecond)
+	_, err := s.Solve(context.Background(), Challenge{Host: "h"})
+	if err == nil || !strings.Contains(err.Error(), "no answer to the captcha within 80ms") {
+		t.Fatalf("%v", err)
+	}
+	if len(b.Pending()) != 0 {
+		t.Fatal("a timed out challenge must leave the queue")
+	}
+	if WithTimeout(b, 0) != Solver(b) {
+		t.Fatal("zero means no timeout")
 	}
 }

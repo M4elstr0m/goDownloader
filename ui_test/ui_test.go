@@ -403,9 +403,8 @@ func TestAccountManagerPage(t *testing.T) {
 	p.waitJS(`document.querySelector('[data-testid=acc-empty]')`)
 	p.click("cat-General")
 	p.waitJS(`document.querySelector('[data-testid=settings-general]')`)
-	p.click("cat-Reconnect")
-	if !p.exists(sel("settings-general")) {
-		t.Fatal("unavailable categories must not navigate")
+	if n := p.count(".settings-nav .cat.unavailable"); n != 0 {
+		t.Fatalf("every settings category has a backend now, %d are still unavailable", n)
 	}
 }
 
@@ -801,4 +800,45 @@ func TestReconnectSettingsPageAndToolbarToggle(t *testing.T) {
 	p.waitJS(`document.querySelector('[data-testid=tb-reconnect]').classList.contains('pressed')`)
 	p.click("tb-reconnect")
 	p.waitJS(`window.__godl.store.settings.autoReconnect === false`)
+}
+
+func TestPluginsCaptchasNotificationsAndBasicAuthPages(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+
+	p.click("cat-Plugins")
+	p.waitJS(`document.querySelector('[data-testid=plugins-table]')`)
+	for _, name := range []string{"pixeldrain", "mega", "xfilesharing", "directhttp"} {
+		if !p.exists(sel("plugin-row-" + name)) {
+			t.Errorf("plugin %s not listed", name)
+		}
+	}
+	var fallbackLocked bool
+	p.eval(`document.querySelector('[data-testid=plugin-on-directhttp]').disabled`, &fallbackLocked)
+	if !fallbackLocked {
+		t.Fatal("the fallback cannot be switched off")
+	}
+	p.click("plugin-on-pixeldrain")
+	p.waitJS(`(window.__godl.store.settings.disabledPlugins || []).includes('pixeldrain')`)
+	if got := p.svc.Settings().DisabledPlugins; len(got) != 1 || got[0] != "pixeldrain" {
+		t.Fatalf("%v", got)
+	}
+	p.click("plugin-on-pixeldrain")
+	p.waitJS(`!(window.__godl.store.settings.disabledPlugins || []).includes('pixeldrain')`)
+
+	p.click("cat-Captchas")
+	p.waitJS(`document.querySelector('[data-testid=set-captcha-timeout]')`)
+	p.setValue("set-captcha-timeout", "45")
+	p.waitJS(`window.__godl.store.settings.captchaTimeout === 45`)
+	p.setValue("set-captcha-timeout", "1")
+	p.waitJS(`window.__godl.store.settings.captchaTimeout === 10`)
+
+	p.click("cat-Notifications")
+	p.waitJS(`document.querySelector('[data-testid=set-notify-page]')`)
+	p.click("set-notify-page")
+	p.waitJS(`window.__godl.store.settings.notifyOff === true`)
+
+	p.click("cat-Basic Authentication")
+	p.waitJS(`document.querySelector('[data-testid=settings-accounts]') && document.querySelector('[data-testid=settings-accounts]').innerText.includes('Basic Authentication')`)
 }
