@@ -4,6 +4,7 @@ export const store = {
   links: new Map(),
   settings: { downloadDir: "", maxParallel: 3, chunks: 1, speedLimitOn: false, speedLimit: 0, removeFinished: "never", ifExists: "rename", paused: false },
   running: false,
+  caps: { pickFolder: false },
   captchas: new Map(),
   selection: new Set(),
   anchor: null,
@@ -32,6 +33,7 @@ export function changed() {
 
 export async function reload() {
   const [links, settings, running, captchas] = await Promise.all([call("Links"), call("Settings"), call("Running"), call("Captchas")]);
+  store.caps = await call("Capabilities");
   store.captchas = new Map((captchas || []).map((c) => [c.id, c]));
   store.links = new Map((links || []).map((l) => [l.id, l]));
   store.settings = settings;
