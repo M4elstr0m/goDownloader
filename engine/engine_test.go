@@ -22,6 +22,7 @@ import (
 	"godownloader/engine"
 	"godownloader/plugin"
 	"godownloader/plugins/directhttp"
+	"godownloader/plugins/web"
 )
 
 func newEngine(t *testing.T, dir string) *engine.Engine {
@@ -908,5 +909,41 @@ func TestManyLinksResolveWithBoundedConcurrency(t *testing.T) {
 	}
 	if peak.Load() > 8 {
 		t.Fatalf("up to 8 links are resolved at once, saw %d", peak.Load())
+	}
+}
+
+func TestPageLinksAreResolvedThroughTheirOwnPlugins(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/page", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.Write([]byte(`<html><title>Gallery</title><video src="/media/one.mp4"></video><audio src="/media/two.mp3"></audio><video src="/media/missing.mp4"></video></html>`))
+	})
+	mux.HandleFunc("/media/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "missing") {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeContent(w, r, "f", time.Time{}, bytes.NewReader([]byte("12345678")))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	reg := &plugin.Registry{}
+	reg.SetFallback(web.Hoster{})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir()}, Registry: reg})
+	got := e.Grab(context.Background(), []string{srv.URL + "/page"}, engine.Options{})
+	if len(got) != 3 {
+		t.Fatalf("%+v", got)
+	}
+	online := 0
+	for _, l := range got {
+		if l.Package != "Gallery" {
+			t.Errorf("package %q", l.Package)
+		}
+		if l.Online {
+			online++
+		}
+	}
+	if online != 2 || got[2].Online || !strings.Contains(got[2].Error, "404") {
+		t.Fatalf("one of the three media links is dead and must show why: %+v", got)
 	}
 }

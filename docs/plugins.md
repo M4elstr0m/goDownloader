@@ -15,6 +15,9 @@ type Downloader interface { // optional: plugin does the transfer itself (HLS)
     Download(ctx, c, r *Resolved, dest string, limiter *transfer.Limiter, progress func(done, total int64)) error
 }
 
+// Expansion may also carry Links: URLs that the engine resolves again through the registry
+// (depth limited), so a crawler does not need to know which plugin handles what it found.
+
 type Linker interface { // optional: fetch the real download URL right before a download starts
     Link(ctx context.Context, c *http.Client, source *url.URL, r *Resolved) (*Resolved, error)
 }
@@ -32,6 +35,7 @@ Flow: the registry returns the first registered hoster whose `Matches` is true, 
 | googledrive | `GoogleDrive` | done for file links: `uc?export=download`, large-file confirm page, quota and virus messages. Missing: folders, Google Docs export, API mode, accounts |
 | hls | `GenericM3u8Decrypter` | done for VOD playlists: master picks highest bandwidth, `EXT-X-MAP`, concatenates to `.ts`. Missing: encrypted streams, live, resume, parallel segments, muxing to mp4 |
 | gofile | `GofileIo`, `GoFileIoCrawler` | done like upstream: guest token from `POST /accounts`, `X-Website-Token` (SHA-256 of agent, token, 4 hour block and the upstream salt), folder expansion with subfolders (depth 3), fresh token-bound links at download start with the account cookie and referer. Fake API tests pass, but the LIVE service rejected our client (`error-notPremium`), see blocked.md B7: treat as not working. Missing: passwords, premium accounts, our own agent string may be treated differently from upstream's |
+| web (fallback with directhttp) | `GenericHTTPDirectoryIndexCrawler` and the generic media crawlers | HTML pages: finds `og:video`/`og:audio`, JSON-LD `contentUrl`, `<video>`/`<audio>`/`<source>`, and bare media URLs in scripts (mp4, webm, mp3, m3u8 and more); every found link is resolved by the plugin that matches it (recursion depth 2), live-tested on a W3Schools page with a CC video. Missing: sites that need JavaScript to build the player |
 | ftp | `Ftp` | done: anonymous and user:password in the URL or Account Manager, EPSV with PASV fallback, SIZE, resume with REST, live-tested on ftp.gnu.org including stop and resume. Missing: FTPS, directories, active mode |
 | youtube | `YoutubeDashV2` | not started |
 | mega | `MegaNz` | not started |
