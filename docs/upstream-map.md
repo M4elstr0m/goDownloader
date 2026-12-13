@@ -7,16 +7,16 @@ Source of data: the compiled install found at `~/.jd` (build revision 50639, bui
 | Upstream package | Classes | Size | Role | Port status | Target |
 |---|---|---|---|---|---|
 | `org/jdownloader/plugins` (components) | 1753 | 3.9 MB | Shared plugin base classes (XFileShare, YetiShare, etc.) | not started | `internal/plugin/...` helpers |
-| `org/jdownloader/gui` | 1268 | 3.8 MB | Swing UI (views, menus, tray, toolbar) | not started | Wails frontend |
+| `org/jdownloader/gui` | 1268 | 3.8 MB | Swing UI (views, menus, tray, toolbar) | partly done: main window, menus, toolbar, Downloads, LinkGrabber, Settings (4 pages), dialogs | `app/frontend` |
 | `org/jdownloader/api` | 407 | 1.3 MB | Local JSON API, MyJDownloader, JD Anywhere | not started | later, after parity |
-| `org/jdownloader/captcha` | 336 | 1.1 MB | Captcha challenges, solvers, solver chain | not started | `internal/captcha`, in-app solver window |
-| `org/jdownloader/controlling` | 420 | 1.1 MB | Packagizer, link filter, hoster rules, ffmpeg, context menus | not started | `engine/packagizer`, `engine/filter` |
-| `jd/controlling/downloadcontroller` | 226 | 0.7 MB | Download queue, scheduling, per-host limits, account selection | in progress (minimal) | `engine/queue` |
+| `org/jdownloader/captcha` | 336 | 1.1 MB | Captcha challenges, solvers, solver chain | partly done: broker and in-app dialog for image and text challenges | `captcha` |
+| `org/jdownloader/controlling` | 420 | 1.1 MB | Packagizer, link filter, hoster rules, ffmpeg, context menus | partly done: simple packagizer and filter rules | `engine` |
+| `jd/controlling/downloadcontroller` | 226 | 0.7 MB | Download queue, scheduling, per-host limits, account selection | partly done: queue, parallel and per-host limits, retries, speed limit, pause, autostart; missing: priorities, scheduler, account selection | `engine` |
 | `jd/controlling/reconnect` | 206 | 0.7 MB | Router reconnect plugins | excluded for now | see `excluded.md` |
-| `jd/controlling/linkcollector` | 101 | 0.35 MB | Linkgrabber | not started | `engine/grabber` |
-| `jd/controlling/linkcrawler` | 90 | 0.33 MB | Recursive link resolution (decrypters) | not started | `engine/crawler` |
+| `jd/controlling/linkcollector` | 101 | 0.35 MB | Linkgrabber | partly done: grab stage, packages, offline entries, views, filters | `engine` |
+| `jd/controlling/linkcrawler` | 90 | 0.33 MB | Recursive link resolution (decrypters) | partly done: one level of expansion through `Expander`; no recursion yet | `engine`, `plugin` |
 | `jd/plugins/download` + `org/jdownloader/downloader` | 97 | 0.5 MB | HTTP downloader, chunk handling, HLS, DASH, RAF writer | in progress (HTTP, resume) | `engine/transfer` |
-| `org/jdownloader/settings` | 138 | 0.3 MB | Config storage (JSON files in `cfg/`) | not started | `engine/config` |
+| `org/jdownloader/settings` | 138 | 0.3 MB | Config storage (JSON files in `cfg/`) | partly done: `settings.json` with revisions | `app`, `engine` |
 | `jd/controlling/proxy` | 45 | 0.15 MB | Proxy selection and rotation | not started | `engine/proxy` |
 | `org/jdownloader/myjdownloader` | 178 | 0.3 MB | Remote service (closed server side) | excluded | see `excluded.md` |
 | `jd/controlling/packagecontroller` | 34 | 0.1 MB | Package and link model | in progress (minimal) | `engine/model` |
