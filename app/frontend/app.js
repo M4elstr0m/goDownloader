@@ -91,10 +91,10 @@ function menus() {
   return {
     File: [
       { icon: "add", label: "Analyse Text with Links", shortcut: "Ctrl+L", action: openAdd },
-      { icon: "package", label: "Load Linkcontainer", shortcut: "Ctrl+O", disabled: true },
+      { icon: "package", label: "Load Linkcontainer", shortcut: "Ctrl+O", action: () => $("loadFile").click() },
       { icon: "folder", label: "Backup", disabled: true },
       { icon: "reconnect", label: "Restart", shortcut: "Ctrl+Shift+R", disabled: true },
-      { icon: "stop", label: "Exit", shortcut: "Ctrl+Q", disabled: true },
+      { icon: "stop", label: "Exit", shortcut: "Ctrl+Q", action: () => call("Quit").catch(err) },
     ],
     Settings: [
       { icon: "settings", label: "Settings", action: () => openSettings() },
@@ -163,7 +163,29 @@ function showMenu(title) {
   });
 }
 
+async function loadContainer(file) {
+  if (!file) return;
+  const lower = file.name.toLowerCase();
+  if (/\.(dlc|ccf|rsdf)$/.test(lower)) {
+    err(new Error("This container format is not supported. Open the container in a text editor or paste its links with Analyse Text with Links."));
+    return;
+  }
+  try {
+    const text = await file.text();
+    const links = (await call("Grab", text, { dir: "", package: "", comment: file.name })) || [];
+    if (!links.length) throw new Error("No links found in " + file.name);
+    selectTab("grabber");
+    changed();
+  } catch (e) {
+    err(e);
+  }
+}
+
 function initMenubar() {
+  $("loadFile").addEventListener("change", (e) => {
+    loadContainer(e.target.files[0]);
+    e.target.value = "";
+  });
   $("menubar").innerHTML = ["File", "Settings", "Tools", "Help"].map((n) => `<div class="menu-title" role="menuitem" data-menu="${n}" data-testid="menu-title-${n}">${n}</div>`).join("");
   $("menubar").addEventListener("click", (e) => {
     const t = e.target.closest(".menu-title");

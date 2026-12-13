@@ -88,3 +88,12 @@ func (s *Service) checkAfterDownloads(ev engine.Event) {
 		s.quitter()
 	})
 }
+
+func (s *Service) Quit() error {
+	if s.quitter == nil {
+		return errors.New("the application can only be closed from its own window in this mode")
+	}
+	s.flushNotification()
+	s.quitter()
+	return nil
+}
