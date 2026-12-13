@@ -24,7 +24,10 @@ const (
 	userAgent    = "godownloader/0.1"
 )
 
-var retryDelay = 300 * time.Millisecond
+var (
+	retryDelay   = 300 * time.Millisecond
+	stallTimeout = 30 * time.Second
+)
 
 type StatusError struct {
 	Code   int
@@ -72,6 +75,25 @@ type probeResult struct {
 	ranges       bool
 	etag         string
 	lastModified string
+}
+
+type stallGuard struct {
+	timer  *time.Timer
+	cancel context.CancelFunc
+}
+
+func newStallGuard(ctx context.Context) (context.Context, *stallGuard) {
+	ctx, cancel := context.WithCancel(ctx)
+	g := &stallGuard{cancel: cancel}
+	g.timer = time.AfterFunc(stallTimeout, cancel)
+	return ctx, g
+}
+
+func (g *stallGuard) touch() { g.timer.Reset(stallTimeout) }
+
+func (g *stallGuard) stop() {
+	g.timer.Stop()
+	g.cancel()
 }
 
 func PartPath(dest string) string { return dest + ".part" }
@@ -229,7 +251,9 @@ func fileSHA256(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-func single(ctx context.Context, c *http.Client, r Request) error {
+func single(parent context.Context, c *http.Client, r Request) error {
+	ctx, guard := newStallGuard(parent)
+	defer guard.stop()
 	req, err := newRequest(ctx, r)
 	if err != nil {
 		return err
@@ -254,6 +278,7 @@ func single(ctx context.Context, c *http.Client, r Request) error {
 	for {
 		n, rerr := resp.Body.Read(buf)
 		if n > 0 {
+			guard.touch()
 			if err := r.Limiter.WaitN(ctx, n); err != nil {
 				return err
 			}
@@ -425,11 +450,13 @@ func (d *dl) fetchChunk(ctx context.Context, ch *chunk) error {
 	}
 }
 
-func (d *dl) fetchOnce(ctx context.Context, ch *chunk) error {
+func (d *dl) fetchOnce(parent context.Context, ch *chunk) error {
 	start := ch.Start + atomic.LoadInt64(&ch.Done)
 	if start > ch.End {
 		return nil
 	}
+	ctx, guard := newStallGuard(parent)
+	defer guard.stop()
 	req, err := newRequest(ctx, d.r)
 	if err != nil {
 		return err
@@ -463,6 +490,7 @@ func (d *dl) fetchOnce(ctx context.Context, ch *chunk) error {
 		}
 		n, rerr := resp.Body.Read(want)
 		if n > 0 {
+			guard.touch()
 			if err := d.r.Limiter.WaitN(ctx, n); err != nil {
 				return err
 			}
@@ -472,6 +500,7 @@ func (d *dl) fetchOnce(ctx context.Context, ch *chunk) error {
 			pos += int64(n)
 			atomic.AddInt64(&ch.Done, int64(n))
 			d.done.Add(int64(n))
+			guard.touch()
 		}
 		if rerr == io.EOF {
 			break

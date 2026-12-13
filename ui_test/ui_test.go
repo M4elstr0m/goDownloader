@@ -326,7 +326,7 @@ func TestAddDialogValidationAndCancel(t *testing.T) {
 	p.waitJS(`document.querySelector('[data-testid=add-dialog]').open`)
 	p.setValue("add-text", "no links in here")
 	p.click("add-continue")
-	p.waitJS(`document.querySelector('[data-testid=add-error]').innerText.includes('No links')`)
+	p.waitJS(`document.querySelector('[data-testid=add-error]').innerText.includes('No new links')`)
 	p.click("add-cancel")
 	p.waitJS(`!document.querySelector('[data-testid=add-dialog]').open`)
 	p.click("downloads-add")

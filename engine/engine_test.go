@@ -862,3 +862,51 @@ func sha(b []byte) string {
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])
 }
+
+func TestDuplicateLinksAreIgnored(t *testing.T) {
+	srv := rangeServer(randomBytes(10))
+	defer srv.Close()
+	e := newEngine(t, t.TempDir())
+	a := e.Grab(context.Background(), []string{srv.URL + "/same.bin", srv.URL + "/same.bin", srv.URL + "/other.bin"}, engine.Options{})
+	if len(a) != 2 {
+		t.Fatalf("a link repeated in the same text is added once, got %d", len(a))
+	}
+	b := e.Grab(context.Background(), []string{srv.URL + "/same.bin"}, engine.Options{})
+	if len(b) != 0 {
+		t.Fatalf("a link that is already in the list is not added again: %+v", b)
+	}
+	e.Remove([]int{a[0].ID})
+	if c := e.Grab(context.Background(), []string{srv.URL + "/same.bin"}, engine.Options{}); len(c) != 1 {
+		t.Fatal("after removal the link can be added again")
+	}
+}
+
+func TestManyLinksResolveWithBoundedConcurrency(t *testing.T) {
+	var cur, peak atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := cur.Add(1)
+		defer cur.Add(-1)
+		for {
+			p := peak.Load()
+			if n <= p || peak.CompareAndSwap(p, n) {
+				break
+			}
+		}
+		time.Sleep(20 * time.Millisecond)
+		w.Header().Set("Content-Range", "bytes 0-0/10")
+		w.WriteHeader(http.StatusPartialContent)
+		w.Write([]byte("x"))
+	}))
+	defer srv.Close()
+	e := newEngine(t, t.TempDir())
+	var urls []string
+	for i := 0; i < 60; i++ {
+		urls = append(urls, fmt.Sprintf("%s/f%d.bin", srv.URL, i))
+	}
+	if got := e.Grab(context.Background(), urls, engine.Options{}); len(got) != 60 {
+		t.Fatalf("%d", len(got))
+	}
+	if peak.Load() > 8 {
+		t.Fatalf("up to 8 links are resolved at once, saw %d", peak.Load())
+	}
+}
