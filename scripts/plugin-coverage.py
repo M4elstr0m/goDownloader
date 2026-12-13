@@ -37,7 +37,16 @@ add("1fichier (fake-site tested)", ["1fichier.com", "alterupload.com", "cjoint.n
 add("debrid (needs your account token)", ["real-debrid.com", "alldebrid.com", "premiumize.me"])
 
 import json
-recipe_classes = {}
+recipe_classes = {
+    ("hoster", "DirectHTTP"): "directhttp",
+    ("hoster", "Ftp"): "ftp",
+    ("decrypter", "Ftp"): "ftp",
+    ("hoster", "UseNet"): "nzb",
+    ("hoster", "GenericM3u8"): "hls",
+    ("decrypter", "GenericM3u8Decrypter"): "hls",
+    ("decrypter", "GenericHTTPDirectoryIndexCrawler"): "directhttp (directory index)",
+    ("decrypter", "GenericNZBDecrypter"): "nzb",
+}
 for r in json.load(open(os.path.join(root, "plugins/recipe/recipes.json"))):
     kind = r.get("kind") or ("hoster" if any(st["op"] == "file" for st in r["steps"]) else "decrypter")
     for c in ([r["class"]] if r.get("class") else []) + r.get("classes", []):
