@@ -20,10 +20,16 @@ function sync() {
   $("captchaCount").textContent = store.captchas.size > 1 ? `(${store.captchas.size} waiting)` : "";
   $("captchaWhat").textContent = c.link ? `${c.host}: ${c.link}` : c.host;
   $("captchaPrompt").textContent = c.prompt || "Enter the characters you see.";
-  $("captchaImage").src = c.image || "";
+  const widget = c.kind === "recaptcha2" || c.kind === "hcaptcha";
+  $("captchaImage").hidden = widget;
+  $("captchaAnswer").hidden = widget;
+  $("captchaSubmit").hidden = widget;
+  $("captchaFrame").hidden = !widget;
+  $("captchaImage").src = widget ? "" : c.image || "";
+  $("captchaFrame").src = widget ? `/captcha/widget?kind=${encodeURIComponent(c.kind)}&sitekey=${encodeURIComponent(c.sitekey || "")}` : "about:blank";
   $("captchaAnswer").value = "";
   if (!dlg.open) dlg.showModal();
-  $("captchaAnswer").focus();
+  if (!widget) $("captchaAnswer").focus();
 }
 
 async function answer() {
@@ -43,6 +49,12 @@ export function reopenCaptchas() {
 }
 
 export function initCaptcha() {
+  window.addEventListener("message", (e) => {
+    const frame = $("captchaFrame");
+    if (e.origin !== location.origin || e.source !== frame.contentWindow || e.data?.type !== "captcha-token" || !e.data.token) return;
+    const id = Number($("captchaDialog").dataset.id);
+    call("AnswerCaptcha", id, String(e.data.token)).catch(() => {});
+  });
   $("captchaSubmit").addEventListener("click", () => answer().catch(() => {}));
   $("captchaAnswer").addEventListener("keydown", (e) => {
     if (e.key === "Enter") answer().catch(() => {});

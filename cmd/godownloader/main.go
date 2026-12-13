@@ -51,7 +51,7 @@ func main() {
 		Name:        "goDownloader",
 		Description: "Download manager (unofficial, not affiliated with AppWork)",
 		Services:    []application.Service{application.NewService(svc)},
-		Assets:      application.AssetOptions{Handler: application.AssetFileServerFS(sub)},
+		Assets:      application.AssetOptions{Handler: svc.AssetHandler(application.AssetFileServerFS(sub))},
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
 	a.Window.NewWithOptions(application.WebviewWindowOptions{
