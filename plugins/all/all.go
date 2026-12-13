@@ -3,6 +3,7 @@ package all
 import (
 	"godownloader/plugin"
 	"godownloader/plugins/archiveorg"
+	"godownloader/plugins/ard"
 	"godownloader/plugins/bandcamp"
 	"godownloader/plugins/dailymotion"
 	"godownloader/plugins/debrid"
@@ -36,6 +37,7 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r.Register(debrid.New(hasAccount))
 	r.Register(nzb.New(usenet))
 	r.Register(onefichier.New())
+	r.Register(ard.New())
 	r.Register(pixeldrain.New())
 	r.Register(dropbox.New())
 	r.Register(mediafire.New())

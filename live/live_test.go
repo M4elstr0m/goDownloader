@@ -481,3 +481,66 @@ func TestLiveStreamableRecipe(t *testing.T) {
 		t.Fatalf("not an mp4: %q", head)
 	}
 }
+
+func TestLiveARDMediathekItem(t *testing.T) {
+	var home struct {
+		Widgets []struct {
+			Teasers []struct {
+				Links struct {
+					Target struct {
+						URL string `json:"href"`
+					} `json:"target"`
+				} `json:"links"`
+				Type string `json:"type"`
+				ID   string `json:"id"`
+			} `json:"teasers"`
+		} `json:"widgets"`
+	}
+	raw := fetch(t, "https://api.ardmediathek.de/page-gateway/pages/ard/home?embedded=true")
+	if err := json.Unmarshal(raw, &home); err != nil {
+		t.Skipf("home page unreadable: %v", err)
+	}
+	var itemID string
+	for _, w := range home.Widgets {
+		for _, tz := range w.Teasers {
+			if tz.Type != "ondemand" {
+				continue
+			}
+			href := tz.Links.Target.URL
+			if i := strings.Index(href, "/item/"); i >= 0 {
+				itemID = strings.SplitN(href[i+6:], "?", 2)[0]
+				break
+			}
+		}
+		if itemID != "" {
+			break
+		}
+	}
+	if itemID == "" {
+		t.Skip("no on-demand teaser on the home page")
+	}
+	h, u, err := all.Registry().Find("https://www.ardmediathek.de/video/" + itemID)
+	if err != nil || h.Name() != "ardmediathek" {
+		t.Fatalf("%v %v", h, err)
+	}
+	exp, err := h.(interface {
+		Expand(context.Context, *http.Client, *url.URL) (*plugin.Expansion, error)
+	}).Expand(context.Background(), http.DefaultClient, u)
+	if err != nil {
+		t.Skipf("item not available here: %v", err)
+	}
+	if len(exp.Items) == 0 {
+		t.Fatalf("no file: %+v", exp)
+	}
+	req, _ := http.NewRequest("GET", exp.Items[0].URL, nil)
+	req.Header.Set("Range", "bytes=0-31")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	head, _ := io.ReadAll(io.LimitReader(resp.Body, 32))
+	if len(head) < 12 || string(head[4:8]) != "ftyp" {
+		t.Fatalf("not an mp4: %q", head)
+	}
+}
