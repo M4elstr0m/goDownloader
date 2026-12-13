@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 375 | 761 |
-| decrypter | 660 | 46 | 614 |
-| **total** | **1796** | **421** | **1375** |
+| hoster | 1136 | 382 | 754 |
+| decrypter | 660 | 74 | 586 |
+| **total** | **1796** | **456** | **1340** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -142,7 +142,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | CopyCaseCom | copycase.com, uxlo.com |  |  |
 | hoster | CosmoBoxOrg | cosmobox.org | xfilesharing |  |
 | hoster | CoubCom | coub.com |  |  |
-| hoster | CrackedCom | cracked.com |  |  |
+| hoster | CrackedCom | cracked.com | recipes |  |
 | hoster | CrazyShitCom | crazyshit.com |  |  |
 | hoster | CrazypornXxx | crazyporn.xxx | kvs |  |
 | hoster | CrockDownCom | crockdown.com | xfilesharing |  |
@@ -329,7 +329,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | FilextrasCom | filextras.com | xfilesharing |  |
 | hoster | FilezogCom | filezog.com | yetishare |  |
 | hoster | FilezzCloud | filezz.cloud | xfilesharing |  |
-| hoster | FilmBildDe | film.bild.de |  |  |
+| hoster | FilmBildDe | film.bild.de | recipes |  |
 | hoster | FilozNet | filoz.net | xfilesharing |  |
 | hoster | FireGetCom | fireget.com | xfilesharing |  |
 | hoster | FirefileCc | firefile.cc |  |  |
@@ -555,7 +555,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | MambahuyambaCom | caramba.huyamba.mobi, deep.mambahuyamba.com, huyamba.info, lx.mambahuyamba.com ... | kvs |  |
 | hoster | ManHubCom | manhub.com |  |  |
 | hoster | Mangafox | fanfox.net, mangahome.com |  |  |
-| hoster | MangatownCom | mangatown.com |  |  |
+| hoster | MangatownCom | mangatown.com | recipes |  |
 | hoster | ManyvidsCom | manyvids.com |  |  |
 | hoster | MassengeschmackTv | massengeschmack.tv |  |  |
 | hoster | MathworksCom | mathworks.com |  |  |
@@ -664,7 +664,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | OneHundretSixteenPanXyz | 116pan.com, 116pan.xyz |  |  |
 | hoster | OneTwoThreePanCom |  |  |  |
 | hoster | OneTwoThreeVideoNl | 123video.nl |  |  |
-| hoster | OneXCom | 1x.com |  | blocked (B9) |
+| hoster | OneXCom | 1x.com | recipes |  |
 | hoster | OnevidXyz | 1vid.xyz | xfilesharing |  |
 | hoster | OnfCa | nfb.ca, onf.ca |  |  |
 | hoster | OnlineTvRecorderCom | onlinetvrecorder.com |  |  |
@@ -846,7 +846,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | SnotrCom | snotr.com |  |  |
 | hoster | SoftPediaCom | softpedia.com |  |  |
 | hoster | SoundClickCom | soundclick.com |  |  |
-| hoster | SoundGasmNet | soundgasm.net |  |  |
+| hoster | SoundGasmNet | soundgasm.net | recipes |  |
 | hoster | SoundSnapCom | soundsnap.com |  |  |
 | hoster | SoundcloudCom | soundcloud.com | soundcloud (fake-tested only) |  |
 | hoster | SourceForgeNet | sourceforge.net |  |  |
@@ -1051,7 +1051,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | VizCom | viz.com |  |  |
 | hoster | VizeyCo | vizey.co |  |  |
 | hoster | VjavCom | vjav.com | kvs |  |
-| hoster | VocarooCom | vocaroo.com |  |  |
+| hoster | VocarooCom | vocaroo.com | recipes |  |
 | hoster | VoeSx |  |  |  |
 | hoster | VscoCo |  |  |  |
 | hoster | VtubeTo | vtbe.to, vtplayer.net, vtube.network, vtube.to | xfilesharing |  |
@@ -1103,7 +1103,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | XfreehdCom | xfreehd.com | kvs |  |
 | hoster | XiaoshenkeNet | xiaoshenke.net |  |  |
 | hoster | XimagesharingCom | ximagesharing.com | xfilesharing |  |
-| hoster | XkcdCom | xkcd.com |  |  |
+| hoster | XkcdCom | xkcd.com | recipes |  |
 | hoster | XnxxCom | xnxx.cc, xnxx.com |  | blocked (B9) |
 | hoster | XnxxGold | xnxx.gold |  |  |
 | hoster | XporniumNet | xpornium.net |  |  |
@@ -1178,7 +1178,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | AppFrameIo | app.frame.io |  |  |
 | decrypter | ArchiveOrgCrawler | archive.org, subdomain.archive.org | archive.org |  |
 | decrypter | ArchivebateComCrawler | archivebate.cc, archivebate.com |  |  |
-| decrypter | ArdMediathekRedirector | ard.de |  |  |
+| decrypter | ArdMediathekRedirector | ard.de | recipes |  |
 | decrypter | ArdaudiothekDe | ardaudiothek.de, ardsounds.de |  |  |
 | decrypter | ArdmediathekEmbed | swr.de, swrfernsehen.de |  |  |
 | decrypter | ArtStationComProjects | artstation.com |  |  |
@@ -1231,7 +1231,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | ChipDeDecrypter |  |  |  |
 | decrypter | ChoMikujPlFolder | chomikuj.pl |  |  |
 | decrypter | CivitaiComCrawler |  |  |  |
-| decrypter | ClickaCc | clicka.cc |  |  |
+| decrypter | ClickaCc | clicka.cc | recipes |  |
 | decrypter | ClicksflyCom | clicksfly.com, clk.asia, clkfly.pw, enit.in |  |  |
 | decrypter | ClictuneCom | clictune.com, dlink4.com, dlink8.com, mylinks.xyz |  |  |
 | decrypter | Cloud1und1De | cloud.1und1.de |  |  |
@@ -1245,7 +1245,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | CopyCaseComFolder |  |  |  |
 | decrypter | CoreNewsMe | corenews.me |  |  |
 | decrypter | CoubComDecrypter | coub.com |  |  |
-| decrypter | CrackedCom | cracked.com |  |  |
+| decrypter | CrackedCom | cracked.com | recipes |  |
 | decrypter | CrazypornXxxCrawler | crazyporn.xxx | kvs |  |
 | decrypter | CriptTo | cript.to |  |  |
 | decrypter | CtDiskComFolder | 089u.com, 400gb.com, 474b.com, 545c.com ... |  |  |
@@ -1265,11 +1265,11 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | DeluxemusicTvPlaylist | deluxemusic.de, deluxemusic.tv |  |  |
 | decrypter | DepositfilesComFolder |  |  |  |
 | decrypter | DeviantArtComCrawler | deviantart.com |  |  |
-| decrypter | DeviantartShortlinks | fav.me |  |  |
+| decrypter | DeviantartShortlinks | fav.me | recipes |  |
 | decrypter | DevideosrcCo | devideosrc.co |  |  |
 | decrypter | DiskYandexNetFolder | disk.yandex.net, yadi.sk, yadisk.cc, yandex.com ... |  | blocked (B9) |
 | decrypter | DlPrteCom | dl-protect.cc, dl-protect.info, dl-protect.link, dl-protect.net |  |  |
-| decrypter | DlcOvhRedirector | dlc.ovh |  |  |
+| decrypter | DlcOvhRedirector | dlc.ovh | recipes |  |
 | decrypter | DlcryptNet | dlcrypt.net |  |  |
 | decrypter | DncHllArCom | dancehallarena.com |  |  |
 | decrypter | DociPlCrawler | doci.pl |  |  |
@@ -1287,7 +1287,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | DummyCNL | dummycnl.jdownloader.org |  |  |
 | decrypter | DummyDirect | dummydirect.jdownloader.org |  |  |
 | decrypter | DwCom | dw.com |  |  |
-| decrypter | DwnldNet | d-ld.net, dwnld.net |  |  |
+| decrypter | DwnldNet | d-ld.net, dwnld.net | recipes |  |
 | decrypter | EHentaiOrgCrawler | e-hentai.org |  |  |
 | decrypter | EPornerComGallery |  |  |  |
 | decrypter | Ebay | ebay.com |  |  |
@@ -1310,7 +1310,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | F95zoneToCrawler |  |  |  |
 | decrypter | FShareVnFolder | fshare.vn |  |  |
 | decrypter | FaceBookComGallery |  |  | blocked (B9) |
-| decrypter | FacebookVideoShortURLs | fb.watch |  | blocked (B9) |
+| decrypter | FacebookVideoShortURLs | fb.watch | recipes |  |
 | decrypter | FakkuNet | fakku.net |  |  |
 | decrypter | FantasymassageCom | fantasymassage.com |  |  |
 | decrypter | FapboxComCrawler | fapbox.com | kvs |  |
@@ -1331,7 +1331,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | FilesMonsterComFolder | filesmonster.com |  |  |
 | decrypter | FilesMonsterDecrypter | filesmonster.com |  |  |
 | decrypter | FilesterMeFolder |  |  |  |
-| decrypter | Filmpalast | filmpalast.to |  |  |
+| decrypter | Filmpalast | filmpalast.to | recipes |  |
 | decrypter | FireloadComFolder |  |  |  |
 | decrypter | FivehundretPxComCrawler | 500px.com |  | blocked (B9) |
 | decrypter | FkbaeTo | fkbae.to |  |  |
@@ -1352,7 +1352,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | FuskatorCom | fuskator.com |  |  |
 | decrypter | GameBananaCom | gamebanana.com |  |  |
 | decrypter | GamestarDeCrawler | gamestar.de |  |  |
-| decrypter | Gaskrank | gaskrank.tv |  |  |
+| decrypter | Gaskrank | gaskrank.tv | recipes |  |
 | decrypter | GayfilesmonsterCom | gayfilesmonster.com |  |  |
 | decrypter | GelbooruComCrawler | gelbooru.com |  |  |
 | decrypter | GeneralMultiuploadDecrypter | uploadonall.com |  |  |
@@ -1374,7 +1374,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | GetToLink | get-to.link |  |  |
 | decrypter | GglGrps | googlegroups.com |  |  |
 | decrypter | GigafileNuFolderCrawler | gigafile.nu |  |  |
-| decrypter | GigafileNuShorturlCrawler | xgf.nu |  |  |
+| decrypter | GigafileNuShorturlCrawler | xgf.nu | recipes |  |
 | decrypter | GigapetaComFolder | gigapeta.com |  |  |
 | decrypter | GirlsReleasedCom | girlsreleased.com |  |  |
 | decrypter | GirlswithmuscleCom | girlswithmuscle.com |  |  |
@@ -1385,8 +1385,8 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | GoogleDriveCrawler |  |  |  |
 | decrypter | GoogleDriveDirectoryIndexCrawler |  |  |  |
 | decrypter | GooglePhotosCrawler | photos.google.com |  |  |
-| decrypter | GoogleShortURL | goo.gl |  |  |
-| decrypter | GoogleShortURL2 | share.google |  |  |
+| decrypter | GoogleShortURL | goo.gl | recipes |  |
+| decrypter | GoogleShortURL2 | share.google | recipes |  |
 | decrypter | GronkhTv | gronkh.tv |  |  |
 | decrypter | GrosfichiersComFolder | grosfi.ch, grosfichiers.com |  |  |
 | decrypter | Gta5ModsCom |  |  |  |
@@ -1439,7 +1439,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | InfidriveNetCrawler | infidrive.net |  |  |
 | decrypter | InstaGramComDecrypter | instagram.com |  | blocked (B9) |
 | decrypter | Invidious | invidiou.site, invidious.fdn.fr, invidious.kavin.rocks, invidious.mservice.ru.com ... |  |  |
-| decrypter | IsGd | is.gd |  |  |
+| decrypter | IsGd | is.gd | recipes |  |
 | decrypter | IssuuComCrawler | issuu.com |  |  |
 | decrypter | IvPasteCom | ivpaste.com |  |  |
 | decrypter | IwaraTvCrawler | iwara.ai, iwara.tv, trollvids.com |  |  |
@@ -1467,7 +1467,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | KoofrNetFolder | k00.fr, koofr.eu, koofr.net |  |  |
 | decrypter | KrakenfilesComFolder | krakenfiles.com |  |  |
 | decrypter | KsharedComFolder |  |  |  |
-| decrypter | LezlezlezCom | lezlezlez.com |  |  |
+| decrypter | LezlezlezCom | lezlezlez.com | recipes |  |
 | decrypter | Lhtranslation | lhtranslation.net |  |  |
 | decrypter | LibGenCrawler | booksdl.org, gen.lib.rus.ec, libgen.bz, libgen.ee ... |  |  |
 | decrypter | LinkCrawlerDeepHelper |  |  |  |
@@ -1535,7 +1535,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | NewlunarrepublicFr | newlunarrepublic.fr |  |  |
 | decrypter | NexusmodsComCrawler | nexusmods.com |  |  |
 | decrypter | NfScRlCm | scene-rls.com, scene-rls.net |  |  |
-| decrypter | NfileCc | nfile.cc |  |  |
+| decrypter | NfileCc | nfile.cc | recipes |  |
 | decrypter | NhentaiNetCrawler | nhentai.net, nhentai.to, nhentai.xxx |  |  |
 | decrypter | Nima4k | nima4k.org |  |  |
 | decrypter | NitroFlareComFolder |  |  |  |
@@ -1575,8 +1575,8 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | PicdropComAlbum |  |  |  |
 | decrypter | PimpandhostComAlbum |  |  |  |
 | decrypter | PinterestComDecrypter |  |  |  |
-| decrypter | PinterestComShorturl | pin.it |  |  |
-| decrypter | PixabayComCrawler | pixabay.com |  |  |
+| decrypter | PinterestComShorturl | pin.it | recipes |  |
+| decrypter | PixabayComCrawler | pixabay.com | recipes |  |
 | decrypter | PixeldrainComFolder |  |  |  |
 | decrypter | PixhostToGallery |  |  |  |
 | decrypter | PixivNetGallery |  |  |  |
@@ -1609,7 +1609,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | PrnHstComFldr |  |  |  |
 | decrypter | PrntSc | prnt.sc |  |  |
 | decrypter | ProDjCm | promodj.com |  |  |
-| decrypter | ProSh | pro.sh |  |  |
+| decrypter | ProSh | pro.sh | recipes |  |
 | decrypter | PropStoreAuction | propstoreauction.com |  |  |
 | decrypter | ProtectedTo | protected.to |  |  |
 | decrypter | PrrpLinkIn | alfalink.to, peeplink.in |  |  |
@@ -1680,7 +1680,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | SnrlCm | snurl.com |  |  |
 | decrypter | SolarMovieCr | solarmovie.cr, solarmovie.cx, solarmovie.one |  |  |
 | decrypter | SoundCloudComDecrypter | soundcloud.com | soundcloud (fake-tested only) |  |
-| decrypter | SoundCloudComDecrypterShorturls | snd.sc |  |  |
+| decrypter | SoundCloudComDecrypterShorturls | snd.sc | recipes |  |
 | decrypter | SoundSnapComCrawler | soundsnap.com |  |  |
 | decrypter | SoundclickComCrawler |  |  |  |
 | decrypter | SourceForgeNetCrawler | sourceforge.net |  |  |
@@ -1719,10 +1719,10 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | ThreeQVideo | playout.3qsdn.com |  |  |
 | decrypter | Ti1caComDecrypter | ti1ca.com |  |  |
 | decrypter | TiktokComCrawler |  |  | blocked (B9) |
-| decrypter | TinyCc | tiny.cc |  |  |
-| decrypter | TinyurlCom | tinyurl.com |  |  |
+| decrypter | TinyCc | tiny.cc | recipes |  |
+| decrypter | TinyurlCom | tinyurl.com | recipes |  |
 | decrypter | TistoryCom | tistory.com |  |  |
-| decrypter | TopDocumentaryFilmsCom | topdocumentaryfilms.com |  |  |
+| decrypter | TopDocumentaryFilmsCom | topdocumentaryfilms.com | recipes |  |
 | decrypter | TopkySk | topky.sk, zoznam.sk |  |  |
 | decrypter | TorboxAppCrawler | torbox.app |  |  |
 | decrypter | TrLink | ay.link, tr.link |  |  |
@@ -1730,14 +1730,14 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | TrnmxznCm | trinimixzone.com |  |  |
 | decrypter | TubePerverzijaCom | pervtube.net, tube.perverzija.com |  |  |
 | decrypter | TumblrComDecrypter | tumblr.com |  |  |
-| decrypter | TumblrComShorturls | tmblr.co |  |  |
+| decrypter | TumblrComShorturls | tmblr.co | recipes |  |
 | decrypter | TurboBitNetFolder |  |  |  |
 | decrypter | TurboimagehostCom | turboimagehost.com, turboimagehost.net, turboimg.net |  |  |
 | decrypter | TvAdbCm | tv.adobe.com |  |  |
 | decrypter | TvShowsClub | tvshows.ac, tvshows.club, tvshows.me, tvshows.show |  |  |
 | decrypter | TwitchTvDecrypt | twitch.tv |  | blocked (B9) |
 | decrypter | TwitterComCrawler | twitter.com, x.com |  | blocked (B9) |
-| decrypter | TwitterComShorturls | t.co |  | blocked (B9) |
+| decrypter | TwitterComShorturls | t.co | recipes |  |
 | decrypter | TwntnMmbrsCm | 21members.com |  |  |
 | decrypter | UbUniKoelnDe | ub.uni-koeln.de |  |  |
 | decrypter | UboachanNet | uboachan.net |  |  |
@@ -1752,7 +1752,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | UploadgComFolder |  |  |  |
 | decrypter | UpstoReFolder |  |  |  |
 | decrypter | VKontakteRu | vk.com, vk.ru, vkontakte.com, vkontakte.ru ... |  |  |
-| decrypter | VKontakteRuShorturls | vk.cc |  |  |
+| decrypter | VKontakteRuShorturls | vk.cc | recipes |  |
 | decrypter | VidbasicTop | vidbasic.top |  |  |
 | decrypter | VidcloudStreameeeeee | rapid-cloud.co, streameeeeee.site |  |  |
 | decrypter | VideaCesky | videacesky.cz |  |  |
@@ -1792,7 +1792,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | XHamsterGallery | airportxh.life, faphouse.com, faphouse2.com, megaxh.com ... |  |  |
 | decrypter | XPornTo | xporn.to |  |  |
 | decrypter | XbooruCom | xbooru.com |  |  |
-| decrypter | XhamsterShorturls | xh.video |  |  |
+| decrypter | XhamsterShorturls | xh.video | recipes |  |
 | decrypter | XiaoshenkeNetCrawler | xiaoshenke.net |  |  |
 | decrypter | XpnFldr | xup.in |  |  |
 | decrypter | XvideosComProfile | haysex.biz, xvideos.com, xvideos.es, xvideos.red ... |  |  |
@@ -1803,8 +1803,8 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | YoutvDeCrawler |  |  |  |
 | decrypter | YumpuCom | yumpu.com |  |  |
 | decrypter | ZDFMediathekDecrypter | 3sat.de, logo.de, phoenix.de, zdf.de ... |  |  |
-| decrypter | ZDFMediathekShorturlsKurzZdf | kurz.zdf.de |  |  |
-| decrypter | ZDFMediathekShorturlsMaithinkx | maithinkx.de |  |  |
+| decrypter | ZDFMediathekShorturlsKurzZdf | kurz.zdf.de | recipes |  |
+| decrypter | ZDFMediathekShorturlsMaithinkx | maithinkx.de | recipes |  |
 | decrypter | ZaycevNetCrawler | zaycev.net |  |  |
 | decrypter | ZopharNetCrawler | roms.zophar.net |  |  |
 | decrypter | ZovoInk | go.zovo.ink, zovo2.top |  |  |

@@ -1,0 +1,538 @@
+package recipe
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"godownloader/plugin"
+)
+
+//go:embed recipes.json
+var recipesJSON []byte
+
+const maxBody = 4 << 20
+
+var ErrOffline = errors.New("file or link is offline")
+var ErrDefect = errors.New("the site changed, pattern not found")
+
+type Step struct {
+	Op       string            `json:"op"`
+	URL      string            `json:"url,omitempty"`
+	Form     map[string]string `json:"form,omitempty"`
+	Header   map[string]string `json:"header,omitempty"`
+	NoFollow bool              `json:"noFollow,omitempty"`
+	Re       string            `json:"re,omitempty"`
+	In       string            `json:"in,omitempty"`
+	Var      string            `json:"var,omitempty"`
+	All      bool              `json:"all,omitempty"`
+	Optional bool              `json:"optional,omitempty"`
+	Decode   string            `json:"decode,omitempty"`
+	Value    string            `json:"value,omitempty"`
+	If       string            `json:"if,omitempty"`
+	Path     string            `json:"path,omitempty"`
+	Name     string            `json:"name,omitempty"`
+	Skip     string            `json:"skip,omitempty"`
+}
+
+type Test struct {
+	Pages   map[string]string `json:"pages"`
+	URL     string            `json:"url"`
+	Links   []string          `json:"links,omitempty"`
+	File    string            `json:"file,omitempty"`
+	Name    string            `json:"name,omitempty"`
+	Offline bool              `json:"offline,omitempty"`
+}
+
+type Recipe struct {
+	Name  string   `json:"name"`
+	Class string   `json:"class,omitempty"`
+	Hosts []string `json:"hosts"`
+	Match string   `json:"match,omitempty"`
+	Steps []Step   `json:"steps"`
+	Test  *Test    `json:"test,omitempty"`
+
+	match *regexp.Regexp
+	steps []compiled
+}
+
+type compiled struct {
+	Step
+	re   *regexp.Regexp
+	skip *regexp.Regexp
+}
+
+type Hoster struct {
+	Recipes []*Recipe
+}
+
+func Load() ([]*Recipe, error) {
+	var rs []*Recipe
+	if err := json.Unmarshal(recipesJSON, &rs); err != nil {
+		return nil, err
+	}
+	for _, r := range rs {
+		if err := r.compile(); err != nil {
+			return nil, fmt.Errorf("%s: %w", r.Name, err)
+		}
+	}
+	return rs, nil
+}
+
+func New() *Hoster {
+	rs, err := Load()
+	if err != nil {
+		panic(err)
+	}
+	return &Hoster{Recipes: rs}
+}
+
+func pat(s string) (*regexp.Regexp, error) { return regexp.Compile("(?is)" + s) }
+
+func (r *Recipe) compile() error {
+	if r.Name == "" || len(r.Hosts) == 0 {
+		return errors.New("name and hosts are required")
+	}
+	if r.Match != "" {
+		m, err := pat(r.Match)
+		if err != nil {
+			return err
+		}
+		r.match = m
+	}
+	r.steps = nil
+	for i, s := range r.Steps {
+		c := compiled{Step: s}
+		switch s.Op {
+		case "get", "post", "offline", "set", "link", "file", "package", "json":
+		case "re":
+			if s.Re == "" || s.Var == "" {
+				return fmt.Errorf("step %d: re needs re and var", i)
+			}
+		default:
+			return fmt.Errorf("step %d: unknown op %q", i, s.Op)
+		}
+		if s.Re != "" {
+			re, err := pat(s.Re)
+			if err != nil {
+				return fmt.Errorf("step %d: %w", i, err)
+			}
+			c.re = re
+		}
+		if s.Skip != "" {
+			sk, err := pat(s.Skip)
+			if err != nil {
+				return fmt.Errorf("step %d: %w", i, err)
+			}
+			c.skip = sk
+		}
+		r.steps = append(r.steps, c)
+	}
+	return nil
+}
+
+func (h *Hoster) Name() string { return "recipes" }
+
+func hostMatches(host, domain string) bool {
+	host = strings.ToLower(host)
+	return host == domain || strings.HasSuffix(host, "."+domain)
+}
+
+func (r *Recipe) matches(u *url.URL) bool {
+	ok := false
+	for _, d := range r.Hosts {
+		if hostMatches(u.Hostname(), d) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return false
+	}
+	return r.match == nil || r.match.MatchString(u.String())
+}
+
+func (h *Hoster) find(u *url.URL) *Recipe {
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return nil
+	}
+	for _, r := range h.Recipes {
+		if r.matches(u) {
+			return r
+		}
+	}
+	return nil
+}
+
+func (h *Hoster) Matches(u *url.URL) bool { return h.find(u) != nil }
+
+func (h *Hoster) Resolve(context.Context, *http.Client, *url.URL) (*plugin.Resolved, error) {
+	return nil, errors.New("recipe links are expanded, not resolved")
+}
+
+type state struct {
+	vars   map[string]string
+	lists  map[string][]string
+	cur    *url.URL
+	out    plugin.Expansion
+	client *http.Client
+	seen   map[string]bool
+}
+
+func (s *state) tmpl(t string) string {
+	return varRef.ReplaceAllStringFunc(t, func(m string) string {
+		name := m[1 : len(m)-1]
+		if strings.HasPrefix(name, "enc:") {
+			return url.QueryEscape(s.vars[name[4:]])
+		}
+		return s.vars[name]
+	})
+}
+
+var varRef = regexp.MustCompile(`\{[A-Za-z0-9_:]+\}`)
+
+func decode(v, mode string) string {
+	switch mode {
+	case "html":
+		return html.UnescapeString(v)
+	case "js":
+		v = strings.ReplaceAll(v, `\/`, "/")
+		if u, err := strconv.Unquote(`"` + strings.ReplaceAll(v, `"`, `\"`) + `"`); err == nil {
+			return u
+		}
+		return v
+	case "url":
+		if u, err := url.QueryUnescape(v); err == nil {
+			return u
+		}
+	}
+	return v
+}
+
+func (s *state) fetch(ctx context.Context, st compiled, post bool) error {
+	target := s.tmpl(st.URL)
+	if s.cur != nil {
+		ref, err := s.cur.Parse(target)
+		if err != nil {
+			return err
+		}
+		target = ref.String()
+	}
+	var body io.Reader
+	if post {
+		f := url.Values{}
+		for k, v := range st.Form {
+			f.Set(k, s.tmpl(v))
+		}
+		body = strings.NewReader(f.Encode())
+	}
+	method := http.MethodGet
+	if post {
+		method = http.MethodPost
+	}
+	req, err := http.NewRequestWithContext(ctx, method, target, body)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
+	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
+	if post {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	if s.cur != nil {
+		req.Header.Set("Referer", s.cur.String())
+	}
+	for k, v := range st.Header {
+		req.Header.Set(k, s.tmpl(v))
+	}
+	c := s.client
+	if st.NoFollow {
+		cc := *c
+		cc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		c = &cc
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	if err != nil {
+		return err
+	}
+	s.vars["body"] = string(data)
+	s.vars["status"] = strconv.Itoa(resp.StatusCode)
+	s.vars["location"] = ""
+	if loc := resp.Header.Get("Location"); loc != "" {
+		if abs, err := resp.Request.URL.Parse(loc); err == nil {
+			s.vars["location"] = abs.String()
+		}
+	}
+	s.cur = resp.Request.URL
+	s.vars["final"] = s.cur.String()
+	if resp.StatusCode >= 500 {
+		return fmt.Errorf("%w: http %d", plugin.ErrTemporary, resp.StatusCode)
+	}
+	return nil
+}
+
+func (s *state) cond(c string) bool {
+	switch {
+	case strings.HasPrefix(c, "status="):
+		return s.vars["status"] == c[7:]
+	case strings.HasPrefix(c, "status>="):
+		n, _ := strconv.Atoi(c[8:])
+		st, _ := strconv.Atoi(s.vars["status"])
+		return st >= n
+	case strings.HasPrefix(c, "body~"):
+		re, err := pat(s.tmpl(c[5:]))
+		return err == nil && re.MatchString(s.vars["body"])
+	case strings.HasPrefix(c, "final~"):
+		re, err := pat(s.tmpl(c[6:]))
+		return err == nil && re.MatchString(s.vars["final"])
+	case c == "hasloc":
+		return s.vars["location"] != ""
+	case c == "noloc":
+		return s.vars["location"] == ""
+	case strings.HasPrefix(c, "empty:"):
+		return s.vars[c[6:]] == "" && len(s.lists[c[6:]]) == 0
+	}
+	return false
+}
+
+func (r *Recipe) run(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
+	s := &state{vars: map[string]string{}, lists: map[string][]string{}, client: c, seen: map[string]bool{}}
+	s.vars["url"] = u.String()
+	s.vars["host"] = u.Host
+	s.vars["path"] = u.Path
+	s.vars["origin"] = u.Scheme + "://" + u.Host
+	if r.match != nil {
+		if m := r.match.FindStringSubmatch(u.String()); m != nil {
+			for i := 1; i < len(m); i++ {
+				s.vars["id"+strconv.Itoa(i)] = m[i]
+			}
+			s.vars["id"] = s.vars["id1"]
+		}
+	}
+	for i, st := range r.steps {
+		switch st.Op {
+		case "get", "post":
+			if err := s.fetch(ctx, st, st.Op == "post"); err != nil {
+				return nil, err
+			}
+		case "offline":
+			if s.cond(st.If) {
+				return nil, ErrOffline
+			}
+		case "set":
+			s.vars[st.Var] = decode(s.tmpl(st.Value), st.Decode)
+		case "re":
+			in := s.vars["body"]
+			if st.In != "" {
+				in = s.vars[st.In]
+			}
+			if st.All {
+				var vals []string
+				for _, m := range st.re.FindAllStringSubmatch(in, -1) {
+					vals = append(vals, decode(firstGroup(m), st.Decode))
+				}
+				if len(vals) == 0 && !st.Optional {
+					return nil, fmt.Errorf("%w (step %d %s)", ErrDefect, i, st.Var)
+				}
+				s.lists[st.Var] = vals
+				continue
+			}
+			m := st.re.FindStringSubmatch(in)
+			if m == nil {
+				if st.Optional {
+					s.vars[st.Var] = ""
+					continue
+				}
+				return nil, fmt.Errorf("%w (step %d %s)", ErrDefect, i, st.Var)
+			}
+			s.vars[st.Var] = decode(firstGroup(m), st.Decode)
+		case "json":
+			in := s.vars["body"]
+			if st.In != "" {
+				in = s.vars[st.In]
+			}
+			var doc any
+			if err := json.Unmarshal([]byte(in), &doc); err != nil {
+				return nil, fmt.Errorf("%w: not json", ErrDefect)
+			}
+			vals := jsonPath(doc, strings.Split(st.Path, "."))
+			if st.All {
+				s.lists[st.Var] = vals
+				if len(vals) == 0 && !st.Optional {
+					return nil, fmt.Errorf("%w (step %d %s)", ErrDefect, i, st.Var)
+				}
+				continue
+			}
+			if len(vals) == 0 {
+				if st.Optional {
+					s.vars[st.Var] = ""
+					continue
+				}
+				return nil, fmt.Errorf("%w (step %d %s)", ErrDefect, i, st.Var)
+			}
+			s.vars[st.Var] = vals[0]
+		case "package":
+			s.out.Package = strings.TrimSpace(s.tmpl(st.Value))
+		case "link":
+			if st.If != "" && !s.cond(st.If) {
+				continue
+			}
+			vals := s.lists[st.Var]
+			if st.Var != "" && len(vals) == 0 && s.vars[st.Var] != "" {
+				vals = []string{s.vars[st.Var]}
+			}
+			if st.Var == "" {
+				vals = []string{s.tmpl(st.Value)}
+			}
+			for _, v := range vals {
+				if st.skip != nil && st.skip.MatchString(v) {
+					continue
+				}
+				if st.URL != "" {
+					saved := s.vars["_"]
+					s.vars["_"] = v
+					v = s.tmpl(st.URL)
+					s.vars["_"] = saved
+				}
+				if abs := s.absolute(v); abs != "" && !s.seen[abs] {
+					s.seen[abs] = true
+					s.out.Links = append(s.out.Links, abs)
+				}
+			}
+		case "file":
+			if st.If != "" && !s.cond(st.If) {
+				continue
+			}
+			target := s.absolute(s.tmpl(st.URL))
+			if target == "" {
+				if st.Optional {
+					continue
+				}
+				return nil, fmt.Errorf("%w (step %d file)", ErrDefect, i)
+			}
+			name := strings.TrimSpace(s.tmpl(st.Name))
+			if name == "" {
+				name = nameFromURL(target)
+			}
+			s.out.Items = append(s.out.Items, &plugin.Resolved{Source: u.String(), Name: plugin.Sanitize(name), URL: target, Header: refererHeader(u)})
+		}
+	}
+	if len(s.out.Links) == 0 && len(s.out.Items) == 0 {
+		return nil, fmt.Errorf("%w: nothing found", ErrDefect)
+	}
+	out := s.out
+	return &out, nil
+}
+
+func refererHeader(u *url.URL) http.Header {
+	return http.Header{"Referer": {u.String()}}
+}
+
+func (s *state) absolute(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return ""
+	}
+	if s.cur != nil {
+		if ref, err := s.cur.Parse(v); err == nil {
+			v = ref.String()
+		}
+	}
+	if !strings.HasPrefix(v, "http://") && !strings.HasPrefix(v, "https://") {
+		return ""
+	}
+	return v
+}
+
+func jsonPath(doc any, parts []string) []string {
+	if len(parts) == 0 || (len(parts) == 1 && parts[0] == "") {
+		switch v := doc.(type) {
+		case string:
+			return []string{v}
+		case float64:
+			return []string{strconv.FormatFloat(v, 'f', -1, 64)}
+		case bool:
+			return []string{strconv.FormatBool(v)}
+		}
+		return nil
+	}
+	head, rest := parts[0], parts[1:]
+	switch v := doc.(type) {
+	case map[string]any:
+		if head == "*" {
+			var out []string
+			for _, x := range v {
+				out = append(out, jsonPath(x, rest)...)
+			}
+			return out
+		}
+		if x, ok := v[head]; ok {
+			return jsonPath(x, rest)
+		}
+	case []any:
+		if head == "*" {
+			var out []string
+			for _, x := range v {
+				out = append(out, jsonPath(x, rest)...)
+			}
+			return out
+		}
+		if i, err := strconv.Atoi(head); err == nil && i >= 0 && i < len(v) {
+			return jsonPath(v[i], rest)
+		}
+	}
+	return nil
+}
+
+func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
+	r := h.find(u)
+	if r == nil {
+		return nil, nil
+	}
+	return r.run(ctx, c, u)
+}
+
+func (r *Recipe) Run(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
+	return r.run(ctx, c, u)
+}
+
+func nameFromURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "download"
+	}
+	p := u.Path
+	if i := strings.LastIndex(p, "/"); i >= 0 {
+		p = p[i+1:]
+	}
+	if p == "" {
+		return "download"
+	}
+	if d, err := url.PathUnescape(p); err == nil {
+		p = d
+	}
+	return p
+}
+
+func firstGroup(m []string) string {
+	for _, g := range m[1:] {
+		if g != "" {
+			return g
+		}
+	}
+	return m[0]
+}

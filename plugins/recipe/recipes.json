@@ -1,0 +1,1351 @@
+[
+ {
+  "name": "tinyurl",
+  "class": "TinyurlCom",
+  "hosts": [
+   "tinyurl.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>Error: Unable to find site's URL to redirect to|>Please check that the URL entered is correct"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "match": "tinyurl\\.com/[a-z0-9]+",
+  "test": {
+   "url": "https://tinyurl.com/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "tiny.cc",
+  "class": "TinyCc",
+  "hosts": [
+   "tiny.cc"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~we weren't able to locate that URL|>\\s*Please double check your link"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "match": "tiny\\.cc/[^/?#]+",
+  "test": {
+   "url": "https://tiny.cc/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "pin.it",
+  "class": "PinterestComShorturl",
+  "hosts": [
+   "pin.it"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "match": "pin\\.it/[A-Za-z0-9]+",
+  "test": {
+   "url": "https://pin.it/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "tmblr.co",
+  "class": "TumblrComShorturls",
+  "hosts": [
+   "tmblr.co"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://tmblr.co/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "fb.watch",
+  "class": "FacebookVideoShortURLs",
+  "hosts": [
+   "fb.watch"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://fb.watch/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "goo.gl",
+  "class": "GoogleShortURL",
+  "hosts": [
+   "goo.gl"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "match": "goo\\.gl/(?:photos/)?[A-Za-z0-9]+",
+  "test": {
+   "url": "https://goo.gl/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "share.google",
+  "class": "GoogleShortURL2",
+  "hosts": [
+   "share.google"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://share.google/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "pro.sh",
+  "class": "ProSh",
+  "hosts": [
+   "pro.sh"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "match": "pro\\.sh/[A-Za-z0-9]+",
+  "test": {
+   "url": "https://pro.sh/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "vk.cc",
+  "class": "VKontakteRuShorturls",
+  "hosts": [
+   "vk.cc"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "match": "vk\\.cc/[A-Za-z0-9]+",
+  "test": {
+   "url": "https://vk.cc/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "snd.sc",
+  "class": "SoundCloudComDecrypterShorturls",
+  "hosts": [
+   "snd.sc"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://snd.sc/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "fav.me",
+  "class": "DeviantartShortlinks",
+  "hosts": [
+   "fav.me"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://fav.me/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "xgf.nu",
+  "class": "GigafileNuShorturlCrawler",
+  "hosts": [
+   "xgf.nu"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://xgf.nu/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "kurz.zdf.de",
+  "class": "ZDFMediathekShorturlsKurzZdf",
+  "hosts": [
+   "kurz.zdf.de"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://kurz.zdf.de/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "maithinkx.de",
+  "class": "ZDFMediathekShorturlsMaithinkx",
+  "hosts": [
+   "maithinkx.de"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://maithinkx.de/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "xh.video",
+  "class": "XhamsterShorturls",
+  "hosts": [
+   "xh.video"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://xh.video/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "ard.de",
+  "class": "ArdMediathekRedirector",
+  "hosts": [
+   "ard.de"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://ard.de/abc123",
+   "pages": {
+    "/abc123": "REDIRECT https://example.org/target"
+   },
+   "links": [
+    "https://example.org/target"
+   ]
+  }
+ },
+ {
+  "name": "t.co",
+  "class": "TwitterComShorturls",
+  "hosts": [
+   "t.co"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=403"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "http-equiv=\"refresh\" content=\"\\d+;URL=(https?[^<>\"]*?)(?:#_=_)?\"",
+    "var": "meta",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   },
+   {
+    "op": "link",
+    "var": "meta",
+    "if": "noloc"
+   }
+  ],
+  "test": {
+   "url": "https://t.co/Ab1",
+   "pages": {
+    "/Ab1": "<html><meta http-equiv=\"refresh\" content=\"0;URL=https://example.org/y\"></html>"
+   },
+   "links": [
+    "https://example.org/y"
+   ]
+  }
+ },
+ {
+  "name": "is.gd",
+  "class": "IsGd",
+  "hosts": [
+   "is.gd"
+  ],
+  "match": "is\\.gd/[a-zA-Z0-9]+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*Sorry, we couldn't find the shortened URL you requested|>\\s*Link Disabled\\s*<"
+   },
+   {
+    "op": "re",
+    "re": "the destination shown: -<br /><a href=\"(http[^<>\"]*?)\"",
+    "var": "dest",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "location",
+    "if": "hasloc"
+   },
+   {
+    "op": "link",
+    "var": "dest",
+    "if": "noloc"
+   }
+  ],
+  "test": {
+   "url": "https://is.gd/abc",
+   "pages": {
+    "/abc": "REDIRECT https://example.org/q"
+   },
+   "links": [
+    "https://example.org/q"
+   ]
+  }
+ },
+ {
+  "name": "filmpalast.to",
+  "class": "Filmpalast",
+  "hosts": [
+   "filmpalast.to"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>(?:Serie|Film)\\s*([^<]+)\\s*kostenlos online in HD anschauen",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "data-player-url=\"([^\"]+)\"|class=\"button rb iconPlay\" target=\"_blank\" href=\"([^\"]+)\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://filmpalast.to/stream/a-b",
+   "pages": {
+    "/stream/a-b": "<title>Film Foo kostenlos online in HD anschauen</title><a data-player-url=\"https://vod.example/x1\"> <a class=\"button rb iconPlay\" target=\"_blank\" href=\"https://dl.example/y2\">"
+   },
+   "links": [
+    "https://vod.example/x1",
+    "https://dl.example/y2"
+   ]
+  },
+  "match": "filmpalast\\.to/stream/[a-z0-9\\-]+"
+ },
+ {
+  "name": "gaskrank.tv",
+  "class": "Gaskrank",
+  "hosts": [
+   "gaskrank.tv"
+  ],
+  "match": "gaskrank\\.tv/tv/.*?(/filme[^/]+\\.htm|/$)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<]+)",
+    "var": "t",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{t}"
+   },
+   {
+    "op": "re",
+    "re": "class\\s*=\\s*\"gkVidPu\\d+\"\\s*href\\s*=\\s*\"(/[^\"]*.htm)\"\\s*>",
+    "var": "clips",
+    "all": true
+   },
+   {
+    "op": "link",
+    "var": "clips"
+   }
+  ],
+  "test": {
+   "url": "https://gaskrank.tv/tv/x/",
+   "pages": {
+    "/tv/x/": "<title>T</title><a class=\"gkVidPu1\" href=\"/tv/x/filme-a.htm\">"
+   },
+   "links": [
+    "https://gaskrank.tv/tv/x/filme-a.htm"
+   ]
+  }
+ },
+ {
+  "name": "lezlezlez.com",
+  "class": "LezlezlezCom",
+  "hosts": [
+   "lezlezlez.com"
+  ],
+  "match": "lezlezlez\\.com/mediaswf\\.php\\?type=vid&name=[^<>\\\"/]+\\.flv",
+  "steps": [
+   {
+    "op": "re",
+    "in": "url",
+    "re": "name=([^&]+)\\.flv",
+    "var": "n"
+   },
+   {
+    "op": "file",
+    "url": "https://www.lezlezlez.com/vidz/{n}.mp4",
+    "name": "{n}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.lezlezlez.com/mediaswf.php?type=vid&name=abc.flv",
+   "pages": {},
+   "file": "https://www.lezlezlez.com/vidz/abc.mp4",
+   "name": "abc.mp4"
+  }
+ },
+ {
+  "name": "cracked.com",
+  "class": "CrackedCom",
+  "hosts": [
+   "cracked.com"
+  ],
+  "match": "cracked\\.com/video_\\d+_[a-z0-9\\-]+\\.html",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<iframe[^>]*? src=\"(?:https?:)?//(?:www\\.)?(youtube\\.com/embed/[^<>\"]+)\"",
+    "var": "yt"
+   },
+   {
+    "op": "link",
+    "value": "https://www.{yt}"
+   }
+  ],
+  "test": {
+   "url": "https://www.cracked.com/video_1_a-b.html",
+   "pages": {
+    "/video_1_a-b.html": "<iframe width=1 src=\"//www.youtube.com/embed/AbC\"></iframe>"
+   },
+   "links": [
+    "https://www.youtube.com/embed/AbC"
+   ]
+  }
+ },
+ {
+  "name": "nfile.cc",
+  "class": "NfileCc",
+  "hosts": [
+   "nfile.cc"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://nfile.cc/Ab12",
+   "pages": {
+    "/Ab12": "REDIRECT https://example.net/z"
+   },
+   "links": [
+    "https://example.net/z"
+   ]
+  }
+ },
+ {
+  "name": "clicka.cc",
+  "class": "ClickaCc",
+  "hosts": [
+   "clicka.cc"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://clicka.cc/Ab12",
+   "pages": {
+    "/Ab12": "REDIRECT https://example.net/z"
+   },
+   "links": [
+    "https://example.net/z"
+   ]
+  }
+ },
+ {
+  "name": "dwnld.net",
+  "class": "DwnldNet",
+  "hosts": [
+   "dwnld.net"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://dwnld.net/Ab12",
+   "pages": {
+    "/Ab12": "REDIRECT https://example.net/z"
+   },
+   "links": [
+    "https://example.net/z"
+   ]
+  }
+ },
+ {
+  "name": "d-ld.net",
+  "class": "DwnldNet2",
+  "hosts": [
+   "d-ld.net"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "noloc"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   }
+  ],
+  "test": {
+   "url": "https://d-ld.net/Ab12",
+   "pages": {
+    "/Ab12": "REDIRECT https://example.net/z"
+   },
+   "links": [
+    "https://example.net/z"
+   ]
+  }
+ },
+ {
+  "name": "dlc.ovh",
+  "class": "DlcOvhRedirector",
+  "hosts": [
+   "dlc.ovh"
+  ],
+  "match": "/(enlace/redireccion|online/mostrar)/[^/]+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "http-equiv=\"refresh\" content=\"\\d+; url=(https?://[^<>\"]+)\">",
+    "var": "meta",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   },
+   {
+    "op": "link",
+    "var": "meta",
+    "if": "noloc"
+   }
+  ],
+  "test": {
+   "url": "https://www.dlc.ovh/enlace/redireccion/abc",
+   "pages": {
+    "/enlace/redireccion/abc": "<meta http-equiv=\"refresh\" content=\"0; url=https://example.net/f\">"
+   },
+   "links": [
+    "https://example.net/f"
+   ]
+  }
+ },
+ {
+  "name": "pixabay.com",
+  "class": "PixabayComCrawler",
+  "hosts": [
+   "pixabay.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "\"contentUrl\"\\s*:\\s*\"([^\"]+)\"",
+    "var": "found",
+    "all": false,
+    "decode": "js"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://pixabay.com/videos/x-y-123/",
+   "pages": {
+    "/videos/x-y-123/": "{\"contentUrl\":\"https://cdn.pixabay.com/video/a.mp4\"}"
+   },
+   "links": [
+    "https://cdn.pixabay.com/video/a.mp4"
+   ]
+  },
+  "match": "pixabay\\.com/(?:videos|music|sound-effects)/[a-z0-9\\-]+-\\d+/?"
+ },
+ {
+  "name": "topdocumentaryfilms.com",
+  "class": "TopDocumentaryFilmsCom",
+  "hosts": [
+   "topdocumentaryfilms.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>\\s*([^<]+?)\\s*- Top Documentary Films",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "itemprop=\"embedUrl\"\\s*content=\"([^\"]+)\"",
+    "var": "found",
+    "all": false,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://topdocumentaryfilms.com/some-film/",
+   "pages": {
+    "/some-film/": "<title>Some - Top Documentary Films</title><meta itemprop=\"embedUrl\" content=\"https://www.youtube.com/embed/Q1\">"
+   },
+   "links": [
+    "https://www.youtube.com/embed/Q1"
+   ]
+  },
+  "match": "topdocumentaryfilms\\.com/[^/]+/"
+ },
+ {
+  "name": "soundgasm.net",
+  "class": "SoundGasmNet",
+  "hosts": [
+   "soundgasm.net"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~Page Not Found"
+   },
+   {
+    "op": "re",
+    "re": "\"title\"\\s*>\\s*(.*?)\\s*<",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "(https?://media\\.soundgasm\\.net/sounds/[a-f0-9]+\\.(?:ogg|m4a|mp3))",
+    "var": "dl",
+    "decode": "js"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.m4a"
+   }
+  ],
+  "test": {
+   "url": "https://soundgasm.net/u/user/title",
+   "pages": {
+    "/u/user/title": "<div class=\"jp-title\" aria-label=\"title\">Nice sound</div><script>m4a: \"https://media.soundgasm.net/sounds/abc123.m4a\"</script>"
+   },
+   "file": "https://media.soundgasm.net/sounds/abc123.m4a",
+   "name": "Nice sound.m4a"
+  },
+  "match": "soundgasm\\.net/u/[^/]+/[^/]+"
+ },
+ {
+  "name": "1x.com",
+  "class": "OneXCom",
+  "hosts": [
+   "1x.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*We cannot find that"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*404\\s*</div"
+   },
+   {
+    "op": "re",
+    "re": "<title>\\s*(.*?)\\s*</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "id\\s*=\\s*\"img-\\d+\"[^>]*src\\s*=\\s*\"(https?://[^/]+/images[^\"]+)\"",
+    "var": "dl",
+    "decode": "js"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.jpg"
+   }
+  ],
+  "test": {
+   "url": "https://1x.com/photo/42",
+   "pages": {
+    "/photo/42": "<title> Sunrise </title><img id=\"img-42\" class=a src=\"https://cdn.1x.com/images/user/x.jpg\">"
+   },
+   "file": "https://cdn.1x.com/images/user/x.jpg",
+   "name": "Sunrise.jpg"
+  },
+  "match": "1x\\.com/photo/\\d+"
+ },
+ {
+  "name": "vocaroo.com",
+  "class": "VocarooCom",
+  "hosts": [
+   "vocaroo.com",
+   "voca.ro"
+  ],
+  "match": "(?:vocaroo\\.com|voca\\.ro)/([A-Za-z0-9]+)$",
+  "steps": [
+   {
+    "op": "file",
+    "url": "https://media1.vocaroo.com/mp3/{id1}",
+    "name": "{id1}.mp3"
+   }
+  ],
+  "test": {
+   "url": "https://vocaroo.com/AbC123",
+   "pages": {},
+   "file": "https://media1.vocaroo.com/mp3/AbC123",
+   "name": "AbC123.mp3"
+  }
+ },
+ {
+  "name": "xkcd.com",
+  "class": "XkcdCom",
+  "hosts": [
+   "xkcd.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "id=\"ctitle\">([^<>\"]+)</",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "or hotlinking/embedding.*?(http[^<>\\\"']+)",
+    "var": "dl",
+    "decode": "js"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.png"
+   }
+  ],
+  "test": {
+   "url": "https://xkcd.com/927/",
+   "pages": {
+    "/927/": "<div id=\"ctitle\">Standards</div>Image URL (for hotlinking/embedding): https://imgs.xkcd.com/comics/standards.png"
+   },
+   "file": "https://imgs.xkcd.com/comics/standards.png",
+   "name": "Standards.png"
+  },
+  "match": "xkcd\\.com/(\\d+)/"
+ },
+ {
+  "name": "mangatown.com",
+  "class": "MangatownCom",
+  "hosts": [
+   "mangatown.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "src=\"([^\"]+)\"[^>]*id=\"image\"",
+    "var": "dl",
+    "decode": "js"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://www.mangatown.com/manga/foo/c001/1.html",
+   "pages": {
+    "/manga/foo/c001/1.html": "<img src=\"//zjcdn.mangahere.org/store/manga/1/001/1.jpg\" id=\"image\">"
+   },
+   "file": "https://zjcdn.mangahere.org/store/manga/1/001/1.jpg",
+   "name": "1.jpg"
+  },
+  "match": "mangatown\\.com/manga/([^/]+/c\\d+/\\d+)\\.html"
+ },
+ {
+  "name": "bild.de",
+  "class": "FilmBildDe",
+  "hosts": [
+   "bild.de"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~^(?:(?!window\\._videoJSON).)*$"
+   },
+   {
+    "op": "re",
+    "re": "\"title\"\\s*:\\s*\"([^<>\"]*?)\"",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "\"src\"\\s*:\\s*\"(https?://[^\"]*\\.mp4)\"\\s*,\\s*\"type\"\\s*:\\s*\"video/mp4\"",
+    "var": "dl",
+    "decode": "js"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.bild.de/video/clip/x-1.bild.html",
+   "pages": {
+    "/video/clip/x-1.bild.html": "window._videoJSON={\"title\":\"Clip\",\"sources\":[{\"src\":\"https://vod.bild.de/c.mp4\",\"type\":\"video/mp4\"}]}"
+   },
+   "file": "https://vod.bild.de/c.mp4",
+   "name": "Clip.mp4"
+  },
+  "match": "bild\\.de/video/[^<>\\\"]+\\.bild\\.html"
+ }
+]

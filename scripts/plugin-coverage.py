@@ -34,6 +34,12 @@ add("paste", ["pastebin.com", "rentry.co", "rentry.org", "paste.ee", "hastebin.c
 add("kvs", go_strings("plugins/kvs/domains.go"))
 add("hls", ["m3u8"])
 
+import json
+recipe_classes = {}
+for r in json.load(open(os.path.join(root, "plugins/recipe/recipes.json"))):
+    for c in ([r["class"]] if r.get("class") else []) + r.get("classes", []):
+        recipe_classes[c] = "recipes"
+
 def domains_of(src):
     ds = []
     m = re.search(r'@(?:Host|Decrypter)Plugin\((.*?)\)\s*public class', src, re.S)
@@ -52,7 +58,7 @@ for kind in ("hoster", "decrypter"):
         name = os.path.basename(f)[:-5]
         src = open(f, errors="ignore").read()
         ds = domains_of(src)
-        hit = next((ours[d] for d in ds if d in ours), None)
+        hit = recipe_classes.get(name) or next((ours[d] for d in ds if d in ours), None)
         if not hit and re.search(r"extends\s+UseNet\b", src):
             hit = "nzb (generic Usenet provider)"
         if not hit and re.search(r"extends\s+PornEmbedParser\b", src):
