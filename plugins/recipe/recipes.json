@@ -4766,5 +4766,271 @@
    "name": "tag1 tag2.jpg"
   },
   "match": "xbooru\\.com/index\\.php\\?page=post&s=view&id=\\d+"
+ },
+ {
+  "name": "deluxemusic.tv",
+  "class": "DeluxemusicTvPlaylist",
+  "hosts": [
+   "deluxemusic.de",
+   "deluxemusic.tv"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "dataId\\s*:\\s*\"([a-f0-9\\-]+)\"|id=\"player3q\" data-id=\"([a-f0-9\\-]+)",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found",
+    "url": "https://playout.3qsdn.com/config/{_}?key=0&timestamp=0"
+   }
+  ],
+  "test": {
+   "url": "https://deluxemusic.tv/playlist/x",
+   "pages": {
+    "/playlist/x": "<script>{dataId:\"abcd-1234\"}</script>"
+   },
+   "links": [
+    "https://playout.3qsdn.com/config/abcd-1234?key=0&timestamp=0"
+   ]
+  }
+ },
+ {
+  "name": "solarmovie",
+  "class": "SolarMovieCr",
+  "hosts": [
+   "solarmovie.cr",
+   "solarmovie.cx",
+   "solarmovie.one"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<meta name=\\\"description\\\" content=[\\\"']Watch ([^\\\"]*) Online",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "<a[^>]+data-file=\"([^\"]+)\"[^>]*>|id\\s*=\\s*\"iframe-embed\"\\s*src\\s*=\\s*\"(.*?)\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://solarmovie.cr/movie/some-film-12",
+   "pages": {
+    "/movie/some-film-12": "<meta name=\"description\" content=\"Watch Some Film Online For Free\"><a class=\"x\" data-file=\"https://embed.example/e/1\">"
+   },
+   "links": [
+    "https://embed.example/e/1"
+   ]
+  },
+  "match": "/movie/[\\w-]+-\\d+"
+ },
+ {
+  "name": "slushe.com",
+  "class": "SlusheComCrawler",
+  "hosts": [
+   "slushe.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"download-img-btn\"[^<]*data-url=\"(https?://[^\"]+)",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://slushe.com/galleries/some-gal-12.html",
+   "pages": {
+    "/galleries/some-gal-12.html": "<a class=\"download-img-btn\" data-url=\"https://cdn.slushe.com/1.jpg\">"
+   },
+   "links": [
+    "https://cdn.slushe.com/1.jpg"
+   ]
+  },
+  "match": "slushe\\.com/galleries/[a-z0-9\\-]+-\\d+\\.html"
+ },
+ {
+  "name": "wallpaperscraft.com",
+  "class": "WallPapersCraftCom",
+  "hosts": [
+   "wallpaperscraft.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<h1 class=\"gui-h2 gui-heading\"[^>]*>(?:Download\\s*)?([^<]+)</h1>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "class=\"wallpaper__image\" src=\"(https?://[^\"]+)\"",
+    "var": "found",
+    "all": false,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://wallpaperscraft.com/wallpaper/forest_123",
+   "pages": {
+    "/wallpaper/forest_123": "<h1 class=\"gui-h2 gui-heading\">Download Forest</h1><img class=\"wallpaper__image\" src=\"https://images.wallpaperscraft.com/image/single/forest_123_300x168.jpg\">"
+   },
+   "links": [
+    "https://images.wallpaperscraft.com/image/single/forest_123_300x168.jpg"
+   ]
+  },
+  "match": "wallpaperscraft\\.com/(?:download/[^/]+_\\d+/\\d+x\\d+|wallpaper/[^/]+_\\d+)"
+ },
+ {
+  "name": "anotepad.com",
+  "class": "AnotepadComCrawler",
+  "hosts": [
+   "anotepad.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~This note either is private or has been deleted"
+   },
+   {
+    "op": "re",
+    "re": "span class=\"note_title\"[^>]*>([^<]+)</span>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{title}"
+   },
+   {
+    "op": "re",
+    "re": "href\\s*=\\s*\"(https?[^<>\"]+)\">\\s*Download Link\\s*:\\s*Click Here",
+    "var": "found",
+    "all": false,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://anotepad.com/notes/ab12cd",
+   "pages": {
+    "/notes/ab12cd": "<span class=\"note_title\">N</span><a href=\"https://h.example/f/1\">Download Link : Click Here</a>"
+   },
+   "links": [
+    "https://h.example/f/1"
+   ]
+  },
+  "match": "anotepad\\.com/notes/[a-z0-9]+"
+ },
+ {
+  "name": "taiwebs.com",
+  "class": "TaiwebsCom",
+  "hosts": [
+   "taiwebs.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "httplinks",
+    "var": "found",
+    "skip": "taiwebs\\.com"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://www.taiwebs.com/windows/download-a-1.html",
+   "pages": {
+    "/windows/download-a-1.html": "<a href=\"https://host.example/f/1\">dl</a>"
+   },
+   "links": [
+    "https://host.example/f/1"
+   ]
+  },
+  "match": "taiwebs\\.com/.+\\d+\\.html$"
  }
 ]
