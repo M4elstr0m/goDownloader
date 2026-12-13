@@ -10,6 +10,8 @@ Last updated: 2026-12-13, end of the second autonomous session (about one hour o
 ## Session 5 additions
 - Proxies, reCAPTCHA/hCaptcha window, tray and notifications, Windows UI package, upstream pattern comparison, archive extraction (zip, tar, rar, 7z), plugins: Mega, Dailymotion, Vimeo, SoundCloud, XFileSharing (484 domains), YetiShare (66), paste sites, Imgur albums. Sites that need a login or web-client token scraping are in `blocked.md` B7 and B9.
 
+- Reconnect: UPnP IGD (SSDP discovery, SOAP ForceTermination) and custom command, IP change detection, automatic reconnect when a plugin reports an IP block (`plugin.ErrIPBlocked`), tested against a fake router.
+
 ## Session 4 summary (autonomous hour, 2026-12-13)
 - Brief reread and compliance gaps closed: NOTICE.md credits the original authors (also in About), license rows for new dependencies, ADR 0015 for features requested after the brief.
 - Dark default theme, built-in Classic Light, user CSS themes with editor, import from file, custom CSS, validation and CSP (`docs/themes.md`).

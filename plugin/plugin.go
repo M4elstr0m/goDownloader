@@ -3,6 +3,7 @@ package plugin
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -14,6 +15,7 @@ import (
 var (
 	ErrNoHoster  = errors.New("no plugin matches this url")
 	ErrTemporary = errors.New("temporarily unavailable")
+	ErrIPBlocked = fmt.Errorf("%w: the site limits this IP address", ErrTemporary)
 )
 
 type Resolved struct {

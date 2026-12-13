@@ -12,7 +12,7 @@ Source of data: the compiled install found at `~/.jd` (build revision 50639, bui
 | `org/jdownloader/captcha` | 336 | 1.1 MB | Captcha challenges, solvers, solver chain | partly done: broker and in-app dialog for image and text challenges | `captcha` |
 | `org/jdownloader/controlling` | 420 | 1.1 MB | Packagizer, link filter, hoster rules, ffmpeg, context menus | partly done: simple packagizer and filter rules | `engine` |
 | `jd/controlling/downloadcontroller` | 226 | 0.7 MB | Download queue, scheduling, per-host limits, account selection | partly done: queue, parallel and per-host limits, retries, speed limit, pause, autostart; missing: priorities, scheduler, account selection | `engine` |
-| `jd/controlling/reconnect` | 206 | 0.7 MB | Router reconnect plugins | excluded for now | see `excluded.md` |
+| `jd/controlling/reconnect` | 206 | 0.7 MB | Router reconnect plugins | UPnP and custom command done, auto reconnect on IP blocks, Reconnect page and toolbar toggle; router model scripts excluded | `reconnect`, `engine` |
 | `jd/controlling/linkcollector` | 101 | 0.35 MB | Linkgrabber | partly done: grab stage, packages, offline entries, views, filters | `engine` |
 | `jd/controlling/linkcrawler` | 90 | 0.33 MB | Recursive link resolution (decrypters) | partly done: one level of expansion through `Expander`; no recursion yet | `engine`, `plugin` |
 | `jd/plugins/download` + `org/jdownloader/downloader` | 97 | 0.5 MB | HTTP downloader, chunk handling, HLS, DASH, RAF writer | in progress (HTTP, resume) | `engine/transfer` |

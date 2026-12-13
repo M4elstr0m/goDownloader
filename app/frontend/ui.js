@@ -394,6 +394,8 @@ function updateToolbar() {
   if (pause) pause.classList.toggle("pressed", !!store.settings.paused);
   const start = document.querySelector('[data-testid="tb-start"]');
   if (start) start.classList.toggle("pressed", store.running);
+  const rc = document.querySelector('[data-testid="tb-reconnect"]');
+  if (rc) rc.classList.toggle("pressed", !!store.settings.autoReconnect);
   const clear = document.querySelector('[data-testid="tb-clear"]');
   if (clear) clear.disabled = !linksIn("downloads").some((l) => l.state === "finished");
   const sb = $("statusbar");

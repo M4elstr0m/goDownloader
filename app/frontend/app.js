@@ -20,7 +20,7 @@ const toolbar = [
   ["move-bottom", "bottom", "Move selected to bottom", () => move("bottom")],
   "|",
   ["clipboard", "clipboard", "Clipboard observer: add links copied to the clipboard", () => toggleClipboard()],
-  ["reconnect", "reconnect", "Automatic reconnect (not implemented yet)", null],
+  ["reconnect", "reconnect", "Reconnect automatically when a site blocks the IP address", () => saveSettings({ autoReconnect: !store.settings.autoReconnect })],
   ["premium", "premium", "Use premium accounts (not implemented yet)", null],
   ["clear", "clear", "Remove finished downloads", () => call("ClearFinished")],
   "|",
