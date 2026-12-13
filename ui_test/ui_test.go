@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -858,4 +859,54 @@ func TestUsenetSettingsAndNZBEndToEnd(t *testing.T) {
 	if s := p.svc.Settings(); s.UsenetHost != "news.example.com" || !s.UsenetTLS || s.UsenetConnections != 30 {
 		t.Fatalf("%+v", s)
 	}
+}
+
+func TestClickNLoadSettingStartsAndStopsTheListener(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.waitJS(`document.querySelector('[data-testid=set-cnl]')`)
+	p.setValue("set-cnl-port", "39666")
+	p.waitJS(`window.__godl.store.settings.clickNLoadPort === 39666`)
+	p.click("set-cnl")
+	p.waitJS(`window.__godl.store.settings.clickNLoad === true`)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		resp, err := http.Get("http://127.0.0.1:39666/jdcheck.js")
+		if err == nil {
+			b, _ := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			if !strings.Contains(string(b), "jdownloader=true") {
+				t.Fatalf("%q", b)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal(err)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	p.click("set-cnl")
+	p.waitJS(`window.__godl.store.settings.clickNLoad === false`)
+	deadline = time.Now().Add(5 * time.Second)
+	for {
+		if _, err := http.Get("http://127.0.0.1:39666/jdcheck.js"); err != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("listener still up")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func TestWatchFolderAndClipboardSettings(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.waitJS(`document.querySelector('[data-testid=set-clipboard]')`)
+	p.click("set-clipboard")
+	p.waitJS(`window.__godl.store.settings.clipboardMonitor === true`)
+	p.setValue("set-watchdir", "/tmp/godl-watch-test")
+	p.waitJS(`window.__godl.store.settings.watchDir === '/tmp/godl-watch-test'`)
 }

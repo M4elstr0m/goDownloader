@@ -115,6 +115,10 @@ type Settings struct {
 	ExtractPasswords  string           `json:"extractPasswords"`
 	DisabledPlugins   []string         `json:"disabledPlugins"`
 	CaptchaTimeout    int              `json:"captchaTimeout"`
+	ClickNLoad        bool             `json:"clickNLoad"`
+	ClickNLoadPort    int              `json:"clickNLoadPort"`
+	WatchDir          string           `json:"watchDir"`
+	ClipboardMonitor  bool             `json:"clipboardMonitor"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
 	UsenetTLS         bool             `json:"usenetTls"`
@@ -1573,3 +1577,11 @@ func (e *Engine) reconnectCooldown() time.Duration {
 	}
 	return time.Minute
 }
+
+func (e *Engine) Logf(format string, args ...any) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.logLocked(format, args...)
+}
+
+func (e *Engine) Supported(rawURL string) bool { return e.cfg.Registry.FindSpecific(rawURL) }
