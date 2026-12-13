@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
+	"net/url"
+	"os"
 	"reflect"
 	"strings"
 )
@@ -24,7 +27,54 @@ func (s *Service) Handler() (http.Handler, error) {
 	mux.Handle("/", http.FileServerFS(sub))
 	mux.HandleFunc("GET /api/events", s.serveEvents)
 	mux.HandleFunc("POST /api/{method}", s.serveCall)
-	return mux, nil
+	return guard(mux), nil
+}
+
+func hostOnly(hostport string) string {
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		return h
+	}
+	return strings.Trim(hostport, "[]")
+}
+
+func isLoopbackName(h string) bool {
+	if h == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
+}
+
+func CheckListenAddr(addr string) error {
+	if os.Getenv("GODL_ALLOW_REMOTE") == "1" {
+		return nil
+	}
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil || !isLoopbackName(host) {
+		return fmt.Errorf("refusing to listen on %q: the web UI has no login, bind to 127.0.0.1 or set GODL_ALLOW_REMOTE=1 and protect it yourself", addr)
+	}
+	return nil
+}
+
+func guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isLoopbackName(hostOnly(r.Host)) && os.Getenv("GODL_ALLOW_REMOTE") != "1" {
+			http.Error(w, "forbidden host", http.StatusForbidden)
+			return
+		}
+		if origin := r.Header.Get("Origin"); origin != "" {
+			u, err := url.Parse(origin)
+			if err != nil || u.Host != r.Host {
+				http.Error(w, "forbidden origin", http.StatusForbidden)
+				return
+			}
+		}
+		if r.Method == http.MethodPost && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+			http.Error(w, "content type must be application/json", http.StatusUnsupportedMediaType)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Service) serveCall(w http.ResponseWriter, r *http.Request) {
