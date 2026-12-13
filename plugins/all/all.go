@@ -35,6 +35,7 @@ func Registry() *plugin.Registry {
 	r.Register(bandcamp.Hoster{})
 	r.Register(archiveorg.New())
 	r.Register(xfs.New())
+	r.Register(xfs.NewYeti())
 	r.SetFallback(web.Hoster{})
 	return r
 }
