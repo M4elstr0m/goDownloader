@@ -2,7 +2,7 @@ package recipe
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,12 +13,16 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"godownloader/plugin"
 )
 
 //go:embed recipes.json
 var recipesJSON []byte
+
+//go:embed hosts/*.txt
+var hostFiles embed.FS
 
 const maxBody = 4 << 20
 
@@ -55,13 +59,14 @@ type Test struct {
 }
 
 type Recipe struct {
-	Name  string   `json:"name"`
-	Class string   `json:"class,omitempty"`
-	Kind  string   `json:"kind,omitempty"`
-	Hosts []string `json:"hosts"`
-	Match string   `json:"match,omitempty"`
-	Steps []Step   `json:"steps"`
-	Test  *Test    `json:"test,omitempty"`
+	Name      string   `json:"name"`
+	Class     string   `json:"class,omitempty"`
+	Kind      string   `json:"kind,omitempty"`
+	Hosts     []string `json:"hosts"`
+	HostsFile string   `json:"hostsFile,omitempty"`
+	Match     string   `json:"match,omitempty"`
+	Steps     []Step   `json:"steps"`
+	Test      *Test    `json:"test,omitempty"`
 
 	match *regexp.Regexp
 	steps []compiled
@@ -76,6 +81,9 @@ type compiled struct {
 
 type Hoster struct {
 	Recipes []*Recipe
+
+	indexOnce sync.Once
+	index     map[string][]*Recipe
 }
 
 func Load() ([]*Recipe, error) {
@@ -102,6 +110,15 @@ func New() *Hoster {
 func pat(s string) (*regexp.Regexp, error) { return regexp.Compile("(?is)" + s) }
 
 func (r *Recipe) compile() error {
+	if r.HostsFile != "" {
+		b, err := hostFiles.ReadFile("hosts/" + r.HostsFile)
+		if err != nil {
+			return err
+		}
+		for _, h := range strings.Fields(string(b)) {
+			r.Hosts = append(r.Hosts, strings.ToLower(h))
+		}
+	}
 	if r.Name == "" || len(r.Hosts) == 0 {
 		return errors.New("name and hosts are required")
 	}
@@ -184,10 +201,22 @@ func (h *Hoster) find(u *url.URL) *Recipe {
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return nil
 	}
-	for _, r := range h.Recipes {
-		if r.matches(u) {
-			return r
+	h.indexOnce.Do(func() {
+		h.index = map[string][]*Recipe{}
+		for _, r := range h.Recipes {
+			for _, d := range r.Hosts {
+				h.index[d] = append(h.index[d], r)
+			}
 		}
+	})
+	host := strings.ToLower(u.Hostname())
+	for strings.Contains(host, ".") {
+		for _, r := range h.index[host] {
+			if r.match == nil || r.match.MatchString(u.String()) {
+				return r
+			}
+		}
+		host = host[strings.IndexByte(host, '.')+1:]
 	}
 	return nil
 }
@@ -398,6 +427,12 @@ func (r *Recipe) run(ctx context.Context, c *http.Client, u *url.URL) (*plugin.E
 				return nil, fmt.Errorf("%w: not json", ErrDefect)
 			}
 			vals := jsonPath(doc, strings.Split(st.Path, "."))
+			for _, alt := range st.Alt {
+				if len(vals) > 0 {
+					break
+				}
+				vals = jsonPath(doc, strings.Split(alt, "."))
+			}
 			if st.All {
 				s.lists[st.Var] = vals
 				if len(vals) == 0 && !st.Optional {

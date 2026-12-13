@@ -3859,5 +3859,131 @@
    "file": "https://cdn.media.ccc.de/events/nook/2026/av1-hd/nook2026-1815-deu-HL-lol_4_-_die_Show_av1-hd.webm",
    "name": "nook2026-1815-deu-HL-lol_4_-_die_Show_av1-hd.webm"
   }
+ },
+ {
+  "name": "peertube",
+  "class": "JoinPeerTubeOrg",
+  "kind": "hoster",
+  "hostsFile": "peertube.txt",
+  "hosts": [
+   "joinpeertube.org"
+  ],
+  "match": "/(?:videos/(?:watch|embed)|w)/([\\w+\\-]+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://{host}/api/v1/videos/{id1}",
+    "header": {
+     "Accept": "application/json"
+    }
+   },
+   {
+    "op": "offline",
+    "if": "status=400"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "json",
+    "path": "name",
+    "var": "title"
+   },
+   {
+    "op": "json",
+    "path": "createdAt",
+    "var": "created",
+    "optional": true
+   },
+   {
+    "op": "json",
+    "path": "account.name",
+    "var": "uploader",
+    "optional": true
+   },
+   {
+    "op": "json",
+    "path": "files.0.fileDownloadUrl",
+    "alt": [
+     "streamingPlaylists.0.files.0.fileDownloadUrl"
+    ],
+    "var": "dl"
+   },
+   {
+    "op": "replace",
+    "re": "^(\\d{4}-\\d{2}-\\d{2}).*$",
+    "in": "created",
+    "var": "date",
+    "value": "${1}"
+   },
+   {
+    "op": "replace",
+    "re": "\\.",
+    "in": "host",
+    "var": "hostu",
+    "value": "_"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{date}_{hostu}_{uploader}_{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://framatube.org/w/AbC12",
+   "pages": {
+    "/api/v1/videos/AbC12": "{\"id\": \"8c9de3a4-xxxx\", \"name\": \"My Talk\", \"createdAt\": \"2024-05-06T10:11:12.000Z\", \"account\": {\"name\": \"alice\"}, \"files\": [{\"fileDownloadUrl\": \"https://peer.example/download/videos/a-1080.mp4\", \"size\": 1234}], \"streamingPlaylists\": []}"
+   },
+   "file": "https://peer.example/download/videos/a-1080.mp4",
+   "name": "2024-05-06_framatube_org_alice_My Talk.mp4"
+  }
+ },
+ {
+  "name": "peertube-channel",
+  "class": "PeerTubeCrawler",
+  "kind": "decrypter",
+  "hostsFile": "peertube.txt",
+  "hosts": [
+   "joinpeertube.org"
+  ],
+  "match": "/(?:a|c)/([^/]+)/videos",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://{host}/api/v1/video-channels/{id1}/videos?start=0&count=100&sort=-publishedAt&skipCount=true&nsfw=both",
+    "header": {
+     "Accept": "application/json"
+    }
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "package",
+    "value": "{id1}"
+   },
+   {
+    "op": "json",
+    "path": "data.*.url",
+    "var": "videos",
+    "all": true
+   },
+   {
+    "op": "link",
+    "var": "videos"
+   }
+  ],
+  "test": {
+   "url": "https://framatube.org/c/mychannel/videos",
+   "pages": {
+    "/api/v1/video-channels/mychannel/videos": "{\"total\": 2, \"data\": [{\"url\": \"https://framatube.org/w/aaa\"}, {\"url\": \"https://framatube.org/w/bbb\"}]}"
+   },
+   "links": [
+    "https://framatube.org/w/aaa",
+    "https://framatube.org/w/bbb"
+   ]
+  }
  }
 ]

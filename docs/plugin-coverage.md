@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 413 | 723 |
-| decrypter | 660 | 99 | 561 |
-| **total** | **1796** | **512** | **1284** |
+| hoster | 1136 | 414 | 722 |
+| decrypter | 660 | 101 | 559 |
+| **total** | **1796** | **515** | **1281** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -481,7 +481,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | JianguoyunCom | jianguoyun.com |  |  |
 | hoster | JiouploadXyz | ajdown.space, domesy.lol, jioupload.com, jioupload.xyz ... |  |  |
 | hoster | JizzbunkerCom | jizzbunker.com |  |  |
-| hoster | JoinPeerTubeOrg |  |  |  |
+| hoster | JoinPeerTubeOrg |  | recipes |  |
 | hoster | JpgChurch | goonbox.cr, jpeg.pet, jpg.church, jpg.fish ... |  |  |
 | hoster | JubaGetCom | juba-get.com, jubaget.com |  |  |
 | hoster | JulesjordanCom |  |  |  |
@@ -1495,7 +1495,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | ManyvidsComCrawler | manyvids.com |  |  |
 | decrypter | MassengeschmackTvCrawler | massengeschmack.tv |  |  |
 | decrypter | MdhTo | mdh.to |  |  |
-| decrypter | MediaCCCde | media.ccc.de |  |  |
+| decrypter | MediaCCCde | media.ccc.de | recipes |  |
 | decrypter | MediafireComFolder | mediafire.com, mfi.re | mediafire |  |
 | decrypter | MegaDpUaFolder |  |  |  |
 | decrypter | MegaEncDecrypter | mega.enc |  |  |
@@ -1570,7 +1570,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | PastebinComCrawler | pastebin.com | paste |  |
 | decrypter | PastedCo | binbox.io, controlc.com, pasted.co, tinypaste.com ... | paste |  |
 | decrypter | PastehillCom | pastehill.com |  |  |
-| decrypter | PeerTubeCrawler |  |  |  |
+| decrypter | PeerTubeCrawler |  | recipes |  |
 | decrypter | PhotobucketComAlbum | photobucket.com |  |  |
 | decrypter | PicdropComAlbum |  |  |  |
 | decrypter | PimpandhostComAlbum |  |  |  |
