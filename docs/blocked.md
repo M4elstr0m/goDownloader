@@ -41,5 +41,5 @@
 - Options: use the official authenticated API with a user supplied token (Account Manager), or skip GoFile entirely.
 - Recommendation: use the official API with a user token if GoFile matters; decide with the maintainer.
 
-## B8. Plugins that need the maintainer's API keys
-- Imgur (`ImgurComHoster`) needs the user's own Client-ID, SoundCloud and others similar. The Account Manager can store such keys per host; a plugin that uses them is straightforward once keys are available.
+## B8. Imgur and similar plugins (corrected 2026-12-13)
+- Earlier note said these need user supplied API keys. The maintainer pointed out that upstream users never enter keys: upstream ships its own default credentials inside the plugin. Our plugins must also work with no setup. Not yet ported, so nothing blocks them except time. Prefer anonymous endpoints or public pages and never ask the user for a key.
