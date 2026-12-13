@@ -1,0 +1,33 @@
+:root {
+  --font-ui: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
+  --font-size: 13px;
+  --font-size-small: 11px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 20px;
+
+  --radius-1: 4px;
+  --radius-2: 8px;
+
+  --color-bg: #14171c;
+  --color-surface: #1b1f26;
+  --color-surface-2: #232933;
+  --color-border: #2f3744;
+  --color-text: #e6e9ef;
+  --color-text-muted: #8c97a7;
+  --color-accent: #3b82f6;
+  --color-accent-text: #ffffff;
+  --color-success: #3fb950;
+  --color-warning: #d29922;
+  --color-danger: #f85149;
+  --color-row-hover: #202632;
+  --color-row-selected: #1d3557;
+  --color-progress-track: #2a313c;
+  --color-overlay: rgba(0, 0, 0, 0.55);
+
+  --toolbar-height: 44px;
+  --row-height: 30px;
+}

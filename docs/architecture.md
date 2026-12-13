@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-cmd/godl  ---->  engine  <----  app (Wails, later)
+cmd/godl  ---->  engine  <----  app.Service  <----  cmd/godownloader (Wails window)
                    |
                    +--> plugin (interface, registry) <-- plugins/*
                    +--> transfer (HTTP, ranges, resume)
@@ -12,3 +12,9 @@ cmd/godl  ---->  engine  <----  app (Wails, later)
 - `transfer`: resumable chunked HTTP, see ADR 0005.
 - Data flow: URL -> `plugin.Registry.Find` -> `Hoster.Resolve` -> `transfer.Download` -> `.part` -> verify -> rename -> `EventFinished`.
 - Persistence: queue snapshot as JSON in the user config dir (`os.UserConfigDir()/godownloader`). Credentials will go to the OS keychain, never to this file.
+
+## UI shell (done: first slice)
+- `app/service.go`: `Service` is the only object bound to the frontend. It owns the engine, forwards engine events as the Wails event `link` (payload `{Kind, Link}`), and exposes `Add(text)`, `Links()`, `Pause`, `Resume`, `Remove`, `About()`. State file: `<user config dir>/godownloader/queue.json`. Download dir: `~/Downloads`, override with env `GODL_DIR`.
+- `app/frontend/`: see ADR 0007. Tabs mirror upstream (Downloads, LinkGrabber, Captchas, Settings, Log), only Downloads works. Theme: replace `theme.css` only.
+- Root package `godownloader` (`about.go`) embeds `DISCLAIMER.md` for the About dialog.
+- `cmd/godownloader` needs CGO, GTK and WebKitGTK on Linux. `cmd/godl` is pure Go and cross-compiles.

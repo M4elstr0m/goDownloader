@@ -9,3 +9,14 @@
 ## B2. Approval gate of step 9.1
 - What: the brief says to wait for approval after mapping upstream, yet also grants 2 hours of full autonomy.
 - Resolution: treated as autonomy winning, see ADR 0002. The port order stays a proposal and is cheap to change.
+
+## B3. Transitive dependency license audit
+- What: Wails pulls about 150 modules. Their licenses are not yet recorded in `licenses.md`.
+- Why skipped: needs a tool such as `go-licenses` (a new download) or manual review, not essential for the engine milestone.
+- Options: run `go run github.com/google/go-licenses@latest report ./cmd/godownloader` once approved, paste results into `licenses.md`.
+- Recommendation: do it before any release that ships the UI.
+
+## B4. UI not visually verified
+- What: the Wails window starts and serves its assets (checked from logs), but nobody clicked through it, so JS behavior (bindings by name, event rendering) is unverified in a live window.
+- Why skipped: no display automation was set up for the native window.
+- Recommendation: run `just dev`, add a URL, confirm it downloads, pause and resume work, and the About dialog shows the disclaimer.
