@@ -56,7 +56,7 @@ func get(args []string) int {
 
 	reg := &plugin.Registry{}
 	reg.SetFallback(directhttp.Hoster{})
-	e := engine.New(engine.Config{Dir: *dir, MaxParallel: *parallel, Chunks: *chunks, Registry: reg})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: *dir, MaxParallel: *parallel, Chunks: *chunks}, Registry: reg})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

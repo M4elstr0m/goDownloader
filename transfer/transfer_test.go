@@ -210,3 +210,18 @@ func TestCancelKeepsResumableState(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestLimiterSlowsDownload(t *testing.T) {
+	data := payload(t, 300<<10)
+	s := newServer(t, data)
+	lim := NewLimiter()
+	lim.SetRate(200 << 10)
+	dest := filepath.Join(t.TempDir(), "out.bin")
+	start := time.Now()
+	if err := Download(context.Background(), http.DefaultClient, Request{URL: s.URL, Dest: dest, Chunks: 1, Limiter: lim}); err != nil {
+		t.Fatal(err)
+	}
+	if el := time.Since(start); el < 400*time.Millisecond {
+		t.Fatalf("300KiB at 200KiB/s finished in %v", el)
+	}
+}

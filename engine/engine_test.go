@@ -19,7 +19,7 @@ import (
 func newEngine(t *testing.T, dir string) *engine.Engine {
 	reg := &plugin.Registry{}
 	reg.SetFallback(directhttp.Hoster{})
-	return engine.New(engine.Config{Dir: dir, Registry: reg, Chunks: 3, MaxParallel: 2, StatePath: filepath.Join(dir, "queue.json")})
+	return engine.New(engine.Config{Settings: engine.Settings{DownloadDir: dir, Chunks: 3, MaxParallel: 2}, Registry: reg, StatePath: filepath.Join(dir, "queue.json")})
 }
 
 func randomBytes(n int) []byte {
@@ -179,5 +179,189 @@ func TestPersistenceAndUnknownScheme(t *testing.T) {
 	waitIdle(t, e2)
 	if got, _ := os.ReadFile(links[0].Dest); !bytes.Equal(got, data) {
 		t.Fatal("restored download content wrong")
+	}
+}
+
+func rangeServer(data []byte) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/missing" {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeContent(w, r, "f", time.Time{}, bytes.NewReader(data))
+	}))
+}
+
+func TestGrabDoesNotDownloadUntilCommit(t *testing.T) {
+	srv := rangeServer(randomBytes(5000))
+	defer srv.Close()
+	dir := t.TempDir()
+	e := newEngine(t, dir)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+
+	got := e.Grab(ctx, []string{srv.URL + "/a.bin", srv.URL + "/missing", "  "}, engine.Options{Comment: "hi"})
+	if len(got) != 2 {
+		t.Fatalf("blank input must be ignored, got %d links", len(got))
+	}
+	if !got[0].Online || got[0].State != engine.Grabbed || got[0].Package != "Various Package" || got[0].Comment != "hi" {
+		t.Fatalf("grabbed link wrong: %+v", got[0])
+	}
+	if got[1].Online || got[1].Error == "" {
+		t.Fatalf("missing file must be offline with a reason: %+v", got[1])
+	}
+	time.Sleep(150 * time.Millisecond)
+	if _, err := os.Stat(got[0].Dest); err == nil {
+		t.Fatal("downloaded before commit")
+	}
+	if err := e.Commit([]int{got[0].ID, got[1].ID}, true); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, e)
+	byID := map[int]engine.Link{}
+	for _, l := range e.Links() {
+		byID[l.ID] = l
+	}
+	if byID[got[0].ID].State != engine.Finished {
+		t.Fatalf("online link: %+v", byID[got[0].ID])
+	}
+	if byID[got[1].ID].State != engine.Grabbed {
+		t.Fatal("offline link must stay in the grabber")
+	}
+}
+
+func TestSinglePackageNameFromFile(t *testing.T) {
+	srv := rangeServer(randomBytes(10))
+	defer srv.Close()
+	e := newEngine(t, t.TempDir())
+	got := e.Grab(context.Background(), []string{srv.URL + "/movie.mkv"}, engine.Options{})
+	if got[0].Package != "movie" {
+		t.Fatalf("package %q", got[0].Package)
+	}
+}
+
+func TestStopAllAndStartAll(t *testing.T) {
+	data := randomBytes(2 << 20)
+	srv := rangeServer(data)
+	defer srv.Close()
+	e := newEngine(t, t.TempDir())
+	e.SetSettings(engine.Settings{DownloadDir: e.Settings().DownloadDir, MaxParallel: 2, Chunks: 1, SpeedLimitOn: true, SpeedLimit: 300 << 10})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Spawn(ctx)
+	got := e.Grab(ctx, []string{srv.URL + "/a"}, engine.Options{})
+	e.Commit([]int{got[0].ID}, false)
+	time.Sleep(200 * time.Millisecond)
+	if e.Links()[0].State != engine.Queued {
+		t.Fatal("must wait for start")
+	}
+	e.StartAll()
+	deadline := time.Now().Add(5 * time.Second)
+	for e.Links()[0].State != engine.Downloading {
+		if time.Now().After(deadline) {
+			t.Fatal("never started")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	e.StopAll()
+	for e.Links()[0].State != engine.Queued {
+		if time.Now().After(deadline) {
+			t.Fatalf("stop did not requeue: %s", e.Links()[0].State)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if e.Running() {
+		t.Fatal("still running")
+	}
+	e.SetSettings(engine.Settings{DownloadDir: e.Settings().DownloadDir})
+	e.StartAll()
+	waitIdle(t, e)
+	if e.Links()[0].State != engine.Finished {
+		t.Fatal(e.Links()[0])
+	}
+}
+
+func TestMoveClearAndRemoveFinished(t *testing.T) {
+	srv := rangeServer(randomBytes(100))
+	defer srv.Close()
+	e := newEngine(t, t.TempDir())
+	var ids []int
+	for _, n := range []string{"a", "b", "c", "d"} {
+		ids = append(ids, e.Grab(context.Background(), []string{srv.URL + "/" + n}, engine.Options{})[0].ID)
+	}
+	names := func() string {
+		s := ""
+		for _, l := range e.Links() {
+			s += l.Name
+		}
+		return s
+	}
+	e.Move([]int{ids[3]}, "top")
+	if names() != "dabc" {
+		t.Fatal(names())
+	}
+	e.Move([]int{ids[0]}, "bottom")
+	if names() != "dbca" {
+		t.Fatal(names())
+	}
+	e.Move([]int{ids[1], ids[2]}, "up")
+	if names() != "bcda" {
+		t.Fatal(names())
+	}
+	e.Move([]int{ids[1]}, "down")
+	if names() != "cbda" {
+		t.Fatal(names())
+	}
+
+	s := e.Settings()
+	s.RemoveFinished = engine.RemoveImmediately
+	e.SetSettings(s)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	e.Commit(ids[:1], true)
+	waitIdle(t, e)
+	for _, l := range e.Links() {
+		if l.ID == ids[0] {
+			t.Fatal("finished link must be removed immediately")
+		}
+	}
+	s.RemoveFinished = engine.RemoveNever
+	e.SetSettings(s)
+	e.Commit(ids[1:2], true)
+	waitIdle(t, e)
+	if n := e.ClearFinished(); n != 1 {
+		t.Fatalf("cleared %d", n)
+	}
+}
+
+func TestSettingsAreNormalized(t *testing.T) {
+	e := newEngine(t, t.TempDir())
+	got := e.SetSettings(engine.Settings{MaxParallel: 0, Chunks: 999, IfExists: "weird", RemoveFinished: "x"})
+	if got.MaxParallel != 3 || got.Chunks != 20 || got.IfExists != engine.IfExistsRename || got.RemoveFinished != engine.RemoveNever {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestOverwriteReplacesExisting(t *testing.T) {
+	data := randomBytes(3000)
+	srv := rangeServer(data)
+	defer srv.Close()
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "x.bin"), []byte("old"), 0o644)
+	e := newEngine(t, dir)
+	s := e.Settings()
+	s.IfExists = engine.IfExistsOverwrite
+	e.SetSettings(s)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.Start(ctx)
+	if _, err := e.Add(ctx, srv.URL+"/x.bin", engine.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	waitIdle(t, e)
+	if got, _ := os.ReadFile(filepath.Join(dir, "x.bin")); !bytes.Equal(got, data) {
+		t.Fatal("not overwritten")
 	}
 }

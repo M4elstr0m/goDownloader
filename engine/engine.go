@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,6 +20,7 @@ import (
 type State string
 
 const (
+	Grabbed     State = "grabbed"
 	Queued      State = "queued"
 	Downloading State = "downloading"
 	Paused      State = "paused"
@@ -26,19 +28,37 @@ const (
 	Failed      State = "failed"
 )
 
+const (
+	IfExistsRename    = "rename"
+	IfExistsOverwrite = "overwrite"
+	IfExistsSkip      = "skip"
+
+	RemoveNever       = "never"
+	RemoveImmediately = "immediately"
+
+	pausedSpeed = 10 << 10
+	workerPool  = 32
+)
+
 type Link struct {
-	ID     int         `json:"id"`
-	URL    string      `json:"url"`
-	Plugin string      `json:"plugin"`
-	Direct string      `json:"direct"`
-	Header http.Header `json:"header,omitempty"`
-	Name   string      `json:"name"`
-	Dest   string      `json:"dest"`
-	Size   int64       `json:"size"`
-	Done   int64       `json:"done"`
-	SHA256 string      `json:"sha256,omitempty"`
-	State  State       `json:"state"`
-	Error  string      `json:"error,omitempty"`
+	ID          int         `json:"id"`
+	URL         string      `json:"url"`
+	Plugin      string      `json:"plugin"`
+	Direct      string      `json:"direct"`
+	Header      http.Header `json:"header,omitempty"`
+	Name        string      `json:"name"`
+	Package     string      `json:"package"`
+	Comment     string      `json:"comment,omitempty"`
+	Host        string      `json:"host"`
+	Online      bool        `json:"online"`
+	Connections int         `json:"connections"`
+	Speed       int64       `json:"speed"`
+	Dest        string      `json:"dest"`
+	Size        int64       `json:"size"`
+	Done        int64       `json:"done"`
+	SHA256      string      `json:"sha256,omitempty"`
+	State       State       `json:"state"`
+	Error       string      `json:"error,omitempty"`
 }
 
 type EventKind string
@@ -48,33 +68,80 @@ const (
 	EventState    EventKind = "state"
 	EventProgress EventKind = "progress"
 	EventRemoved  EventKind = "removed"
+	EventOrder    EventKind = "order"
+	EventSettings EventKind = "settings"
 )
 
 type Event struct {
-	Kind EventKind
-	Link Link
+	Kind     EventKind
+	Link     Link
+	Settings *Settings
+}
+
+type Settings struct {
+	DownloadDir    string `json:"downloadDir"`
+	MaxParallel    int    `json:"maxParallel"`
+	Chunks         int    `json:"chunks"`
+	SpeedLimitOn   bool   `json:"speedLimitOn"`
+	SpeedLimit     int64  `json:"speedLimit"`
+	RemoveFinished string `json:"removeFinished"`
+	IfExists       string `json:"ifExists"`
+	Paused         bool   `json:"paused"`
+}
+
+func (s *Settings) normalize() {
+	if s.MaxParallel < 1 {
+		s.MaxParallel = 3
+	}
+	if s.MaxParallel > workerPool {
+		s.MaxParallel = workerPool
+	}
+	if s.Chunks < 1 {
+		s.Chunks = 1
+	}
+	if s.Chunks > 20 {
+		s.Chunks = 20
+	}
+	if s.SpeedLimit < 0 {
+		s.SpeedLimit = 0
+	}
+	switch s.RemoveFinished {
+	case RemoveNever, RemoveImmediately:
+	default:
+		s.RemoveFinished = RemoveNever
+	}
+	switch s.IfExists {
+	case IfExistsRename, IfExistsOverwrite, IfExistsSkip:
+	default:
+		s.IfExists = IfExistsRename
+	}
 }
 
 type Config struct {
-	Dir         string
-	MaxParallel int
-	Chunks      int
-	Registry    *plugin.Registry
-	Client      *http.Client
-	StatePath   string
+	Settings  Settings
+	Registry  *plugin.Registry
+	Client    *http.Client
+	StatePath string
 }
 
 type Options struct {
-	SHA256 string
+	SHA256  string
+	Dir     string
+	Package string
+	Comment string
 }
 
 type Engine struct {
-	cfg Config
+	cfg      Config
+	limiter  *transfer.Limiter
+	settings Settings
 
 	mu      sync.Mutex
 	cond    *sync.Cond
+	running bool
 	links   []*Link
 	nextID  int
+	active  int
 	cancels map[int]context.CancelFunc
 	paused  map[int]bool
 	subs    map[int]chan Event
@@ -82,12 +149,7 @@ type Engine struct {
 }
 
 func New(cfg Config) *Engine {
-	if cfg.MaxParallel < 1 {
-		cfg.MaxParallel = 3
-	}
-	if cfg.Chunks < 1 {
-		cfg.Chunks = 4
-	}
+	cfg.Settings.normalize()
 	if cfg.Client == nil {
 		cfg.Client = &http.Client{}
 	}
@@ -95,14 +157,45 @@ func New(cfg Config) *Engine {
 		cfg.Registry = &plugin.Registry{}
 	}
 	e := &Engine{
-		cfg:     cfg,
-		nextID:  1,
-		cancels: map[int]context.CancelFunc{},
-		paused:  map[int]bool{},
-		subs:    map[int]chan Event{},
+		cfg:      cfg,
+		limiter:  transfer.NewLimiter(),
+		settings: cfg.Settings,
+		nextID:   1,
+		cancels:  map[int]context.CancelFunc{},
+		paused:   map[int]bool{},
+		subs:     map[int]chan Event{},
 	}
 	e.cond = sync.NewCond(&e.mu)
+	e.applyLimiterLocked()
 	return e
+}
+
+func (e *Engine) Settings() Settings {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.settings
+}
+
+func (e *Engine) SetSettings(s Settings) Settings {
+	s.normalize()
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.settings = s
+	e.applyLimiterLocked()
+	e.publishLocked(Event{Kind: EventSettings, Settings: &s})
+	e.cond.Broadcast()
+	return s
+}
+
+func (e *Engine) applyLimiterLocked() {
+	switch {
+	case e.settings.Paused:
+		e.limiter.SetRate(pausedSpeed)
+	case e.settings.SpeedLimitOn && e.settings.SpeedLimit > 0:
+		e.limiter.SetRate(e.settings.SpeedLimit)
+	default:
+		e.limiter.SetRate(0)
+	}
 }
 
 func (e *Engine) Subscribe() (<-chan Event, func()) {
@@ -110,7 +203,7 @@ func (e *Engine) Subscribe() (<-chan Event, func()) {
 	defer e.mu.Unlock()
 	id := e.nextSub
 	e.nextSub++
-	ch := make(chan Event, 256)
+	ch := make(chan Event, 512)
 	e.subs[id] = ch
 	return ch, func() {
 		e.mu.Lock()
@@ -122,13 +215,12 @@ func (e *Engine) Subscribe() (<-chan Event, func()) {
 	}
 }
 
-func (e *Engine) emitLocked(kind EventKind, l *Link) {
-	ev := Event{Kind: kind, Link: *l}
+func (e *Engine) publishLocked(ev Event) {
 	for _, ch := range e.subs {
 		select {
 		case ch <- ev:
 		default:
-			if kind != EventProgress {
+			if ev.Kind != EventProgress {
 				select {
 				case <-ch:
 				default:
@@ -142,42 +234,144 @@ func (e *Engine) emitLocked(kind EventKind, l *Link) {
 	}
 }
 
-func (e *Engine) Add(ctx context.Context, rawURL string, opts Options) (Link, error) {
-	h, u, err := e.cfg.Registry.Find(rawURL)
-	if err != nil {
-		return Link{}, fmt.Errorf("%s: %w", rawURL, err)
-	}
-	res, err := h.Resolve(ctx, e.cfg.Client, u)
-	if err != nil {
-		return Link{}, fmt.Errorf("resolve %s: %w", rawURL, err)
-	}
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	name := plugin.Sanitize(res.Name)
-	if name == "" {
-		name = "download"
-	}
-	l := &Link{
-		ID:     e.nextID,
-		URL:    strings.TrimSpace(rawURL),
-		Plugin: h.Name(),
-		Direct: res.URL,
-		Header: res.Header,
-		Name:   name,
-		Dest:   e.uniqueDestLocked(name),
-		Size:   res.Size,
-		SHA256: opts.SHA256,
-		State:  Queued,
-	}
-	e.nextID++
-	e.links = append(e.links, l)
-	e.emitLocked(EventAdded, l)
-	e.saveLocked()
-	e.cond.Broadcast()
-	return *l, nil
+func (e *Engine) emitLocked(kind EventKind, l *Link) {
+	e.publishLocked(Event{Kind: kind, Link: *l})
 }
 
-func (e *Engine) uniqueDestLocked(name string) string {
+func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Link {
+	var urls []string
+	for _, u := range rawURLs {
+		if u = strings.TrimSpace(u); u != "" {
+			urls = append(urls, u)
+		}
+	}
+	type resolved struct {
+		raw string
+		h   plugin.Hoster
+		res *plugin.Resolved
+		err error
+	}
+	results := make([]resolved, len(urls))
+	var wg sync.WaitGroup
+	for i, raw := range urls {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r := resolved{raw: raw}
+			h, u, err := e.cfg.Registry.Find(raw)
+			if err == nil {
+				r.h = h
+				r.res, err = h.Resolve(ctx, e.cfg.Client, u)
+			}
+			r.err = err
+			results[i] = r
+		}()
+	}
+	wg.Wait()
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	pkg := opts.Package
+	if pkg == "" {
+		pkg = "Various Package"
+		if len(results) == 1 && results[0].err == nil {
+			n := plugin.Sanitize(results[0].res.Name)
+			pkg = strings.TrimSuffix(n, filepath.Ext(n))
+		}
+	}
+	dir := opts.Dir
+	if dir == "" {
+		dir = e.settings.DownloadDir
+	}
+	var out []Link
+	for _, r := range results {
+		l := &Link{ID: e.nextID, URL: r.raw, Package: pkg, Comment: opts.Comment, SHA256: opts.SHA256, State: Grabbed}
+		e.nextID++
+		if u, err := url.Parse(r.raw); err == nil {
+			l.Host = u.Hostname()
+		}
+		if r.err != nil {
+			l.Name = plugin.FileName(http.Header{}, mustParse(r.raw))
+			l.Error = r.err.Error()
+		} else {
+			name := plugin.Sanitize(r.res.Name)
+			if name == "" {
+				name = "download"
+			}
+			l.Plugin = r.h.Name()
+			l.Direct = r.res.URL
+			l.Header = r.res.Header
+			l.Name = name
+			l.Size = r.res.Size
+			l.Online = true
+			l.Dest = filepath.Join(dir, name)
+		}
+		e.links = append(e.links, l)
+		e.emitLocked(EventAdded, l)
+		out = append(out, *l)
+	}
+	e.saveLocked()
+	return out
+}
+
+func mustParse(raw string) *url.URL {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return &url.URL{}
+	}
+	return u
+}
+
+func (e *Engine) Commit(ids []int, start bool) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, id := range ids {
+		l := e.find(id)
+		if l == nil {
+			return fmt.Errorf("no link %d", id)
+		}
+		if l.State != Grabbed || !l.Online {
+			continue
+		}
+		l.Dest = e.destLocked(l)
+		l.State = Queued
+		e.emitLocked(EventState, l)
+	}
+	if start {
+		e.running = true
+	}
+	e.saveLocked()
+	e.cond.Broadcast()
+	return nil
+}
+
+func (e *Engine) Add(ctx context.Context, rawURL string, opts Options) (Link, error) {
+	got := e.Grab(ctx, []string{rawURL}, opts)
+	if len(got) == 0 {
+		return Link{}, errors.New("empty url")
+	}
+	if !got[0].Online {
+		id := got[0].ID
+		e.Remove([]int{id})
+		return Link{}, fmt.Errorf("%s: %s", rawURL, got[0].Error)
+	}
+	if err := e.Commit([]int{got[0].ID}, false); err != nil {
+		return Link{}, err
+	}
+	for _, l := range e.Links() {
+		if l.ID == got[0].ID {
+			return l, nil
+		}
+	}
+	return got[0], nil
+}
+
+func (e *Engine) destLocked(l *Link) string {
+	dir := filepath.Dir(l.Dest)
+	name := filepath.Base(l.Dest)
+	if e.settings.IfExists == IfExistsOverwrite {
+		return l.Dest
+	}
 	ext := filepath.Ext(name)
 	base := strings.TrimSuffix(name, ext)
 	for i := 0; ; i++ {
@@ -185,16 +379,16 @@ func (e *Engine) uniqueDestLocked(name string) string {
 		if i > 0 {
 			cand = fmt.Sprintf("%s (%d)%s", base, i, ext)
 		}
-		dest := filepath.Join(e.cfg.Dir, cand)
-		if !e.destTakenLocked(dest) {
+		dest := filepath.Join(dir, cand)
+		if !e.destTakenLocked(dest, l) {
 			return dest
 		}
 	}
 }
 
-func (e *Engine) destTakenLocked(dest string) bool {
+func (e *Engine) destTakenLocked(dest string, self *Link) bool {
 	for _, l := range e.links {
-		if l.Dest == dest {
+		if l != self && l.State != Grabbed && l.Dest == dest {
 			return true
 		}
 	}
@@ -207,15 +401,60 @@ func (e *Engine) destTakenLocked(dest string) bool {
 }
 
 func (e *Engine) Start(ctx context.Context) {
+	e.mu.Lock()
+	e.running = true
+	e.cond.Broadcast()
+	e.mu.Unlock()
+	e.Spawn(ctx)
+}
+
+func (e *Engine) Spawn(ctx context.Context) {
 	go func() {
 		<-ctx.Done()
 		e.mu.Lock()
 		e.cond.Broadcast()
 		e.mu.Unlock()
 	}()
-	for i := 0; i < e.cfg.MaxParallel; i++ {
+	for i := 0; i < workerPool; i++ {
 		go e.worker(ctx)
 	}
+}
+
+func (e *Engine) Running() bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.running
+}
+
+func (e *Engine) StartAll() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.running = true
+	e.settings.Paused = false
+	e.applyLimiterLocked()
+	e.cond.Broadcast()
+	e.publishLocked(Event{Kind: EventSettings, Settings: &e.settings})
+}
+
+func (e *Engine) StopAll() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.running = false
+	for id, cancel := range e.cancels {
+		e.paused[id] = false
+		cancel()
+	}
+	e.publishLocked(Event{Kind: EventSettings, Settings: &e.settings})
+}
+
+func (e *Engine) TogglePause() bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.settings.Paused = !e.settings.Paused
+	e.applyLimiterLocked()
+	e.cond.Broadcast()
+	e.publishLocked(Event{Kind: EventSettings, Settings: &e.settings})
+	return e.settings.Paused
 }
 
 func (e *Engine) worker(ctx context.Context) {
@@ -227,28 +466,50 @@ func (e *Engine) worker(ctx context.Context) {
 				e.mu.Unlock()
 				return
 			}
-			if l = e.nextQueuedLocked(); l != nil {
-				break
+			if e.running && e.active < e.settings.MaxParallel {
+				if l = e.nextQueuedLocked(); l != nil {
+					break
+				}
 			}
 			e.cond.Wait()
 		}
+		e.active++
 		lctx, cancel := context.WithCancel(ctx)
 		e.cancels[l.ID] = cancel
 		l.State = Downloading
 		l.Error = ""
+		l.Connections = e.settings.Chunks
 		e.emitLocked(EventState, l)
 		e.saveLocked()
 		snapshot := *l
+		chunks := e.settings.Chunks
+		overwrite := e.settings.IfExists == IfExistsOverwrite
 		e.mu.Unlock()
 
+		if overwrite {
+			os.Remove(snapshot.Dest)
+		}
+		var lastT time.Time
+		var lastDone int64
 		err := transfer.Download(lctx, e.cfg.Client, transfer.Request{
-			URL:    snapshot.Direct,
-			Header: snapshot.Header,
-			Dest:   snapshot.Dest,
-			Chunks: e.cfg.Chunks,
-			SHA256: snapshot.SHA256,
+			URL:     snapshot.Direct,
+			Header:  snapshot.Header,
+			Dest:    snapshot.Dest,
+			Chunks:  chunks,
+			SHA256:  snapshot.SHA256,
+			Limiter: e.limiter,
 			OnProgress: func(done, total int64) {
 				e.mu.Lock()
+				now := time.Now()
+				if !lastT.IsZero() && now.After(lastT) {
+					inst := float64(done-lastDone) / now.Sub(lastT).Seconds()
+					if l.Speed == 0 {
+						l.Speed = int64(inst)
+					} else {
+						l.Speed = int64(float64(l.Speed)*0.6 + inst*0.4)
+					}
+				}
+				lastT, lastDone = now, done
 				l.Done = done
 				if total > 0 {
 					l.Size = total
@@ -274,21 +535,32 @@ func (e *Engine) nextQueuedLocked() *Link {
 func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.active--
 	delete(e.cancels, l.ID)
+	l.Speed = 0
+	l.Connections = 0
+	removed := e.find(l.ID) == nil
 	switch {
 	case err == nil:
 		l.State = Finished
 		l.Done = l.Size
 	case e.paused[l.ID]:
 		l.State = Paused
-	case errors.Is(err, context.Canceled) && ctx.Err() != nil:
+	case errors.Is(err, context.Canceled) && (ctx.Err() != nil || !e.running):
 		l.State = Queued
 	default:
 		l.State = Failed
 		l.Error = err.Error()
 	}
 	delete(e.paused, l.ID)
+	if removed {
+		e.cond.Broadcast()
+		return
+	}
 	e.emitLocked(EventState, l)
+	if l.State == Finished && e.settings.RemoveFinished == RemoveImmediately {
+		e.removeLocked(l.ID)
+	}
 	e.saveLocked()
 	e.cond.Broadcast()
 }
@@ -333,6 +605,7 @@ func (e *Engine) Resume(id int) error {
 	if l.State == Paused || l.State == Failed {
 		l.State = Queued
 		l.Error = ""
+		e.running = true
 		e.emitLocked(EventState, l)
 		e.saveLocked()
 		e.cond.Broadcast()
@@ -340,9 +613,32 @@ func (e *Engine) Resume(id int) error {
 	return nil
 }
 
-func (e *Engine) Remove(id int) error {
+func (e *Engine) Reset(id int) error {
 	e.mu.Lock()
-	defer e.mu.Unlock()
+	l := e.find(id)
+	if l == nil {
+		e.mu.Unlock()
+		return fmt.Errorf("no link %d", id)
+	}
+	if cancel := e.cancels[id]; cancel != nil {
+		e.paused[id] = true
+		cancel()
+	}
+	dest := l.Dest
+	l.Done = 0
+	l.Error = ""
+	if l.State != Grabbed {
+		l.State = Paused
+	}
+	e.emitLocked(EventState, l)
+	e.saveLocked()
+	e.mu.Unlock()
+	os.Remove(transfer.PartPath(dest))
+	os.Remove(transfer.PartPath(dest) + ".json")
+	return nil
+}
+
+func (e *Engine) removeLocked(id int) bool {
 	for i, l := range e.links {
 		if l.ID != id {
 			continue
@@ -353,10 +649,76 @@ func (e *Engine) Remove(id int) error {
 		}
 		e.links = append(e.links[:i], e.links[i+1:]...)
 		e.emitLocked(EventRemoved, l)
-		e.saveLocked()
-		return nil
+		return true
 	}
-	return fmt.Errorf("no link %d", id)
+	return false
+}
+
+func (e *Engine) Remove(ids []int) int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n := 0
+	for _, id := range ids {
+		if e.removeLocked(id) {
+			n++
+		}
+	}
+	e.saveLocked()
+	e.cond.Broadcast()
+	return n
+}
+
+func (e *Engine) ClearFinished() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	var ids []int
+	for _, l := range e.links {
+		if l.State == Finished {
+			ids = append(ids, l.ID)
+		}
+	}
+	for _, id := range ids {
+		e.removeLocked(id)
+	}
+	e.saveLocked()
+	return len(ids)
+}
+
+func (e *Engine) Move(ids []int, where string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	sel := map[int]bool{}
+	for _, id := range ids {
+		sel[id] = true
+	}
+	var chosen, rest []*Link
+	for _, l := range e.links {
+		if sel[l.ID] {
+			chosen = append(chosen, l)
+		} else {
+			rest = append(rest, l)
+		}
+	}
+	switch where {
+	case "top":
+		e.links = append(chosen, rest...)
+	case "bottom":
+		e.links = append(rest, chosen...)
+	case "up":
+		for i := 1; i < len(e.links); i++ {
+			if sel[e.links[i].ID] && !sel[e.links[i-1].ID] {
+				e.links[i], e.links[i-1] = e.links[i-1], e.links[i]
+			}
+		}
+	case "down":
+		for i := len(e.links) - 2; i >= 0; i-- {
+			if sel[e.links[i].ID] && !sel[e.links[i+1].ID] {
+				e.links[i], e.links[i+1] = e.links[i+1], e.links[i]
+			}
+		}
+	}
+	e.saveLocked()
+	e.publishLocked(Event{Kind: EventOrder})
 }
 
 func (e *Engine) Links() []Link {
@@ -433,6 +795,7 @@ func (e *Engine) Load() error {
 		if l.State == Downloading {
 			l.State = Queued
 		}
+		l.Speed, l.Connections = 0, 0
 		if l.ID >= e.nextID {
 			e.nextID = l.ID + 1
 		}
