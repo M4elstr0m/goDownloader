@@ -325,6 +325,7 @@ func (h *Hoster) Download(ctx context.Context, c *http.Client, r *plugin.Resolve
 	jobs := make(chan int)
 	var done atomic.Int64
 	var total atomic.Int64
+	var progressMu sync.Mutex
 	var wg sync.WaitGroup
 	var once sync.Once
 	var firstErr error
@@ -363,7 +364,9 @@ func (h *Hoster) Download(ctx context.Context, c *http.Client, r *plugin.Resolve
 				if d.total > 0 {
 					total.Store(d.total)
 				}
+				progressMu.Lock()
 				progress(done.Add(int64(len(d.data))), total.Load())
+				progressMu.Unlock()
 			}
 		}()
 	}
