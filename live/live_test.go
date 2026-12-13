@@ -289,3 +289,26 @@ func TestRealWebPageWithAnHTML5Video(t *testing.T) {
 		t.Fatalf("not an mp4: %d bytes", len(b))
 	}
 }
+
+func TestRealPublicPlayerMetadataResolves(t *testing.T) {
+	for _, tc := range []struct{ url, plugin string }{
+		{"https://www.dailymotion.com/video/x9yfz8u", "dailymotion"},
+		{"https://vimeo.com/76979871", "vimeo"},
+	} {
+		e := newEngine(t, t.TempDir(), engine.Settings{})
+		got := e.Grab(context.Background(), []string{tc.url}, engine.Options{})
+		if len(got) != 1 || got[0].Plugin != tc.plugin || !got[0].Online || got[0].Name == "" || got[0].Direct == "" {
+			t.Errorf("%s: %+v", tc.url, got)
+			continue
+		}
+		t.Logf("%s resolved to %q via %s", tc.plugin, got[0].Name, got[0].Direct[:40])
+	}
+}
+
+func TestRealImgurAlbumEndpointAnswersCleanlyForUnknownIDs(t *testing.T) {
+	e := newEngine(t, t.TempDir(), engine.Settings{})
+	got := e.Grab(context.Background(), []string{"https://imgur.com/a/zzzzzzz"}, engine.Options{})
+	if len(got) != 1 || got[0].Online || got[0].Error == "" {
+		t.Fatalf("an unknown album must show an error: %+v", got)
+	}
+}

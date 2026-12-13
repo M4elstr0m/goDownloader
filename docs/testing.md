@@ -20,3 +20,5 @@ Results on 2026-12-13: HTTP, resume over HTTP, archive.org, HLS and FTP (includi
 
 ## Fuzzing
 Parsers that read untrusted input have fuzz targets that also run as normal tests on their seed corpus: `ExtractLinks`, `Sanitize`, `FileName`, `web.Extract`, the HLS playlist parser, `Content-Range` parsing and theme CSS validation. Run one with `go test -run '^$' -fuzz '^FuzzName$' -fuzztime 30s ./pkg`. Crashes found so far (all fixed, kept as regression inputs in `testdata/fuzz`): file names with leading dots after spaces, an empty-host `http:` link from a page, a slice panic in theme metadata parsing.
+
+Later live results (2026-12-13): Dailymotion (Blender "Big Buck Bunny") and Vimeo public player metadata resolve to HLS streams; an unknown Imgur album answers with a clean error; Google's official reCAPTCHA test key renders inside the app captcha window. SoundCloud, Twitter, Twitch, YouTube, Reddit and GoFile were not exercised live (docs/blocked.md B7 and B9).
