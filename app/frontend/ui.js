@@ -111,10 +111,32 @@ function packageCells(tab, g) {
   };
 }
 
+const sortKeys = {
+  name: (l) => l.name.toLowerCase(), size: (l) => l.size, host: (l) => l.host, conn: (l) => l.connections, status: (l) => l.state,
+  speed: (l) => l.speed, eta: (l) => (l.speed ? (l.size - l.done) / l.speed : Infinity), loaded: (l) => l.done,
+  progress: (l) => (l.size > 0 ? l.done / l.size : 0), dest: (l) => l.dest, comment: (l) => l.comment || "", avail: (l) => (l.online ? 1 : 0),
+};
+
+function compare(col, dir) {
+  const key = sortKeys[col];
+  return (a, b) => {
+    const x = key(a), y = key(b);
+    return (x < y ? -1 : x > y ? 1 : 0) * dir;
+  };
+}
+
 function renderTable(tab, cols, list) {
   const f = store.filters[tab];
-  const gs = groups(list);
-  let html = `<colgroup>${cols.map(([, , w]) => `<col style="width:${w}%">`).join("")}</colgroup><thead><tr>${cols.map(([k, t]) => `<th data-col="${k}">${t}</th>`).join("")}</tr></thead><tbody>`;
+  const sort = store.sort[tab];
+  let gs = groups(list);
+  if (sort.col) {
+    const cmp = compare(sort.col, sort.dir);
+    gs = gs.map((g) => ({ ...g, links: [...g.links].sort(cmp) }));
+    if (sort.col === "name") gs.sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1) * sort.dir);
+    else if (sort.col === "size") gs.sort((a, b) => (a.links.reduce((n, l) => n + l.size, 0) - b.links.reduce((n, l) => n + l.size, 0)) * sort.dir);
+  }
+  const arrow = (k) => (sort.col === k ? (sort.dir > 0 ? " \u25b2" : " \u25bc") : "");
+  let html = `<colgroup>${cols.map(([, , w]) => `<col style="width:${w}%">`).join("")}</colgroup><thead><tr>${cols.map(([k, t]) => `<th data-col="${k}" data-testid="${tab}-th-${k}">${t}${arrow(k)}</th>`).join("")}</tr></thead><tbody>`;
   let rows = 0;
   for (const g of gs) {
     const visible = g.links.filter((l) => matches(l, f) && (tab !== "grabber" || (passesViews(l, f))));
@@ -268,6 +290,14 @@ export function initTables(handlers) {
   for (const tab of ["downloads", "grabber"]) {
     const panel = $(`panel-${tab}`);
     panel.addEventListener("click", (e) => {
+      const th = e.target.closest("th[data-col]");
+      if (th) {
+        const sort = store.sort[tab];
+        if (sort.col !== th.dataset.col) store.sort[tab] = { col: th.dataset.col, dir: 1 };
+        else if (sort.dir === 1) sort.dir = -1;
+        else store.sort[tab] = { col: null, dir: 1 };
+        return changed();
+      }
       const twisty = e.target.closest("[data-twisty]");
       const row = e.target.closest("tr.row");
       if (twisty && row) {
@@ -336,6 +366,11 @@ function selectRow(tab, row, e) {
     store.selection = new Set(ids);
     store.anchor = ids[0];
   }
+  changed();
+}
+
+export function selectAllVisible() {
+  store.selection = new Set(visibleIds(activeTab === "grabber" ? "grabber" : "downloads"));
   changed();
 }
 

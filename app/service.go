@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"godownloader"
+	"godownloader/accounts"
 	"godownloader/captcha"
 	"godownloader/engine"
 	"godownloader/plugin"
@@ -36,6 +37,7 @@ type Service struct {
 	Version string
 
 	eng          *engine.Engine
+	accounts     *accounts.Manager
 	settingsPath string
 	emit         func(engine.Event)
 
@@ -47,6 +49,7 @@ type Service struct {
 type Paths struct {
 	Config    string
 	Downloads string
+	Secrets   accounts.SecretStore
 }
 
 func DefaultPaths() (Paths, error) {
@@ -65,6 +68,9 @@ func DefaultPaths() (Paths, error) {
 		}
 		p.Downloads = filepath.Join(home, "Downloads")
 	}
+	if os.Getenv("GODL_SECRETS") == "memory" {
+		p.Secrets = &accounts.MemoryStore{}
+	}
 	return p, nil
 }
 
@@ -81,7 +87,16 @@ func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, er
 	if settings.DownloadDir == "" {
 		settings.DownloadDir = p.Downloads
 	}
+	secrets := p.Secrets
+	if secrets == nil {
+		secrets = accounts.KeyringStore{}
+	}
+	acc, err := accounts.NewManager(filepath.Join(p.Config, "accounts.json"), secrets)
+	if err != nil {
+		return nil, err
+	}
 	e := engine.New(engine.Config{
+		Accounts:  acc,
 		Settings:  settings,
 		Registry:  reg,
 		StatePath: filepath.Join(p.Config, "queue.json"),
@@ -89,7 +104,7 @@ func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, er
 	if err := e.Load(); err != nil {
 		return nil, err
 	}
-	return &Service{Version: version, eng: e, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
+	return &Service{Version: version, eng: e, accounts: acc, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
 }
 
 func (s *Service) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
@@ -212,6 +227,14 @@ func (s *Service) AnswerCaptcha(id int, answer string) error {
 }
 
 func (s *Service) SkipCaptcha(id int) error { return s.eng.Captcha().Skip(id) }
+
+func (s *Service) Accounts() []accounts.Account { return s.accounts.List() }
+
+func (s *Service) AddAccount(host, username, password string) (accounts.Account, error) {
+	return s.accounts.Add(host, username, password)
+}
+
+func (s *Service) RemoveAccount(id string) error { return s.accounts.Remove(id) }
 
 func (s *Service) Engine() *engine.Engine { return s.eng }
 

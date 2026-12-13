@@ -15,6 +15,7 @@ import (
 
 	"github.com/chromedp/chromedp"
 
+	"godownloader/accounts"
 	"godownloader/app"
 	"godownloader/plugin"
 	"godownloader/plugins/all"
@@ -98,7 +99,7 @@ func newPageWith(t *testing.T, reg *plugin.Registry) *page {
 	if reg == nil {
 		reg = all.Registry()
 	}
-	svc, err := app.NewServiceWith("test", app.Paths{Config: p.cfg, Downloads: p.dl}, reg)
+	svc, err := app.NewServiceWith("test", app.Paths{Config: p.cfg, Downloads: p.dl, Secrets: &accounts.MemoryStore{}}, reg)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -4,7 +4,7 @@ import { esc } from "./format.js";
 import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
-  ["General", "home", true], ["Reconnect", "reconnect"], ["Connection Manager", "download"], ["Account Manager", "premium"],
+  ["General", "home", true], ["Reconnect", "reconnect"], ["Connection Manager", "download"], ["Account Manager", "premium", true],
   ["Basic Authentication", "premium"], ["Plugins", "settings"], ["Captchas", "grabber"], ["User Interface", "settings"], ["Notifications", "help"],
 ];
 
@@ -12,12 +12,37 @@ export async function saveSettings(patch) {
   applySettings(await call("UpdateSettings", patch));
 }
 
+let current = "General";
+let accountList = [];
+let accountError = "";
+
+function accountsBody() {
+  const rows = accountList.length
+    ? accountList.map((a) => `<tr data-testid="acc-row-${esc(a.id)}"><td>${esc(a.host)}</td><td>${esc(a.username)}</td><td>${esc(new Date(a.created).toLocaleDateString())}</td><td><button data-remove="${esc(a.id)}" data-testid="acc-remove-${esc(a.username)}">Remove</button></td></tr>`).join("")
+    : '<tr><td colspan="4" class="empty" data-testid="acc-empty">No accounts yet.</td></tr>';
+  return `<div class="settings-body" data-testid="settings-accounts">
+    <h2>${icon("premium")}Account Manager</h2>
+    <p class="hint">Logins for hosters and for sites that ask for a basic authentication. Passwords are kept in your system keychain, never in a file.</p>
+    <table class="plain" data-testid="accounts-table"><thead><tr><th>Hoster</th><th>Username</th><th>Added</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <h2>Add account</h2>
+    <div class="srow"><span>Hoster (domain)</span><input type="text" data-testid="acc-host" placeholder="example.org"></div>
+    <div class="srow"><span>Username</span><input type="text" data-testid="acc-user" autocomplete="off"></div>
+    <div class="srow"><span>Password</span><input type="password" data-testid="acc-pass" autocomplete="new-password"></div>
+    <div class="srow"><span class="error" data-testid="acc-error">${esc(accountError)}</span><button data-testid="acc-add">Add account</button></div>
+  </div>`;
+}
+
+async function refreshAccounts(root) {
+  accountList = (await call("Accounts")) || [];
+  render(root);
+}
+
 function render(root) {
   const s = store.settings;
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
-    <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${on ? "active" : "unavailable"}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    <div class="settings-body" data-testid="settings-general">
+    <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
+    ${current === "Account Manager" ? accountsBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}"></div>
@@ -28,7 +53,7 @@ function render(root) {
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-limit-on" data-key="speedLimitOn" ${s.speedLimitOn ? "checked" : ""}>Speed Limit (KiB/s)</span><input type="number" min="0" data-testid="set-limit" data-key="speedLimit" data-scale="1024" value="${Math.round(s.speedLimit / 1024)}"></div>
       <div class="srow"><span>Remove finished downloads:</span><select data-testid="set-remove" data-key="removeFinished">${sel(s.removeFinished, [["never", "never"], ["immediately", "immediately"]])}</select></div>
       <div class="srow"><span>If the file already exists:</span><select data-testid="set-exists" data-key="ifExists">${sel(s.ifExists, [["rename", "Rename new file"], ["overwrite", "Overwrite file"]])}</select></div>
-    </div></div>`;
+    </div>`}</div>`;
 }
 
 const dirty = new Set();
@@ -51,6 +76,29 @@ function sync(root) {
 export function initSettings() {
   const root = document.getElementById("panel-settings");
   render(root);
+  root.addEventListener("click", async (e) => {
+    const cat = e.target.closest("[data-cat]");
+    if (cat && cat.dataset.cat) {
+      current = cat.dataset.cat;
+      accountError = "";
+      return current === "Account Manager" ? refreshAccounts(root) : render(root);
+    }
+    const rm = e.target.closest("[data-remove]");
+    if (rm) {
+      await call("RemoveAccount", rm.dataset.remove);
+      return refreshAccounts(root);
+    }
+    if (e.target.closest("[data-testid=acc-add]")) {
+      const q = (id) => root.querySelector(`[data-testid=${id}]`).value.trim();
+      try {
+        await call("AddAccount", q("acc-host"), q("acc-user"), root.querySelector("[data-testid=acc-pass]").value);
+        accountError = "";
+      } catch (err) {
+        accountError = err.message || String(err);
+      }
+      return refreshAccounts(root);
+    }
+  });
   root.addEventListener("input", (e) => {
     if (e.target.dataset.key) dirty.add(e.target.dataset.key);
   });
@@ -67,7 +115,7 @@ export function initSettings() {
     }
     sync(root);
   });
-  subscribe(() => sync(root));
+  subscribe(() => current === "General" && sync(root));
 }
 
 export function renderSettingsNow() {

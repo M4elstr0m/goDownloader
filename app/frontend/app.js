@@ -1,7 +1,7 @@
 import { call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { store, start, reload, changed } from "./store.js";
-import { initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
+import { selectAllVisible, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
 import { initCaptcha } from "./captcha.js";
 import { initSettings, saveSettings, renderSettingsNow } from "./settings.js";
 import { esc } from "./format.js";
@@ -237,6 +237,17 @@ document.addEventListener("keydown", (e) => {
     openAdd();
   }
   if (e.key === "Escape") closeMenus();
+  const typing = e.target.closest?.("input, textarea, select");
+  if (!typing && !document.querySelector("dialog[open]")) {
+    if (e.key === "Delete") {
+      const ids = getSelected();
+      if (ids.length) call("Remove", ids).then(() => clearSelection()).catch(err);
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      selectAllVisible();
+    }
+  }
 });
 selectTab("downloads");
 start().then(() => {

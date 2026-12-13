@@ -87,3 +87,24 @@ func (r *Registry) Find(rawURL string) (Hoster, *url.URL, error) {
 	}
 	return nil, u, ErrNoHoster
 }
+
+type CredentialSource interface {
+	Credentials(host string) (user, password string, ok bool)
+}
+
+type credKey struct{}
+
+func WithCredentials(ctx context.Context, src CredentialSource) context.Context {
+	if src == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, credKey{}, src)
+}
+
+func CredentialsFor(ctx context.Context, host string) (string, string, bool) {
+	src, _ := ctx.Value(credKey{}).(CredentialSource)
+	if src == nil {
+		return "", "", false
+	}
+	return src.Credentials(host)
+}

@@ -8,6 +8,7 @@ export const store = {
   selection: new Set(),
   anchor: null,
   collapsed: new Set(),
+  sort: { downloads: { col: null, dir: 1 }, grabber: { col: null, dir: 1 } },
   filters: {
     downloads: { field: "name", text: "", mode: "all" },
     grabber: { field: "name", text: "", types: new Set(), hosters: new Set() },
