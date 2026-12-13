@@ -90,3 +90,13 @@ func TestOfflineAnd404(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestMissingMarkerMeansOffline(t *testing.T) {
+	rs, _ := Load()
+	h := &Hoster{Recipes: rs}
+	c := &http.Client{Transport: fake{map[string]string{"/aBc12.png": "<html>gone</html>"}}}
+	u, _ := url.Parse("https://uploads.ru/aBc12.png")
+	if _, err := h.Expand(context.Background(), c, u); err != ErrOffline {
+		t.Fatalf("%v", err)
+	}
+}

@@ -1317,7 +1317,7 @@
    },
    {
     "op": "offline",
-    "if": "body~^(?:(?!window\\._videoJSON).)*$"
+    "if": "body!~window\\._videoJSON"
    },
    {
     "op": "re",
@@ -1347,5 +1347,1247 @@
    "name": "Clip.mp4"
   },
   "match": "bild\\.de/video/[^<>\\\"]+\\.bild\\.html"
+ },
+ {
+  "name": "filebignet",
+  "class": "FileBigNet",
+  "hosts": [
+   "filebig.net"
+  ],
+  "match": "https?://(?:www\\.)?filebig\\.net/files/([A-Za-z0-9]+)",
+  "auto": true,
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~(>File not found<|>File has been deleted)"
+   },
+   {
+    "op": "re",
+    "re": "<p>File: <strong>([^<>\"]*?)</strong>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<title>Download ([^<>\"]*?) file</title>"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "type=\"hidden\" name=\"t\" value=\"([^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}{ext}"
+   }
+  ],
+  "test": {
+   "url": "http://filebig.net/files/A",
+   "pages": {
+    "/files/A": "<p>File: <strong>a</strong>\ntype=\"hidden\" name=\"t\" value=\"a\"",
+    "/": "<p>File: <strong>a</strong>\ntype=\"hidden\" name=\"t\" value=\"a\""
+   },
+   "file": "http://filebig.net/files/a",
+   "name": "a"
+  }
+ },
+ {
+  "name": "filesharero",
+  "class": "FileshareRo",
+  "hosts": [
+   "fileshare.ro"
+  ],
+  "match": "http://(www\\.)?fileshare.ro/(e\\d+)",
+  "auto": true,
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>FileShare Download ([^<>\"]*?)</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<H3>([^<>\"]*?)</H3>"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "(/download/[^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}{ext}"
+   }
+  ],
+  "test": {
+   "url": "http://filesharearo/e1",
+   "pages": {
+    "/e1": "<title>FileShare Download a</title>\n/download/a\"",
+    "/": "<title>FileShare Download a</title>\n/download/a\""
+   },
+   "file": "http://filesharearo/download/a",
+   "name": "a"
+  }
+ },
+ {
+  "name": "foursynccom",
+  "class": "FourSyncCom",
+  "hosts": [
+   "4sync.com"
+  ],
+  "match": "https?://(?:www\\.)?4sync\\.com/(?:file|rar|video|web/directDownload)/[A-Za-z0-9\\_\\-]+",
+  "auto": true,
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>4Sync \\- Page not found<|>The webpage you've requested wasn't found"
+   },
+   {
+    "op": "re",
+    "re": "<span id=\"fileNameTextSpan\">([^<>\"]*?)</span>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "property=\"og:title\" content=\"([^<>\"]*?)\"",
+     "alt=\"([^<>\"]*?)\"/><br><br> Click here to download this file"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "\"(https?://[a-z0-9]+\\.4sync\\.com/download/[^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}{ext}"
+   }
+  ],
+  "test": {
+   "url": "http://4sync.com/file/A",
+   "pages": {
+    "/file/A": "<span id=\"fileNameTextSpan\">a</span>\n\"https://a.4sync.com/download/a\"",
+    "/": "<span id=\"fileNameTextSpan\">a</span>\n\"https://a.4sync.com/download/a\""
+   },
+   "file": "https://a.4sync.com/download/a",
+   "name": "a"
+  }
+ },
+ {
+  "name": "nformationnet",
+  "class": "NFormationNet",
+  "hosts": [
+   "nfomation.net"
+  ],
+  "match": "https?://(?:www\\.)?nfomation\\.net/info/(\\d+)\\..+\\.nfo",
+  "auto": true,
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*This NFO File was not found"
+   },
+   {
+    "op": "re",
+    "re": "\"(/download/\\d+/[^<>\"]+)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": ""
+   }
+  ],
+  "test": {
+   "url": "http://nfomation.net/info/1.a.nfo",
+   "pages": {
+    "/info/1.a.nfo": "\"/download/1/a\"",
+    "/": "\"/download/1/a\""
+   },
+   "file": "http://nfomation.net/download/1/a",
+   "name": "a"
+  }
+ },
+ {
+  "name": "threeadiskcom",
+  "class": "ThreeADiskCom",
+  "hosts": [
+   "3adisk.com"
+  ],
+  "match": "https?://(?:www\\.)?3adisk\\.com/down_\\d+\\.shtml",
+  "auto": true,
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"downtb\" title=\"([^<>\"]*?)\"",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "\"(http://(www\\.)?3adisk\\.com/mypane\\.aspx\\?[^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}{ext}"
+   }
+  ],
+  "test": {
+   "url": "http://3adisk.com/down_1.shtml",
+   "pages": {
+    "/down_1.shtml": "class=\"downtb\" title=\"a\"\n\"http://www.3adisk.com/mypane.aspx?a\"",
+    "/": "class=\"downtb\" title=\"a\"\n\"http://www.3adisk.com/mypane.aspx?a\""
+   },
+   "file": "http://www.3adisk.com/mypane.aspx?a",
+   "name": "a.aspx"
+  }
+ },
+ {
+  "name": "deluxemusictvplaylist",
+  "class": "DeluxemusicTvPlaylist",
+  "hosts": [
+   "deluxemusic.de",
+   "deluxemusic.tv"
+  ],
+  "match": "https?://(?:www\\.)?(?:deluxemusic\\.de|deluxemusic\\.tv)/.+",
+  "auto": true,
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "dataId\\s*:\\s*\"([a-f0-9\\-]+)\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "http://deluxemusic.de/a",
+   "pages": {
+    "/a": "dataId:\"a\"",
+    "/": "dataId:\"a\""
+   },
+   "links": [
+    "http://deluxemusic.de/a"
+   ]
+  }
+ },
+ {
+  "name": "tistorycom",
+  "class": "TistoryCom",
+  "hosts": [
+   "tistory.com"
+  ],
+  "match": "https?://[a-z0-9]+\\.tistory\\.com/\\d+",
+  "auto": true,
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>[^\"/]+ :: ([^<>\"]+)</title>",
+    "var": "pkg",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "package",
+    "value": "{pkg}"
+   },
+   {
+    "op": "re",
+    "re": "class=\"imageblock\".*?<img src=\"(http[^<>\"]+)\"",
+    "var": "found",
+    "all": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "http://a.tistory.com/1",
+   "pages": {
+    "/1": "class=\"imageblock\"<img src=\"httpa\"",
+    "/": "class=\"imageblock\"<img src=\"httpa\""
+   },
+   "links": [
+    "http://a.tistory.com/httpa"
+   ]
+  }
+ },
+ {
+  "name": "pichost.biz",
+  "class": "PichostBiz",
+  "hosts": [
+   "pichost.biz"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "(/img/[^<>\\\"']+)'",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{id1}"
+   }
+  ],
+  "test": {
+   "url": "https://pichost.biz/viewer.php?id=abc.jpg",
+   "pages": {
+    "/viewer.php": "<img src='/img/abc.jpg'>"
+   },
+   "file": "https://pichost.biz/img/abc.jpg",
+   "name": "abc.jpg"
+  },
+  "match": "pichost\\.biz/viewer\\.php\\?id=(.+)"
+ },
+ {
+  "name": "badjojo.com",
+  "class": "BadJoJoCom",
+  "hosts": [
+   "badjojo.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~images/unavailablevideo\\.jpg\""
+   },
+   {
+    "op": "re",
+    "re": "<title>(.*?)\\s*-\\s*badjojo\\.com</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<h1>(.*?)</h1>"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "addVariable\\(\"content_video\", \"(files/.*?)\"\\)",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "\"(files/videos/videos[A-Z0-9]+/[a-z0-9]+\\.flv)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "http://media.badjojo.com/{dl}",
+    "name": "{title}.flv"
+   }
+  ],
+  "test": {
+   "url": "https://www.badjojo.com/12/x",
+   "pages": {
+    "/12/x": "<title>A Clip - badjojo.com</title><script>addVariable(\"content_video\", \"files/v/a1.flv\")</script>"
+   },
+   "file": "http://media.badjojo.com/files/v/a1.flv",
+   "name": "A Clip.flv"
+  },
+  "match": "badjojo\\.com/\\d+/."
+ },
+ {
+  "name": "tmz.com",
+  "class": "TmzCom",
+  "hosts": [
+   "tmz.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "property=\"og:title\" content=\"([^<>\"]*?)\"",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "name=\"VideoURL\" content=\"(https?://[^<\"]*?)\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "\"contentUrl\"\\s*:\\s*\"([^\"]+)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.tmz.com/videos/abc-def",
+   "pages": {
+    "/videos/abc-def": "<meta property=\"og:title\" content=\"Star News\"><meta name=\"VideoURL\" content=\"https://v.tmz.com/a.mp4\">"
+   },
+   "file": "https://v.tmz.com/a.mp4",
+   "name": "Star News.mp4"
+  },
+  "match": "tmz\\.com/videos/[A-Za-z0-9\\-_]+"
+ },
+ {
+  "name": "flyflv.com",
+  "class": "FlyflvCom",
+  "hosts": [
+   "flyflv.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<h1 itemprop=\"name\">([^<>\"]+)</h1>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "'(?:file|video)'[\\t\\n\\r ]*?:[\\t\\n\\r ]*?'(http[^<>\\\"]*?)'",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "<source src=['\\\"]([^<>'\\\"]*?)['\\\"]",
+     "property=\"og:video\" content=\"(http[^<>\"]*?)\"",
+     "var fileUrl[\\t\\n\\r ]*?=[\\t\\n\\r ]*?\"(http[^<>\"\\']+)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.flyflv.com/movies/12/foo",
+   "pages": {
+    "/movies/12/foo": "<h1 itemprop=\"name\">Foo Movie</h1><source src=\"https://cdn.flyflv.com/f.mp4\">"
+   },
+   "file": "https://cdn.flyflv.com/f.mp4",
+   "name": "Foo Movie.mp4"
+  },
+  "match": "flyflv\\.com/movies/(\\d+(?:/[A-Za-z0-9\\-_]+)?|player/\\d+)"
+ },
+ {
+  "name": "uploads.ru",
+  "class": "UploadsRu",
+  "hosts": [
+   "uploads.ru"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body!~id=\"viewing\""
+   },
+   {
+    "op": "re",
+    "re": "id=\"viewing\">[^<]*<a href=\"(https?://[^<>\"]*?)\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "\"(https?://(?:www\\.)?uploads\\.ru/i/[^<>\"]*?)\"",
+     "\"(https?://s\\d+\\.uploads\\.ru/[^<>\"]*?)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://uploads.ru/aBc12.png",
+   "pages": {
+    "/aBc12.png": "<div id=\"viewing\">\u041f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 <a href=\"https://uploads.ru/i/a/B/c/aBc12.png\">x</a></div>"
+   },
+   "file": "https://uploads.ru/i/a/B/c/aBc12.png",
+   "name": "aBc12.png"
+  },
+  "match": "uploads\\.ru/(?:\\?v=)?[A-Za-z0-9]+\\.[a-z]{3,4}"
+ },
+ {
+  "name": "picstate.com",
+  "class": "PicstateCom",
+  "hosts": [
+   "picstate.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body!~image_container"
+   },
+   {
+    "op": "re",
+    "re": "\"(https?://[^/]+/files/[A-Za-z0-9\\-_]+/[^\"]+)\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "<img src=\"(http[^\"]+)\" alt=\"[^\"]+\" />"
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://picstate.com/view/full/Ab1",
+   "pages": {
+    "/view/full/Ab1": "<div class=\"image_container\"><img src=\"https://cdn.picstate.com/files/Ab1/pic.jpg\" alt=\"pic\" /></div>"
+   },
+   "file": "https://cdn.picstate.com/files/Ab1/pic.jpg",
+   "name": "pic.jpg"
+  },
+  "match": "picstate\\.com/view/full/[A-Za-z0-9\\-_]+"
+ },
+ {
+  "name": "vidble.com",
+  "class": "VidbleCom",
+  "hosts": [
+   "vidble.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~It appears that was deleted"
+   },
+   {
+    "op": "re",
+    "re": "property=\"og:image\" content=\"(http[^<>\"]+)\"",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://vidble.com/show/Zz9",
+   "pages": {
+    "/show/Zz9": "<meta property=\"og:image\" content=\"https://vidble.com/Zz9.jpg\">"
+   },
+   "file": "https://vidble.com/Zz9.jpg",
+   "name": "Zz9.jpg"
+  },
+  "match": "vidble\\.com/(?:show|explore)/[A-Za-z0-9]+"
+ },
+ {
+  "name": "heavy-r.com",
+  "class": "HeavyRCom",
+  "hosts": [
+   "heavy-r.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~Video not found!"
+   },
+   {
+    "op": "re",
+    "re": "id=\"videotitle\">\\s*<h1>([^<>\"]*?)</h1>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<title>([^<>\\\"]*?)</title>"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "file: '(https?://[^<>\\\"]*?)'",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "source\\s*type=\"video/.*?\"\\s*src=\"(https?://[^<>\"]*?)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.heavy-r.com/video/77/x/",
+   "pages": {
+    "/video/77/x/": "<title>Heavy Vid</title><script>file: 'https://cdn.heavy-r.com/v.mp4'</script>"
+   },
+   "file": "https://cdn.heavy-r.com/v.mp4",
+   "name": "Heavy Vid.mp4"
+  },
+  "match": "heavy-r\\.com/video/\\d+"
+ },
+ {
+  "name": "manhub.com",
+  "class": "ManHubCom",
+  "hosts": [
+   "manhub.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>This video has been removed</"
+   },
+   {
+    "op": "re",
+    "re": "<h2 class=\"h2-head\">([^<>\"]*?)</h2>",
+    "var": "title",
+    "optional": true,
+    "decode": "html",
+    "alt": [
+     "<title>([^<>\\\"]*?) \\| Man Hub"
+    ]
+   },
+   {
+    "op": "re",
+    "re": "'(?:file|video)'\\s*:\\s*'(http[^<>\\\"]*?)'",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "file:\\s*\"(http[^<>\"]*?)\"",
+     "<source src=\"(https?://[^<>\"]*?)\" type=[\"\\']video/(?:mp4|flv)[\"\\']",
+     "var url = \"(https?://[^<>\"]*?)\";"
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.manhub.com/watch/5/",
+   "pages": {
+    "/watch/5/": "<h2 class=\"h2-head\">Hub Vid</h2><source src=\"https://cdn.manhub.com/v.mp4\" type=\"video/mp4\">"
+   },
+   "file": "https://cdn.manhub.com/v.mp4",
+   "name": "Hub Vid.mp4"
+  },
+  "match": "manhub\\.com/watch/\\d+/"
+ },
+ {
+  "name": "trannytube.tv",
+  "class": "TrannytubeTv",
+  "hosts": [
+   "trannytube.tv"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<>\\\"]+) at Tranny Tube TV</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "'(?:file|video)'\\s*:\\s*'(http[^<>\\\"]*?)'",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "(?:file|url):\\s*[\\\"'](http[^<>\\\"]*?)[\\\"']",
+     "<source src=\"(https?://[^<>\"]*?)\"[^<]*type=[\"\\']video/(?:mp4|flv)[\"\\']",
+     "\"(https?://[a-z0-9]+\\.trannytube\\.tv/video\\d+/f/[^<>\"]+)"
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.trannytube.tv/movies/12/some-slug",
+   "pages": {
+    "/movies/12/some-slug": "<title>Some Slug at Tranny Tube TV</title><script>file: 'https://s1.trannytube.tv/video1/f/a.mp4'</script>"
+   },
+   "file": "https://s1.trannytube.tv/video1/f/a.mp4",
+   "name": "Some Slug.mp4"
+  },
+  "match": "trannytube\\.tv/(?:[a-z]{2}/)?(?:movies/\\d+/[a-z0-9\\-]+|embed/\\d+)"
+ },
+ {
+  "name": "wickedsick.tv",
+  "class": "WickedsickTv",
+  "hosts": [
+   "wickedsick.tv"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<>\\\"]+) - Wicked Sick</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "<source src=[\\\"'](https?://[^<>\\\"']*?)[\\\"'][^>]*?type=[\\\"'](?:video/)?(?:mp4|flv)[\\\"']",
+    "var": "dl",
+    "decode": "html"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.wickedsick.tv/video/9",
+   "pages": {
+    "/video/9": "<title>Wicked Clip - Wicked Sick</title><div id=\"my-player\"><source src=\"https://cdn.wickedsick.tv/c.mp4\" type=\"video/mp4\">"
+   },
+   "file": "https://cdn.wickedsick.tv/c.mp4",
+   "name": "Wicked Clip.mp4"
+  },
+  "match": "wickedsick\\.tv/(?:[a-z]{2}/)?video/\\d+"
+ },
+ {
+  "name": "sexyandfunny.com",
+  "class": "SexyAndFunnyCom",
+  "hosts": [
+   "sexyandfunny.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*Invalid video"
+   },
+   {
+    "op": "re",
+    "re": "<div class=\"content_title_main\" >([^<>\"]*?)</div>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "<source src=\"(https?://[^<>\"]*?)\" type=[\"\\']video/(?:mp4|flv)[\"\\']",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "class=\"content-photo\"[^>]*>\\s*<img src=\"(https?://[^\"]+)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://www.sexyandfunny.com/video/a-b",
+   "pages": {
+    "/video/a-b": "<div class=\"content_title_main\" >Funny One</div><source src=\"https://cdn.sexyandfunny.com/v.mp4\" type=\"video/mp4\">"
+   },
+   "file": "https://cdn.sexyandfunny.com/v.mp4",
+   "name": "Funny One.mp4"
+  },
+  "match": "sexyandfunny\\.com/.+"
+ },
+ {
+  "name": "hotpic.cc",
+  "class": "HotpicCc",
+  "hosts": [
+   "hotpic.cc"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~File Not Found\\s*</h1>"
+   },
+   {
+    "op": "re",
+    "re": "<title>([^<]+)</title>",
+    "var": "title",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "id=\"download-button\"[^>]*data-media=\"(https?://[^\"]+)\"",
+    "var": "dl",
+    "decode": "html",
+    "alt": [
+     "id=\"main-image\"[^>]*src=\"(https?://[^\"]+)\"",
+     "\"contentUrl\"\\s*:\\s*\"(https?://[^\"]+)\""
+    ]
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{title}"
+   }
+  ],
+  "test": {
+   "url": "https://hotpic.cc/i/Q1",
+   "pages": {
+    "/i/Q1": "<title>Pic Q1</title><img id=\"main-image\" src=\"https://cdn.hotpic.cc/q1.jpg\">"
+   },
+   "file": "https://cdn.hotpic.cc/q1.jpg",
+   "name": "Pic Q1"
+  },
+  "match": "hotpic\\.cc/i/[A-Za-z0-9]+"
+ },
+ {
+  "name": "snipboard.io",
+  "class": "SnipboardIo",
+  "hosts": [
+   "snipboard.io",
+   "snag.gy"
+  ],
+  "match": "/([A-Za-z0-9]+)\\.jpg",
+  "steps": [
+   {
+    "op": "file",
+    "url": "https://i.snipboard.io/{id1}.jpg",
+    "name": "{id1}.jpg"
+   }
+  ],
+  "test": {
+   "url": "https://snipboard.io/AbC.jpg",
+   "pages": {},
+   "file": "https://i.snipboard.io/AbC.jpg",
+   "name": "AbC.jpg"
+  }
+ },
+ {
+  "name": "linkinpork.com",
+  "class": "LinkinporkCom",
+  "hosts": [
+   "linkinpork.com"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "class=\"dwnl-btn\"[^>]*href=\"(https?://[^\"]+)",
+    "var": "found",
+    "all": false,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://linkinpork.com/?s=abc",
+   "pages": {
+    "/": "<a class=\"dwnl-btn\" href=\"https://example.net/d\">x</a>"
+   },
+   "links": [
+    "https://example.net/d"
+   ]
+  },
+  "match": "linkinpork\\.com/\\?s=.+"
+ },
+ {
+  "name": "prnt.sc",
+  "class": "PrntSc",
+  "hosts": [
+   "prnt.sc"
+  ],
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~/img/0_173a7b_211be8ff\\.png"
+   },
+   {
+    "op": "re",
+    "re": "name=\"twitter:image:src\"\\s*content=\"(https?://[^\"]+)\"",
+    "var": "found",
+    "all": false,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "found"
+   }
+  ],
+  "test": {
+   "url": "https://prnt.sc/abc123",
+   "pages": {
+    "/abc123": "<meta name=\"twitter:image:src\" content=\"https://image.prntscr.com/image/x.png\">"
+   },
+   "links": [
+    "https://image.prntscr.com/image/x.png"
+   ]
+  },
+  "match": "prnt\\.sc/[A-Za-z0-9]+"
+ },
+ {
+  "name": "sta.sh",
+  "class": "StaShDecrypter",
+  "hosts": [
+   "sta.sh"
+  ],
+  "match": "sta\\.sh/(?:zip/)?[a-z0-9]+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<meta http-equiv=\"Refresh\" content=\"\\d+;URL=(https?[^\"]+)\">",
+    "var": "meta",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   },
+   {
+    "op": "link",
+    "var": "meta",
+    "if": "noloc"
+   }
+  ],
+  "test": {
+   "url": "https://sta.sh/abc",
+   "pages": {
+    "/abc": "REDIRECT https://example.net/r",
+    "/fwlink/": "REDIRECT https://example.net/r"
+   },
+   "links": [
+    "https://example.net/r"
+   ]
+  }
+ },
+ {
+  "name": "go.microsoft.com",
+  "class": "MicrosoftComShorturlCrawler",
+  "hosts": [
+   "microsoft.com"
+  ],
+  "match": "go\\.microsoft\\.com/fwlink/\\?linkid=\\d+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<meta http-equiv=\"Refresh\" content=\"\\d+;URL=(https?[^\"]+)\">",
+    "var": "meta",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   },
+   {
+    "op": "link",
+    "var": "meta",
+    "if": "noloc"
+   }
+  ],
+  "test": {
+   "url": "https://go.microsoft.com/fwlink/?linkid=1/abc",
+   "pages": {
+    "/abc": "REDIRECT https://example.net/r",
+    "/fwlink/": "REDIRECT https://example.net/r"
+   },
+   "links": [
+    "https://example.net/r"
+   ]
+  }
+ },
+ {
+  "name": "thinfi.com",
+  "class": "ThinfiCom",
+  "hosts": [
+   "thinfi.com"
+  ],
+  "match": "thinfi\\.com/[a-z0-9]+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<meta http-equiv=\"Refresh\" content=\"\\d+;URL=(https?[^\"]+)\">",
+    "var": "meta",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   },
+   {
+    "op": "link",
+    "var": "meta",
+    "if": "noloc"
+   }
+  ],
+  "test": {
+   "url": "https://thinfi.com/abc",
+   "pages": {
+    "/abc": "REDIRECT https://example.net/r",
+    "/fwlink/": "REDIRECT https://example.net/r"
+   },
+   "links": [
+    "https://example.net/r"
+   ]
+  }
+ },
+ {
+  "name": "lnk.acb.im-redirect",
+  "class": "PCloudComFolderShorturl",
+  "hosts": [
+   "pc.cd"
+  ],
+  "match": "pc\\.cd/[A-Za-z0-9]+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}",
+    "noFollow": true
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "re": "<meta http-equiv=\"Refresh\" content=\"\\d+;URL=(https?[^\"]+)\">",
+    "var": "meta",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "link",
+    "var": "location"
+   },
+   {
+    "op": "link",
+    "var": "meta",
+    "if": "noloc"
+   }
+  ],
+  "test": {
+   "url": "https://pc.cd/abc",
+   "pages": {
+    "/abc": "REDIRECT https://example.net/r",
+    "/fwlink/": "REDIRECT https://example.net/r"
+   },
+   "links": [
+    "https://example.net/r"
+   ]
+  }
  }
 ]
