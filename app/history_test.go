@@ -1,7 +1,10 @@
 package app
 
 import (
+	"path/filepath"
+
 	"context"
+	"godownloader/accounts"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -23,8 +26,10 @@ func TestHistoryKeepsBytesPerDayAndHostWithoutGaps(t *testing.T) {
 	if h.Total != 1700 || h.Hosts["a.example"] != 1500 {
 		t.Fatalf("%+v", h)
 	}
-	_, svc2 := newAPI(t)
-	svc2.themeDir = svc.themeDir
+	svc2, err := NewService("test", Paths{Config: filepath.Dir(svc.themeDir), Downloads: t.TempDir(), Secrets: &accounts.MemoryStore{}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got := svc2.historyAt(5, now); got.Total != 1700 {
 		t.Fatalf("history must survive a restart: %+v", got)
 	}
