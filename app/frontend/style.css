@@ -217,3 +217,20 @@ button:focus-visible, .tb:focus-visible { outline-offset: -3px; }
 .s-free { background: transparent; }
 .sw { width: 18px; height: 12px; border: 1px solid var(--color-border-strong); }
 .g-bar input[type="text"] { width: 7ch; text-align: right; }
+
+@media (max-width: 720px) {
+  #menubar { overflow-x: auto; }
+  #toolbar { flex-wrap: wrap; height: auto; padding: var(--space-2); }
+  .tb-sep { display: none; }
+  .split { flex-direction: column; }
+  .views { width: auto; max-height: 120px; }
+  .table-wrap th[data-col=host], .table-wrap td[data-col=host], th[data-col=conn], td[data-col=conn], th[data-col=eta], td[data-col=eta], th[data-col=loaded], td[data-col=loaded], th[data-col=dest], td[data-col=dest], th[data-col=comment], td[data-col=comment], th[data-col=speed], td[data-col=speed] { display: none; }
+  .overview-grid { grid-template-columns: repeat(2, auto 1fr); }
+  .settings { flex-direction: column; }
+  .settings-nav { width: auto; display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .settings-nav .cat { flex: none; }
+  .srow { grid-template-columns: 1fr; gap: var(--space-2); }
+  dialog { width: calc(100vw - 16px); max-width: none; }
+  .bottombar { flex-wrap: wrap; height: auto; }
+  .g-cards { grid-template-columns: repeat(2, 1fr); }
+}

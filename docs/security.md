@@ -7,6 +7,7 @@ Last full pass: three iterations (surface mapping, fixes, re-audit). Run `govuln
 |---|---|---|
 | Desktop window | none (no TCP listener) | Wails bindings only, page CSP `default-src 'self'` |
 | Web mode (`-web`) | loopback only unless `GODL_ALLOW_REMOTE=1` | per-run access token (cookie or bearer), Host check, Origin and `Sec-Fetch-Site` check, JSON content type, 16 MiB body cap, security headers |
+| Remote access (optional) | loopback by default, LAN if enabled | access token (only its hash is stored), cannot change hooks or notification targets |
 | Click'n'Load | `127.0.0.1:9666`, off by default | loopback Host check, 4 MiB body cap, links are only queued, never started |
 | UPnP reconnect | LAN | router and control address must be private or loopback IPs on the same host |
 | Updater | GitHub over https | host allow-list, https-only redirects, SHA-256 plus Ed25519 signature, signatures are checked whenever the build embeds a signing key |

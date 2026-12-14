@@ -71,6 +71,7 @@ func main() {
 		URL:       "/",
 	})
 	svc.SetFrameless(true)
+	svc.SetDesktop(true)
 	svc.SetNotifier(func(title, body string) {
 		notes.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("godl-%d", time.Now().UnixNano()), Title: title, Body: body})
 	})

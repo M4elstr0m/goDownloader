@@ -82,6 +82,7 @@ The same UI is available in a browser, no window needed:
 - Themes: Dark, Light, **Netwatch** (amber CRT terminal) and **Arasaka** (red hologram), all animated and WCAG AA contrast checked by a test, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
 - Network statistics panel (speed over time, each download, records per file host) styled by the current theme
 - Translations in simple JSON files, English and French included ([docs/i18n.md](docs/i18n.md)), sizes shown in bytes or octets
+- Automation: run a program or send a Discord, Telegram, ntfy or webhook message when downloads finish ([docs/automation.md](docs/automation.md), desktop only, no shell, pinned binary), remote access with a token and a phone-friendly UI plus a small REST API ([docs/remote.md](docs/remote.md))
 - Tray: click to show or hide the window, right-click for a speed limit field
 - Every UI feature is covered by an automated test, including a headless browser that drives the real interface
 

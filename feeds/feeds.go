@@ -81,7 +81,9 @@ func Parse(r io.Reader) ([]Item, error) {
 
 func hrefs(s string) []string {
 	var out []string
-	for _, field := range strings.FieldsFunc(s, func(r rune) bool { return r == '"' || r == '\'' || r == ' ' || r == '<' || r == '>' || r == '\n' || r == '\t' }) {
+	for _, field := range strings.FieldsFunc(s, func(r rune) bool {
+		return r == '"' || r == '\'' || r == ' ' || r == '<' || r == '>' || r == '\n' || r == '\t'
+	}) {
 		if strings.HasPrefix(field, "http://") || strings.HasPrefix(field, "https://") || strings.HasPrefix(field, "magnet:") {
 			out = append(out, strings.TrimSuffix(field, "&gt;"))
 		}

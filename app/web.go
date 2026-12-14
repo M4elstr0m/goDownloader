@@ -21,7 +21,9 @@ var (
 	errType = reflect.TypeFor[error]()
 )
 
-func (s *Service) Handler() (http.Handler, error) {
+func (s *Service) Handler() (http.Handler, error) { return s.handler(false) }
+
+func (s *Service) handler(anyHost bool) (http.Handler, error) {
 	sub, err := fs.Sub(Assets, "frontend")
 	if err != nil {
 		return nil, err
@@ -31,13 +33,16 @@ func (s *Service) Handler() (http.Handler, error) {
 	mux.Handle("/", http.FileServerFS(sub))
 	mux.HandleFunc("GET /api/events", s.serveEvents)
 	mux.HandleFunc("POST /api/{method}", s.serveCall)
-	return guard(mux), nil
+	s.mountV1(mux)
+	return guardHosts(mux, anyHost), nil
 }
+
+var desktopOnly = map[string]bool{"SetHooks": true, "TestHook": true, "AddNotifyTarget": true, "RemoveNotifyTarget": true, "EnableNotifyTarget": true, "TestNotifyTarget": true}
 
 var internalMethods = map[string]bool{
 	"Run": true, "Handler": true, "Engine": true, "ServiceStartup": true, "CNLHandler": true, "WidgetHandler": true,
 	"AssetHandler": true, "RunScheduler": true, "RunSchedulerOnce": true, "RunClipboard": true, "ClipboardTick": true,
-	"ScanWatchFolder": true, "SetPromoConfig": true, "SetRandom": true, "SetFrameless": true,
+	"ScanWatchFolder": true, "SetPromoConfig": true, "SetRandom": true, "SetFrameless": true, "SetDesktop": true, "ExposeDesktopOnlyForTests": true,
 }
 
 const maxAPIBody = 16 << 20
@@ -51,15 +56,19 @@ func NewWebToken() string {
 }
 
 func WithToken(next http.Handler, token string) http.Handler {
+	return WithTokenCheck(next, token, func(a string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(token)) == 1 })
+}
+
+// WithTokenCheck authorises requests with any value for which same returns true, and gives the cookie the value token.
+func WithTokenCheck(next http.Handler, token string, same func(string) bool) http.Handler {
 	const cookie = "godl_token"
-	same := func(a string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(token)) == 1 }
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if c, err := r.Cookie(cookie); err == nil && same(c.Value) {
 			next.ServeHTTP(w, r)
 			return
 		}
 		if t := r.URL.Query().Get("token"); r.Method == http.MethodGet && same(t) {
-			http.SetCookie(w, &http.Cookie{Name: cookie, Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+			http.SetCookie(w, &http.Cookie{Name: cookie, Value: t, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 			q := r.URL.Query()
 			q.Del("token")
 			u := url.URL{Path: r.URL.Path, RawQuery: q.Encode()}
@@ -101,9 +110,11 @@ func CheckListenAddr(addr string) error {
 	return nil
 }
 
-func guard(next http.Handler) http.Handler {
+func guard(next http.Handler) http.Handler { return guardHosts(next, false) }
+
+func guardHosts(next http.Handler, anyHost bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !isLoopbackName(hostOnly(r.Host)) && os.Getenv("GODL_ALLOW_REMOTE") != "1" {
+		if !anyHost && !isLoopbackName(hostOnly(r.Host)) && os.Getenv("GODL_ALLOW_REMOTE") != "1" {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
@@ -137,7 +148,7 @@ func guard(next http.Handler) http.Handler {
 func (s *Service) serveCall(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("method")
 	m := reflect.ValueOf(s).MethodByName(name)
-	if !m.IsValid() || internalMethods[name] {
+	if !m.IsValid() || internalMethods[name] || (desktopOnly[name] && !s.exposeDesktopOnly) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown method " + name})
 		return
 	}
