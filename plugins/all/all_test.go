@@ -23,7 +23,10 @@ func TestRouting(t *testing.T) {
 			t.Errorf("%s: got %v %v, want %s", url, h, err, want)
 		}
 	}
-	if _, _, err := reg.Find("magnet:?xt=urn:btih:abc"); err == nil {
-		t.Error("magnet links have no plugin")
+	if h, _, err := reg.Find("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"); err != nil || h.Name() != "torrent" {
+		t.Errorf("magnet links go to the torrent plugin: %v %v", h, err)
+	}
+	if _, _, err := reg.Find("magnet:?dn=no-hash"); err == nil {
+		t.Error("a magnet link without an info hash has no plugin")
 	}
 }

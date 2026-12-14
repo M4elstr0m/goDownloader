@@ -8,6 +8,7 @@ All of this is in Settings, Privacy (and Reconnect for the presets). The default
 - It fails closed: if the interface does not exist, is down or has no IPv4 address, the connection is refused with a clear error. There is no fallback to the normal route, so a dropped VPN cannot leak your real address.
 - Only IPv4 is used while bound, so there is no IPv6 leak either.
 - Proxies and DNS over HTTPS go through the same interface.
+- Torrents: the client binds all its sockets to the interface and refuses to start without it (see `plugins.md`).
 - The updater, captcha services and the web UI use their own connections and are not bound.
 
 ## VPN guard
