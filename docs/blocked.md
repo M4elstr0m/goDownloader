@@ -3,7 +3,7 @@
 What goDownloader does not do, and why. Old items that were solved are summarised at the end.
 
 ## Not implemented on purpose
-- **Solving bot checks without a person** (Cloudflare Turnstile, invisible captchas). A person solves them in the app window, or a solving service the user chose does (`captcha/services`).
+- **Solving bot checks without a person** (Cloudflare Turnstile, invisible captchas). A person solves them in the app window (`captcha.md`), or a solving service the user chose does (`captcha/services`).
 - **Encrypted HLS and DLC containers** (copy protection schemes), see `excluded.md`.
 - **My.JDownloader and other closed services.** A local, token protected API replaces them (`remote.md`).
 
@@ -13,7 +13,7 @@ What goDownloader does not do, and why. Old items that were solved are summarise
 - Hosters whose free download shows a picture captcha work with the in-app captcha window (Keep2Share free download, XFileSharing sites, YetiShare).
 
 ## Still open
-- **Hoster coverage.** About 1,150 of the 1,796 upstream plugin classes are not covered, almost all single-site hosters, decrypters and premium-only services. `python3 scripts/plugin-coverage.py` lists them. Each one is a recipe (`recipes.md`) or a Go plugin with a fake-site test.
+- **Hoster coverage.** About 1,180 of the 1,796 upstream plugin classes are not covered, almost all single-site hosters, decrypters and premium-only services. `python3 scripts/plugin-coverage.py` lists them, `hoster-status.md` says which of the uncovered hosters still answer on the internet (about 560 do, 35 are dead or parked). Each one is a recipe (`recipes.md`) or a Go plugin with a fake-site test.
 - **Windows and macOS desktop builds** are produced but have never been run on those systems (`release.md`).
 - **Real-site tests** exist for HTTP, archive.org, HLS, FTP, a media page and a few recipe sites (`testing.md`); API plugins that need an account are tested against fake servers only.
 

@@ -29,6 +29,9 @@ func TestWidgetPageIsLockedDownAndValidated(t *testing.T) {
 	if hc := get("kind=hcaptcha&sitekey=10000000-ffff-ffff-ffff-000000000001"); hc.Code != 200 || !strings.Contains(hc.Header().Get("Content-Security-Policy"), "hcaptcha.com") {
 		t.Fatal("hcaptcha")
 	}
+	if ts := get("kind=turnstile&sitekey=0x4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"); ts.Code != 200 || !strings.Contains(ts.Header().Get("Content-Security-Policy"), "challenges.cloudflare.com") || !strings.Contains(ts.Body.String(), "turnstile.render") {
+		t.Fatal("turnstile")
+	}
 	for _, q := range []string{"kind=evil&sitekey=abcdefgh", "kind=recaptcha2", "kind=recaptcha2&sitekey=" + `"%3E%3Cscript%3Ealert(1)%3C/script%3E`, "kind=recaptcha2&sitekey=short", "sitekey=abcdefghijkl"} {
 		if rec := get(q); rec.Code != http.StatusBadRequest {
 			t.Errorf("%q must be refused, got %d", q, rec.Code)

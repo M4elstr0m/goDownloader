@@ -20,7 +20,7 @@ function sync() {
   $("captchaCount").textContent = store.captchas.size > 1 ? `(${store.captchas.size} waiting)` : "";
   $("captchaWhat").textContent = c.link ? `${c.host}: ${c.link}` : c.host;
   $("captchaPrompt").textContent = c.prompt || "Enter the characters you see.";
-  const widget = c.kind === "recaptcha2" || c.kind === "hcaptcha";
+  const widget = c.kind === "recaptcha2" || c.kind === "hcaptcha" || c.kind === "turnstile";
   $("captchaImage").hidden = widget;
   $("captchaAnswer").hidden = widget;
   $("captchaSubmit").hidden = widget;

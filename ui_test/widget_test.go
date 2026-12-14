@@ -12,11 +12,11 @@ import (
 
 func fakeWidgetScripts(t *testing.T) string {
 	mux := http.NewServeMux()
-	for _, kind := range []string{"recaptcha2", "hcaptcha"} {
-		global := map[string]string{"recaptcha2": "grecaptcha", "hcaptcha": "hcaptcha"}[kind]
+	for _, kind := range []string{"recaptcha2", "hcaptcha", "turnstile"} {
+		global := map[string]string{"recaptcha2": "grecaptcha", "hcaptcha": "hcaptcha", "turnstile": "turnstile"}[kind]
 		mux.HandleFunc("/"+kind+".js", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/javascript")
-			w.Write([]byte(`window.` + global + ` = { render(id, opts) { const b = document.createElement('button'); b.id = 'solve'; b.textContent = 'I am human'; b.onclick = () => opts.callback('TOKEN-' + opts.sitekey); document.getElementById(id).append(b); } }; window.onCaptchaLoad();`))
+			w.Write([]byte(`window.` + global + ` = { render(id, opts) { const b = document.createElement('button'); b.id = 'solve'; b.textContent = 'I am human'; b.onclick = () => opts.callback('TOKEN-' + opts.sitekey); document.getElementById(id.replace("#", "")).append(b); } }; window.onCaptchaLoad();`))
 		})
 	}
 	srv := httptest.NewServer(mux)
@@ -25,7 +25,7 @@ func fakeWidgetScripts(t *testing.T) string {
 }
 
 func TestWidgetCaptchasAreSolvedInTheAppWindow(t *testing.T) {
-	for _, kind := range []string{"recaptcha2", "hcaptcha"} {
+	for _, kind := range []string{"recaptcha2", "hcaptcha", "turnstile"} {
 		t.Run(kind, func(t *testing.T) {
 			p := newPage(t)
 			p.svc.SetCaptchaScriptBase(fakeWidgetScripts(t))

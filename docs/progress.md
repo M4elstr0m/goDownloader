@@ -44,7 +44,7 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 
 ## Known gaps (only things that cannot be done from here)
 - macOS UI binary: needs a Mac (CGO and Xcode). The Windows UI is cross-built, Linux builds natively.
-- GoFile (client identity check), Twitter/X, Twitch, TikTok, YouTube, SoundCloud and Reddit live use: blocked.md B7 and B9. SoundCloud, Mega, XFileSharing, YetiShare, paste sites and Bandcamp are only verified against fake sites.
+- GoFile (client identity check), Twitter/X, Twitch, TikTok, SoundCloud and Reddit live use: blocked.md B7 and B9. SoundCloud, Mega, XFileSharing, YetiShare, paste sites and Bandcamp are only verified against fake sites.
 - Mega MAC integrity check (cannot be verified without a real file). Mega folders are implemented and tested against a fake API only.
 - reCAPTCHA keys bound to a site's domain only work where the vendor allows our origin.
 - Instagram and Facebook need a login.
@@ -59,6 +59,7 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 - Hosters: Rapidgator and Nitroflare API plugins, upload.ee recipe (`plugins.md`).
 - Torrent plugin (magnet and .torrent) with VPN interface binding tested against a local seeder.
 - Keep2Share free download (picture captcha + wait), filebin and directupload recipes, `blocked.md` rewritten.
+- YouTube natively (`plugins/youtube`, port of the original helper, player script in goja), Cloudflare Turnstile in the captcha window (`captcha.md`), liveness check of the uncovered hosters (`hoster-status.md`), recipes for sendvid, ti1ca, dropmefiles, filebig, dosya.tc and Yandex Disk.
 - New version popup (Upgrade or Later, back at the next start) and 6-hourly update check; license changed to AGPLv3 (ADR 0018).
 - Dependencies upgraded to latest (Wails 3.1.0, all modules); no npm packages exist, the frontend is plain JS.
 - Security pass (see `security.md`): web mode access token, API deny list, cross-site and header checks, UPnP address limits, updater host and key rules, program files not opened, dependency CVEs fixed, two data races fixed.
