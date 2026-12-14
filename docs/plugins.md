@@ -56,3 +56,7 @@ Flow: the registry returns the first registered hoster whose `Matches` is true, 
 | (rest) | see `upstream-map.md` | not started |
 
 Nexus Mods (`plugins/nexusmods`): mod pages list their files through the official API, `nxm://` links work for free accounts. Needs the API key in the Account Manager (host `nexusmods.com`, key in the password field). Tested against a fake API only.
+
+Metalink (`plugins/metalink`): `.meta4` and `.metalink` files (Metalink 3 and 4) expand into their files, using the mirror with the best priority and the strongest checksum listed. The downloader verifies md5, sha1, sha256 and sha512 (`Link.Hash`, `sha256:...`); a mismatch deletes the file and fails the link.
+
+Feeds: Settings, Feeds watches RSS and Atom feeds (`feeds/`, `app/feeds.go`). The first check only remembers existing items. Seen items are kept in `<config>/feeds-seen.json`.

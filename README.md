@@ -73,7 +73,7 @@ The same UI is available in a browser, no window needed:
 - Many hosters through plugins and data-driven recipes, direct links, directory listings, NZB (Usenet), FTP
 - Accounts kept in your system keychain, never in a file
 - In-app captcha window, plus optional solving services (2Captcha, RuCaptcha, Anti-Captcha, CapMonster, Tesseract)
-- Click'n'Load, clipboard monitor, watch folder
+- Click'n'Load, clipboard monitor, watch folder, RSS and Atom feed watcher, Metalink files, md5, sha1, sha256 and sha512 verification
 - Archive extraction (zip, tar, 7z, rar) with a password list, PAR2 verification
 - Router reconnect (UPnP or your own command), proxy support with per-host rules
 - Privacy: bind all downloads to your VPN interface with a kill switch, DNS over HTTPS, user agent per host ([docs/privacy.md](docs/privacy.md))

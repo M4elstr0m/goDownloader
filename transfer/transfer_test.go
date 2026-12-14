@@ -3,8 +3,11 @@ package transfer
 import (
 	"bytes"
 	"context"
+	"crypto/md5"
 	"crypto/rand"
+	"crypto/sha1"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -12,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -304,4 +308,36 @@ func FuzzContentRangeTotal(f *testing.F) {
 			t.Fatalf("negative total from %q", s)
 		}
 	})
+}
+
+func TestAnyChecksumTypeIsVerified(t *testing.T) {
+	data := payload(t, 300_000)
+	s := newServer(t, data)
+	md5sum := md5.Sum(data)
+	sha1sum := sha1.Sum(data)
+	sha512sum := sha512.Sum512(data)
+	for name, spec := range map[string]string{
+		"md5":    "md5:" + hex.EncodeToString(md5sum[:]),
+		"sha1":   "sha1:" + hex.EncodeToString(sha1sum[:]),
+		"sha512": "sha512:" + hex.EncodeToString(sha512sum[:]),
+	} {
+		dest := filepath.Join(t.TempDir(), name+".bin")
+		if err := Download(context.Background(), http.DefaultClient, Request{URL: s.URL, Dest: dest, Chunks: 2, Hash: spec}); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	dest := filepath.Join(t.TempDir(), "bad.bin")
+	err := Download(context.Background(), http.DefaultClient, Request{URL: s.URL, Dest: dest, Chunks: 2, Hash: "md5:" + strings.Repeat("0", 32)})
+	if !errors.Is(err, ErrChecksum) {
+		t.Fatalf("a wrong checksum must fail: %v", err)
+	}
+	if _, statErr := os.Stat(dest); !os.IsNotExist(statErr) {
+		t.Fatal("a corrupt file must not be kept")
+	}
+	if got, ok := NormalizeHash("SHA-256", strings.Repeat("A", 64)); !ok || got != "sha256:"+strings.Repeat("a", 64) {
+		t.Fatalf("%q %v", got, ok)
+	}
+	if _, ok := NormalizeHash("sha3-256", strings.Repeat("a", 64)); ok {
+		t.Fatal("unsupported algorithm accepted")
+	}
 }
