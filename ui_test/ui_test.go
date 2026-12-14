@@ -1128,3 +1128,24 @@ func TestCaptchaServicesCanBeChosen(t *testing.T) {
 		t.Fatalf("%v", got)
 	}
 }
+
+func TestCustomTitlebarOnlyWhenTheWindowIsFrameless(t *testing.T) {
+	p := newPage(t)
+	p.waitJS(`document.querySelector('[data-testid=titlebar]').hidden === true`)
+	p.svc.SetFrameless(true)
+	p.eval(`location.reload(); true`, nil)
+	p.waitJS(`document.querySelector('[data-testid=titlebar]').hidden === false && ['win-min','win-max','win-close'].every(id => document.querySelector('[data-testid='+id+']')) && getComputedStyle(document.querySelector('#titlebar')).getPropertyValue('--wails-draggable').trim() === 'drag'`)
+	p.click("win-max")
+}
+
+func TestCyberpunkThemesAreBuiltIn(t *testing.T) {
+	p := newPage(t)
+	for _, id := range []string{"netwatch", "arasaka"} {
+		p.eval(fmt.Sprintf(`window.__godl.store.themes = null; true`), nil)
+		if _, err := p.svc.UpdateSettings(map[string]any{"theme": id}); err != nil {
+			t.Fatal(err)
+		}
+		p.waitJS(fmt.Sprintf(`document.documentElement.dataset.theme === '%s' && getComputedStyle(document.querySelector('#toolbar')).getPropertyValue('--color-accent') !== ''`, id))
+		p.waitJS(`getComputedStyle(document.querySelector('th')).textTransform === 'uppercase'`)
+	}
+}

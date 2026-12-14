@@ -61,11 +61,13 @@ func main() {
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
 	win := a.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:  "goDownloader",
-		Width:  1024,
-		Height: 728,
-		URL:    "/",
+		Title:     "goDownloader",
+		Frameless: true,
+		Width:     1024,
+		Height:    728,
+		URL:       "/",
 	})
+	svc.SetFrameless(true)
 	svc.SetNotifier(func(title, body string) {
 		notes.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("godl-%d", time.Now().UnixNano()), Title: title, Body: body})
 	})

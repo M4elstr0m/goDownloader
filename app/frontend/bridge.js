@@ -31,3 +31,8 @@ export async function onEvent(handler) {
     es.onopen = resolve;
   });
 }
+
+export async function windowAction(name) {
+  await init();
+  if (wails?.Window?.[name]) await wails.Window[name]();
+}

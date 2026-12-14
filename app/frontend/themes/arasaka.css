@@ -1,0 +1,56 @@
+/* name: Arasaka
+   author: goDownloader
+   description: Red holographic panels on near-black, glowing edges. */
+:root {
+  color-scheme: dark;
+  --font-ui: "Rajdhani", "Oxanium", "Bahnschrift", "DejaVu Sans Condensed", "Arial Narrow", sans-serif;
+  --font-mono: "Share Tech Mono", "DejaVu Sans Mono", Consolas, monospace;
+  --font-size: 13px; --font-size-small: 11px; --font-size-title: 14px;
+  --radius-1: 0; --radius-2: 0;
+  --titlebar-height: 30px; --menubar-height: 24px; --row-height: 22px; --header-height: 24px;
+  --color-window: #080304; --color-surface: #12060a; --color-surface-alt: #1b0a0e;
+  --color-header: #ff2b3d; --color-header-text: #fff0f1;
+  --color-text: #ff8d96; --color-text-muted: #b04a54; --color-text-disabled: #6e2f36;
+  --color-border: #5e1822; --color-border-strong: #ff2b3d;
+  --color-button: #12060a; --color-button-hover: #2a0c12; --color-button-active: #3c1119;
+  --color-tab: #080304; --color-tab-active: #12060a;
+  --color-row-hover: #2a0c12; --color-row-selected: #4a121c; --color-package-row: #1b0a0e;
+  --color-accent: #ff2b3d; --color-accent-text: #fff0f1;
+  --color-success: #ff8d96; --color-warning: #ffb02b; --color-danger: #ff2b3d;
+  --color-progress-track: #080304; --color-progress-fill: #ff2b3d; --color-progress-done: #ff8d96;
+  --color-menu-bg: #12060a; --color-menu-hover: #2a0c12;
+  --shadow-menu: 0 0 8px rgba(255,43,61,.32); --shadow-dialog: 0 0 14px rgba(255,43,61,.32);
+  --color-overlay: rgba(0, 0, 0, .7);
+  --color-icon: #ff2b3d; --color-icon-accent: #ff2b3d; --color-icon-danger: #ff2b3d; --color-icon-ok: #ff8d96;
+  --color-icon-paper: #1b0a0e; --color-icon-folder: #ff2b3d; --color-icon-folder-stroke: #ff2b3d;
+  --chamfer: 8px;
+}
+html[data-theme="arasaka"] body { background: radial-gradient(120% 80% at 50% 0, #1b0a0e 0, #080304 70%); letter-spacing: .03em; }
+#menubar, .menu-title, .tab, th, button, #titlebar .title, .dialog-actions, h2, h3 { text-transform: uppercase; letter-spacing: .1em; }
+#titlebar { border-bottom: 2px solid #ff2b3d; }
+#titlebar .title { font-weight: 700; }
+#menubar, #toolbar { border-bottom: 1px solid #5e1822; }
+.menu-title.open, .menu-title:hover { color: #fff0f1; background: #ff2b3d; }
+button { border: 1px solid #ff2b3d; color: #ff8d96; clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer)); }
+button:hover:not(:disabled) { background: #ff2b3d; color: #fff0f1; border-color: #ff2b3d; }
+.tb { clip-path: none; border-color: transparent; }
+.tb:hover:not(:disabled) { box-shadow: inset 0 0 0 1px #ff2b3d; background: none; }
+.tab { border: 1px solid #5e1822; border-bottom: 0; }
+.tab.active { background: #ff2b3d; color: #fff0f1; }
+.panel, .settings-body, .overview { border: 1px solid #ff2b3d; box-shadow: inset 0 0 12px rgba(255,43,61,.32); }
+th { background: #ff2b3d; color: #fff0f1; font-weight: 700; border-color: #080304; }
+tr.row:hover td { box-shadow: inset 0 1px #5e1822, inset 0 -1px #5e1822; }
+tr.row.selected td { box-shadow: inset 0 1px #ff2b3d, inset 0 -1px #ff2b3d; color: #ff8d96; }
+.bar { border: 1px solid #ff2b3d; padding: 1px; }
+.bar i { background-image: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 6px); }
+dialog { border: 1px solid #ff2b3d; background: #12060a; color: #ff8d96; box-shadow: var(--shadow-dialog); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+dialog::backdrop { background: var(--color-overlay); }
+input[type="text"], input[type="number"], select, textarea { border-color: #5e1822; }
+input:focus, select:focus, textarea:focus { outline: 1px solid #ff2b3d; outline-offset: 0; }
+.menu { border-color: #ff2b3d; }
+.host-icon { filter: saturate(.6); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #080304; }
+::-webkit-scrollbar-thumb { background: #ff2b3d; }
+::selection { background: #ff2b3d; color: #fff0f1; }
+.overview h2, .overview h3 { color: var(--color-header-text); }

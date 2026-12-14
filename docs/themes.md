@@ -3,7 +3,7 @@
 The default look is dark and lives in `app/frontend/theme.css` (every colour, spacing, radius, font and size is a CSS variable). `style.css` only uses those variables, and icons are inline SVG coloured by variables, so a theme can restyle everything.
 
 ## Where themes come from
-- **Built in**: `Dark (default)` (the base stylesheet) and `Classic Light` (`app/frontend/themes/light.css`, the look of the original JDownloader 2).
+- **Built in**: `Netwatch` (amber terminal panels) and `Arasaka` (red holographic panels), both cyberpunk looks made of variables plus a few cheap rules (chamfered corners with `clip-path`, flat borders and small glows, no filters, no animation, no remote fonts), `Dark (default)` (the base stylesheet) and `Classic Light` (`app/frontend/themes/light.css`, the look of the original JDownloader 2).
 - **User themes**: `<config dir>/themes/<id>.css` (config dir: `~/.config/godownloader` on Linux, override with `GODL_CONFIG`). Settings, User Interface, lists them, switches between them live, and can add, edit and delete them: paste CSS, load a file, or start from the template (the full variable list). The choice is stored as `theme` in `settings.json`.
 - **Custom CSS**: `<config dir>/custom.css`, applied on top of the chosen theme for small personal tweaks.
 
@@ -32,3 +32,7 @@ Fonts: `--font-ui`, `--font-mono`, `--font-size`, `--font-size-small`, `--font-s
 
 ## Stable selectors for deeper changes
 `body`, `#menubar`, `.menu-title`, `.menu`, `.menu-item`, `#toolbar`, `.tb` (and `.tb.pressed`), `#tabs`, `.tab` (`.active`), `#main`, `.panel`, `.table-wrap`, `table`, `th`, `tr.row` (`.package`, `.link`, `.selected`), `td.name`, `.bar` (`.done`, inner `i`), `.overview`, `.overview-grid`, `.bottombar`, `#statusbar`, `.views`, `.settings-nav`, `.cat`, `.settings-body`, `dialog`, `.dialog-actions`, `.error`. Test hooks are `data-testid` attributes, those may change, the selectors above are meant to stay.
+
+
+## Window title bar
+The desktop window has no operating system title bar. `#titlebar` (logo, title, minimise, maximise, close) replaces it and is the drag area (`--wails-draggable: drag`). It is hidden in web mode. Themes can style `#titlebar` and set `--titlebar-height`.
