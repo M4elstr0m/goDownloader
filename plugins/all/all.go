@@ -27,6 +27,7 @@ import (
 	"godownloader/plugins/vimeo"
 	"godownloader/plugins/web"
 	"godownloader/plugins/xfs"
+	"godownloader/plugins/ytdlp"
 )
 
 func Registry() *plugin.Registry { return RegistryWith(nil, nil) }
@@ -60,6 +61,7 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r.Register(xfs.New())
 	r.Register(xfs.NewYeti())
 	r.Register(metalink.Hoster{})
+	r.Register(ytdlp.New())
 	r.Register(recipe.New())
 	r.SetFallback(web.Hoster{})
 	return r

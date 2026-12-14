@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"godownloader/plugin"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -103,5 +104,26 @@ func TestHLSOnlyAndErrors(t *testing.T) {
 	}
 	if _, err := h.Resolve(context.Background(), http.DefaultClient, u("https://vimeo.com/444444")); err == nil || !strings.Contains(err.Error(), "no downloadable") {
 		t.Fatalf("%v", err)
+	}
+}
+
+func TestEveryProgressiveQualityIsOfferedOnRequest(t *testing.T) {
+	h, _, _ := server(t)
+	page := u("https://vimeo.com/111111/abcdef1234")
+	if exp, err := h.Expand(context.Background(), http.DefaultClient, page); err != nil || exp != nil {
+		t.Fatalf("without the option nothing is expanded: %v %v", exp, err)
+	}
+	exp, err := h.Expand(plugin.WithOption(context.Background(), "media", "all"), http.DefaultClient, page)
+	if err != nil || len(exp.Items) < 2 {
+		t.Fatalf("%v %+v", err, exp)
+	}
+	on := 0
+	for _, it := range exp.Items {
+		if !it.Disabled {
+			on++
+		}
+	}
+	if on != 1 || exp.Items[0].Disabled {
+		t.Fatalf("only the best quality is switched on: %d", on)
 	}
 }

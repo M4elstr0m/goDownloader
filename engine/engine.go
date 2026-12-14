@@ -75,6 +75,7 @@ type Link struct {
 	Done        int64       `json:"done"`
 	SHA256      string      `json:"sha256,omitempty"`
 	Hash        string      `json:"hash,omitempty"`
+	Kind        string      `json:"kind,omitempty"`
 	State       State       `json:"state"`
 	Error       string      `json:"error,omitempty"`
 	Extracted   string      `json:"extracted,omitempty"`
@@ -144,6 +145,7 @@ type Settings struct {
 	RemotePort        int              `json:"remotePort"`
 	RemoteLAN         bool             `json:"remoteLan"`
 	RecheckHours      int              `json:"recheckHours"`
+	MediaAll          bool             `json:"mediaAll"`
 	Language          string           `json:"language"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
@@ -710,6 +712,9 @@ func (e *Engine) resolveOne(ctx context.Context, raw string, depth int) grabOutc
 
 func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Link {
 	ctx = plugin.WithCredentials(ctx, e.cfg.Accounts)
+	if e.Settings().MediaAll {
+		ctx = plugin.WithOption(ctx, "media", "all")
+	}
 	var urls []string
 	for _, u := range rawURLs {
 		if u = strings.TrimSpace(u); u != "" {
@@ -781,6 +786,8 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 				}
 				l.Plugin = r.h.Name()
 				l.Hash = r.res.Hash
+				l.Kind = r.res.Kind
+				l.Disabled = r.res.Disabled
 				l.Direct = r.res.URL
 				l.Header = r.res.Header
 				l.Name = name

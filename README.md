@@ -70,7 +70,7 @@ The same UI is available in a browser, no window needed:
 
 - Resumable downloads with several connections per file, speed limit, per-host limits, queue priorities and schedules
 - Packages, filters and a packagizer to sort links into folders
-- Many hosters through plugins and data-driven recipes, direct links, directory listings, NZB (Usenet), FTP
+- Many hosters through plugins and data-driven recipes, media pages with a choice of video, audio, thumbnail and subtitle files (YouTube and others through your own yt-dlp, [docs/media.md](docs/media.md)), direct links, directory listings, NZB (Usenet), FTP
 - Accounts kept in your system keychain, never in a file
 - In-app captcha window, plus optional solving services (2Captcha, RuCaptcha, Anti-Captcha, CapMonster, Tesseract)
 - Click'n'Load, clipboard monitor, watch folder, RSS and Atom feed watcher, Metalink files, md5, sha1, sha256 and sha512 verification
