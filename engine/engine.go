@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"godownloader/captcha"
+	"godownloader/captcha/services"
 	"godownloader/extract"
 	"godownloader/plugin"
 	"godownloader/reconnect"
@@ -127,6 +128,7 @@ type Settings struct {
 	PromoOff          bool             `json:"promoOff"`
 	AutoUpdate        bool             `json:"autoUpdate"`
 	AutoInstall       bool             `json:"autoInstall"`
+	CaptchaServices   []string         `json:"captchaServices"`
 	Schedules         []ScheduleRule   `json:"schedules"`
 	ClipboardMonitor  bool             `json:"clipboardMonitor"`
 	UsenetHost        string           `json:"usenetHost"`
@@ -957,7 +959,7 @@ func (e *Engine) worker(ctx context.Context) {
 
 		if h, ok := e.cfg.Registry.ByName(snapshot.Plugin).(plugin.Linker); ok {
 			src, _ := url.Parse(snapshot.URL)
-			cctx := plugin.WithCredentials(captcha.WithLink(captcha.WithSolver(lctx, captcha.WithTimeout(e.cfg.Captcha, time.Duration(e.Settings().CaptchaTimeout)*time.Second)), snapshot.Name), e.cfg.Accounts)
+			cctx := plugin.WithCredentials(captcha.WithLink(captcha.WithSolver(lctx, e.solverChain()), snapshot.Name), e.cfg.Accounts)
 			res, err := h.Link(cctx, e.cfg.Client, src, &plugin.Resolved{Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header})
 			if err != nil {
 				cancel()
@@ -1600,3 +1602,36 @@ func (e *Engine) Logf(format string, args ...any) {
 }
 
 func (e *Engine) Supported(rawURL string) bool { return e.cfg.Registry.FindSpecific(rawURL) }
+
+func (e *Engine) solverChain() captcha.Solver {
+	human := captcha.WithTimeout(e.cfg.Captcha, time.Duration(e.Settings().CaptchaTimeout)*time.Second)
+	var list []captcha.Solver
+	for _, name := range e.Settings().CaptchaServices {
+		host, make := "", func(key string) captcha.Solver { return nil }
+		switch name {
+		case "tesseract":
+			list = append(list, services.Tesseract{})
+			continue
+		case "2captcha":
+			host, make = "2captcha.com", func(k string) captcha.Solver { return services.NewTwoCaptcha(k) }
+		case "rucaptcha":
+			host, make = "rucaptcha.com", func(k string) captcha.Solver { return services.NewRuCaptcha(k) }
+		case "anticaptcha":
+			host, make = "anti-captcha.com", func(k string) captcha.Solver { return services.NewAntiCaptcha(k) }
+		case "capmonster":
+			host, make = "capmonster.cloud", func(k string) captcha.Solver { return services.NewCapMonster(k) }
+		default:
+			continue
+		}
+		if e.cfg.Accounts == nil {
+			continue
+		}
+		if _, key, ok := e.cfg.Accounts.Credentials(host); ok && key != "" {
+			list = append(list, make(key))
+		}
+	}
+	if len(list) == 0 {
+		return human
+	}
+	return services.Chain{Solvers: list, Fallback: human, OnError: func(err error) { e.Logf("captcha service: %v", err) }}
+}

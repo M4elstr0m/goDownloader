@@ -79,6 +79,9 @@ function captchasBody() {
     <h2>${icon("grabber")}Captchas</h2>
     <p class="hint">Captchas are answered in a window inside this application. A challenge that gets no answer in time fails the link, which can then be started again.</p>
     <div class="srow"><span>Seconds to wait for an answer</span><input type="number" min="10" max="3600" data-testid="set-captcha-timeout" data-key="captchaTimeout" value="${s.captchaTimeout || 120}"></div>
+    <h2>Solving services</h2>
+    <p class="hint">Tried in this order before the window opens. Services with an API key need an account in the Account Manager: host 2captcha.com, rucaptcha.com, anti-captcha.com or capmonster.cloud, with the key in the password field. Tesseract is free and local (install it on your computer) and only reads image captchas. If every service fails, the window opens.</p>
+    ${[["tesseract", "Tesseract (local, free, images only)"], ["2captcha", "2Captcha"], ["rucaptcha", "RuCaptcha"], ["anticaptcha", "Anti-Captcha"], ["capmonster", "CapMonster Cloud"]].map(([k, n]) => `<div class="srow"><span class="with-check"><input type="checkbox" data-testid="svc-${k}" data-svc="${k}" ${(s.captchaServices || []).includes(k) ? "checked" : ""}>${n}</span><span></span></div>`).join("")}
   </div>`;
 }
 
@@ -433,6 +436,12 @@ export function initSettings() {
       const val = (id) => root.querySelector(`[data-testid=${id}]`).value;
       const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => root.querySelector(`[data-testid=sched-day-${d}]`).checked);
       return saveSchedules(root, [...(store.settings.schedules || []), { enabled: true, time: val("sched-time"), days, action: val("sched-action"), value: Number(val("sched-value")) || 0 }]);
+    }
+    const sv = e.target.closest("[data-svc]");
+    if (sv) {
+      const cur = new Set([...root.querySelectorAll("[data-svc]")].filter((x) => x.checked).map((x) => x.dataset.svc));
+      const order = ["tesseract", "2captcha", "rucaptcha", "anticaptcha", "capmonster"];
+      return saveSettings({ captchaServices: order.filter((k) => cur.has(k)) });
     }
     const pt = e.target.closest("[data-pack-toggle]");
     if (pt) return savePackagizer(root, (store.settings.packagizer || []).map((r, i) => (i === Number(pt.dataset.packToggle) ? { ...r, enabled: pt.checked } : r)));

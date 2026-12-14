@@ -1114,3 +1114,17 @@ func TestAutoShutdownFromTheRightClickMenu(t *testing.T) {
 	p.click("ctx-after-shutdown")
 	p.waitJS(`!window.__godl.store.settings.afterDownloads`)
 }
+
+func TestCaptchaServicesCanBeChosen(t *testing.T) {
+	p := newPage(t)
+	p.click("menu-title-Settings")
+	p.click("menu-Settings-Settings")
+	p.click("cat-Captchas")
+	p.waitJS(`document.querySelector('[data-testid=svc-2captcha]')`)
+	p.click("svc-capmonster")
+	p.click("svc-tesseract")
+	p.waitJS(`JSON.stringify(window.__godl.store.settings.captchaServices) === '["tesseract","capmonster"]'`)
+	if got := p.svc.Settings().CaptchaServices; len(got) != 2 || got[0] != "tesseract" {
+		t.Fatalf("%v", got)
+	}
+}

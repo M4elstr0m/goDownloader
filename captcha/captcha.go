@@ -22,6 +22,7 @@ type Challenge struct {
 	Prompt  string    `json:"prompt"`
 	Image   string    `json:"image"`
 	SiteKey string    `json:"sitekey,omitempty"`
+	Page    string    `json:"page,omitempty"`
 	Created time.Time `json:"created"`
 }
 
