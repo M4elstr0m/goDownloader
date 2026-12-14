@@ -1,7 +1,7 @@
 import { windowAction, call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { store, start, reload, changed, subscribe } from "./store.js";
-import { sample, recordNet, renderGraph } from "./graph.js";
+import { sample, recordNet, renderGraph, initGraphEvents } from "./graph.js";
 import { selectAllVisible, openGraph, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
 import { initCaptcha } from "./captcha.js";
 import { initSettings, saveSettings, renderSettingsNow, applyTheme } from "./settings.js";
@@ -567,6 +567,7 @@ async function startAllGrabbed() {
 initMenubar();
 renderToolbar();
 initTabs();
+initGraphEvents($("panel-graph"));
 initTables({ openAdd, startAllGrabbed, contextMenu: showContext });
 initSettings();
 subscribe(() => {
