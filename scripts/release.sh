@@ -55,24 +55,30 @@ else
 fi
 
 {
-  echo "# goDownloader $version"
+  echo "# **goDownloader by M4elstr0m - $version**"
   echo
-  echo "Unofficial, not affiliated with AppWork or JDownloader. One program, \`godownloader\`: the window, \`godownloader get <url>\` on the command line and \`godownloader -web <addr>\` for the browser UI. Linux needs GTK 4 and WebKitGTK 6 installed, Windows needs the WebView2 runtime (included in Windows 11), macOS needs nothing extra."
+  if [ -f "docs/release-notes/$version.md" ]; then
+    cat "docs/release-notes/$version.md"
+  else
+    echo "Unofficial download manager, not affiliated with AppWork or JDownloader."
+    echo
+    echo "## Changelog"
+    echo
+    scripts/changelog.sh
+  fi
+  prev="$(git describe --tags --abbrev=0 "$version^" 2>/dev/null || git describe --tags --abbrev=0 2>/dev/null || true)"
+  if [ -n "$prev" ] && [ "$prev" != "$version" ] && [ -n "$repo" ]; then
+    echo
+    echo "##"
+    echo
+    echo "**Full Changelog**: https://github.com/$repo/compare/$prev...$version"
+  fi
   echo
-  echo "## Highlights"
+  echo "##"
   echo
-  echo "<!-- fill in before publishing -->"
+  echo "Please check README.md and DISCLAIMER.md for further information."
   echo
-  echo "## Changes"
-  echo
-  scripts/changelog.sh
-  echo "## Install"
-  echo
-  echo "Unpack the archive for your platform and run \`install.sh\` (Linux, macOS) or \`install.ps1\` (Windows). Verify downloads against \`checksums.txt\`."
-  echo
-  echo "## Disclaimer"
-  echo
-  cat DISCLAIMER.md
+  echo "Do not hesitate to reach me, using the links on [my profile](https://github.com/M4elstr0m/)"
 } > "$dist/RELEASE_NOTES.md"
 
 echo "artifacts in $dist"

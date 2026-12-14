@@ -6,6 +6,8 @@ just release v0.1.0 --draft      # tags locally, creates a DRAFT GitHub release 
 just release v0.1.0 --publish    # public release; only run with the maintainer's explicit go-ahead
 ```
 
+The GitHub release description is `RELEASE_NOTES.md`, written in the format of the maintainer's other repositories: a title line, a short description, a curated list under "New features" taken from `docs/release-notes/<tag>.md` (without that file the commit subjects are listed instead), a "Full Changelog" compare link, and the closing lines. The title is `goDownloader <tag>`.
+
 `scripts/release.sh` cross-compiles `godownloader` (`CGO_ENABLED=0 -tags purego`, one program: window, `get`, `-web`) for linux, darwin, windows on amd64 and arm64, packages `.tar.gz` (unix) or `.zip` (windows) with README, DISCLAIMER, LICENSE, icon and an install script, writes `checksums.txt` (sha256), and `RELEASE_NOTES.md` (header, highlights placeholder to fill by hand, changes grouped by Conventional Commit type via `scripts/changelog.sh` since the last tag, install notes, disclaimer). It refuses to tag with a dirty tree. The tag push is left to `gh release create`, which needs commits already pushed.
 
 Install scripts: `install.sh` (Linux and macOS: binary into `~/.local/bin`, Linux desktop entry and icon, PATH hint, honors `PREFIX` and `XDG_DATA_HOME`), `install.ps1` (Windows: `%LOCALAPPDATA%\goDownloader`, user PATH, Start menu shortcut). The desktop entry currently launches the CLI in a terminal; it switches to the Wails app when the UI ships. The Windows script has not been run on Windows yet.
