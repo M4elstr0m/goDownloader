@@ -1,5 +1,6 @@
 import { call } from "./bridge.js";
 import { icon } from "./icons.js";
+import { hostIcon } from "./hosts.js";
 import { bytes, speed, eta, esc, statusText, fileType } from "./format.js";
 import { captchaCount, reopenCaptchas } from "./captcha.js";
 import { persistUi, store, subscribe, changed, linksIn, groups, matches, packageKey } from "./store.js";
@@ -76,7 +77,7 @@ function cells(tab, l) {
   return {
     name: `<span class="cell-icon">${icon("file")}</span>${esc(l.name)}`,
     size: bytes(l.size),
-    host: esc(l.host),
+    host: hostIcon(l.host) + esc(l.host),
     conn: l.connections ? String(l.connections) : "",
     status: esc(statusText(l)),
     speed: l.state === "downloading" ? speed(l.speed) : "",
