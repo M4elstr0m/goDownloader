@@ -20,4 +20,4 @@ The desktop UI (`godownloader`, Wails, needs CGO plus GTK and WebKitGTK dev pack
 go run ./tools/sign keygen ~/godl-signing.key     # once; prints the public key, keep the key file private and backed up
 GODL_SIGNING_KEY=~/godl-signing.key just release v0.1.0 --draft
 ```
-The script embeds the public key in the binaries (`-X godownloader/updater.PublicKey`), signs `checksums.txt` with Ed25519 and uploads `checksums.txt.sig`. A binary that has a public key refuses updates without a valid signature; a binary built without a key accepts unsigned updates (the script warns). Losing the private key means existing installs cannot be updated by a new release, so back it up outside the repo.
+The script embeds the public key in the binaries (`-X godownloader/updater.PublicKey`), signs `checksums.txt` with Ed25519 and uploads `checksums.txt.sig`. A binary that has a public key refuses updates without a valid signature; a binary built without a key refuses to self-update at all (the script warns), so a first release without a key cannot be upgraded in place. Losing the private key means existing installs cannot be updated by a new release, so back it up outside the repo.
