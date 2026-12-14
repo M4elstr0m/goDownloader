@@ -51,7 +51,7 @@ func TestValidateThemeCSS(t *testing.T) {
 func TestInstallListExportDelete(t *testing.T) {
 	svc, cfg := newThemeService(t)
 	list := svc.Themes()
-	if len(list) < 2 || list[0].ID != "" || !list[0].Builtin || list[1].ID != "light" {
+	if len(list) < 2 || list[0].ID != "" || !list[0].Builtin || list[2].ID != "light" {
 		t.Fatalf("built-ins: %+v", list)
 	}
 	if list[1].Name != "Classic Light" {
