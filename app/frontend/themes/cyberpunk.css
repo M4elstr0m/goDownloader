@@ -1,0 +1,77 @@
+/* name: Cyberpunk
+   author: goDownloader
+   description: Hack deck HUD: oxblood to midnight gradient, cyan text, coral frames, barcodes and corner brackets. */
+:root {
+  color-scheme: dark;
+  --font-ui: "Rajdhani", "Roboto Condensed", "Bahnschrift", "DejaVu Sans Condensed", "Arial Narrow", sans-serif;
+  --font-mono: "Share Tech Mono", "DejaVu Sans Mono", Consolas, monospace;
+  --font-size: 14px; --font-size-small: 11px; --font-size-title: 15px;
+  --radius-1: 0; --radius-2: 0;
+  --titlebar-height: 36px; --menubar-height: 26px; --row-height: 25px; --header-height: 26px; --toolbar-height: 46px;
+  --color-window: #1a0f16; --color-surface: #161c24; --color-surface-alt: #1e2630;
+  --color-header: #b3423c; --color-header-text: #ffffff;
+  --color-text: #8defee; --color-text-muted: #6fc7cc; --color-text-disabled: #3f6b72;
+  --color-border: #8a3a37; --color-border-strong: #ff7a70;
+  --color-button: #1e2630; --color-button-hover: #2a3542; --color-button-active: #34424f;
+  --color-tab: #1a0f16; --color-tab-active: #2a1a22;
+  --color-row-hover: #1f2c37; --color-row-selected: #3a1b21; --color-package-row: #1a222b;
+  --color-accent: #5ce1e6; --color-accent-text: #031a1c;
+  --color-success: #6ff0a6; --color-warning: #ffcf5c; --color-danger: #ff8a80;
+  --color-progress-track: #161c24; --color-progress-fill: #b3423c; --color-progress-done: #0c7a66; --color-progress-text: #ffffff;
+  --color-focus: #ffffff;
+  --color-menu-bg: #161c24; --color-menu-hover: #3a1b21;
+  --shadow-menu: 0 6px 20px rgba(92, 225, 230, .2); --shadow-dialog: 0 0 0 1px #ff7a70, 0 10px 40px rgba(179, 66, 60, .4);
+  --color-overlay: rgba(10, 8, 14, .82);
+  --color-icon: #5ce1e6; --color-icon-accent: #5ce1e6; --color-icon-danger: #ff8a80; --color-icon-ok: #6ff0a6;
+  --color-icon-paper: #1e2630; --color-icon-folder: #5ce1e6; --color-icon-folder-stroke: #5ce1e6;
+  --cut: 12px;
+}
+@keyframes cp-load { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes cp-warn { 50% { opacity: .3; } }
+@keyframes cp-in { from { opacity: 0; transform: translateX(8px); } }
+@keyframes cp-glitch { 0% { transform: translateX(0); } 25% { transform: translateX(-2px); } 50% { transform: translateX(2px); } 75% { transform: translateX(-1px); } }
+html[data-theme="cyberpunk"] body { background: linear-gradient(180deg, #3b1519 0, #1a0f16 35%, #0a1020 100%); }
+button, .menu-title, .tab, th, h2, h3, #titlebar .title, .dialog-actions { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+#titlebar { background: linear-gradient(90deg, #7a2a2a, #3b1519 70%); border-bottom: 2px solid #5ce1e6; position: relative; overflow: hidden; }
+#titlebar .title { color: #8defee; }
+#titlebar .title::before { content: "\26A0  "; color: #ffcf5c; }
+#titlebar::after { content: ""; position: absolute; right: 120px; top: 8px; bottom: 8px; width: 90px; background: repeating-linear-gradient(90deg, #5ce1e6 0 2px, transparent 2px 4px, #5ce1e6 4px 5px, transparent 5px 9px, #5ce1e6 9px 13px, transparent 13px 15px); opacity: .85; pointer-events: none; }
+#titlebar::before { content: ""; position: absolute; left: 0; bottom: 0; width: 30%; height: 2px; background: #ffffff; opacity: .8; pointer-events: none; }
+#menubar { border-bottom: 1px solid #8a3a37; }
+.menu-title:hover, .menu-title.open { background: #3a1b21; color: #ffffff; box-shadow: inset 0 -2px #5ce1e6; }
+#toolbar { border-bottom: 1px solid #8a3a37; background: linear-gradient(180deg, #1e2630, #161c24); }
+button { border: 1px solid #ff7a70; background: #1e2630; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+button:hover:not(:disabled) { background: #5ce1e6; color: #031a1c; border-color: #5ce1e6; }
+button:disabled { border-color: #5a2b2b; }
+.tb, #titlebar button, .tab .close, .lv-head button { clip-path: none; background: none; border-color: transparent; }
+.tb:hover:not(:disabled) { background: #2a3542; box-shadow: inset 0 -2px #5ce1e6; color: inherit; }
+.tab { border: 1px solid #8a3a37; border-bottom: 0; clip-path: polygon(0 100%, 0 10px, 10px 0, 100% 0, 100% 100%); padding: 0 var(--space-5); }
+.tab.active { background: #2a1a22; box-shadow: inset 0 3px #5ce1e6; }
+.panel, .settings-body, .overview { border: 1px solid #8a3a37; border-top: 2px solid #ff7a70; background-image: linear-gradient(135deg, transparent 0 calc(100% - 18px), rgba(255, 122, 112, .5) calc(100% - 18px) calc(100% - 16px), transparent calc(100% - 16px)); }
+th { background: #b3423c; color: #ffffff; border-color: #1a0f16; }
+tr.row.selected td:first-child { box-shadow: inset 4px 0 #ff7a70; }
+tr.package td { border-top: 1px solid #8a3a37; }
+.bar { border: 1px solid #ff7a70; border-radius: 0; position: relative; overflow: hidden; }
+.bar i { background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .25) 0 1px, transparent 1px 4px); background-color: var(--color-progress-fill); }
+.bar.done i { background-color: var(--color-progress-done); }
+dialog { border: 1px solid #ff7a70; background: #161c24; clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); padding-top: var(--space-5); }
+dialog h2 { border-left: 4px solid #5ce1e6; padding-left: var(--space-3); color: #ffffff; }
+input[type="text"], input[type="number"], select, textarea { border: 1px solid #8a3a37; border-left: 3px solid #5ce1e6; background: #0f141b; }
+input:focus, select:focus, textarea:focus { background: #1e2630; }
+.menu { border: 1px solid #ff7a70; border-top: 3px solid #5ce1e6; }
+.menu-item:hover:not(.disabled) { box-shadow: inset 3px 0 #5ce1e6; }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-track { background: #0f141b; } ::-webkit-scrollbar-thumb { background: #b3423c; }
+::selection { background: #5ce1e6; color: #031a1c; }
+.overview h2, .overview h3 { color: var(--color-header-text); }
+.g-card { border: 1px solid #8a3a37; border-left: 3px solid #5ce1e6; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.g-box { border: 1px solid #8a3a37; border-top: 2px solid #ff7a70; }
+.g-area { opacity: .3; }
+.g-grid { stroke: #3a2a30; }
+@media (prefers-reduced-motion: no-preference) {
+  #titlebar::before { animation: cp-load 3.4s linear infinite; }
+  #titlebar .title::before { animation: cp-warn 1.6s ease-in-out infinite; }
+  .tab.active, .menu, .panel.active { animation: cp-in .2s ease-out; }
+  dialog[open] { animation: cp-in .24s ease-out; }
+  .tb:hover:not(:disabled) svg { animation: cp-glitch .25s steps(4); }
+  button { transition: background .14s ease, color .14s ease; }
+}

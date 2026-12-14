@@ -69,6 +69,11 @@ func main() {
 		Width:     1024,
 		Height:    728,
 		URL:       "/",
+
+		BackgroundType:   application.BackgroundTypeTranslucent,
+		BackgroundColour: application.RGBA{},
+		Windows:          application.WindowsWindow{BackdropType: application.Acrylic},
+		Mac:              application.MacWindow{Backdrop: application.MacBackdropTranslucent},
 	})
 	svc.SetFrameless(true)
 	svc.SetDesktop(true)

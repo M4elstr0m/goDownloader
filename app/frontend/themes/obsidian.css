@@ -1,0 +1,60 @@
+/* name: Obsidian
+   author: goDownloader
+   description: Calm violet and slate with serif headings, soft corners and gentle lifts. */
+:root {
+  color-scheme: dark;
+  --font-ui: "Inter", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+  --font-serif: "Cormorant Garamond", "Playfair Display", "Noto Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace;
+  --font-size: 13px; --font-size-small: 11px; --font-size-title: 14px;
+  --radius-1: 6px; --radius-2: 10px;
+  --titlebar-height: 34px; --row-height: 26px;
+  --color-window: #1e202c; --color-surface: #252733; --color-surface-alt: #31323e;
+  --color-header: #60519b; --color-header-text: #ffffff;
+  --color-text: #e6e7f2; --color-text-muted: #bfc0d1; --color-text-disabled: #6e7087;
+  --color-border: #3d3f4f; --color-border-strong: #8d82c8;
+  --color-button: #31323e; --color-button-hover: #3d3f4f; --color-button-active: #494b5d;
+  --color-tab: #1e202c; --color-tab-active: #31323e;
+  --color-row-hover: #2c2e3b; --color-row-selected: #44396f; --color-package-row: #2a2c39;
+  --color-accent: #8f80d6; --color-accent-text: #14122a;
+  --color-success: #7fdcae; --color-warning: #f0cf7a; --color-danger: #ff9aa5;
+  --color-progress-track: #252733; --color-progress-fill: #60519b; --color-progress-done: #2f7a5e; --color-progress-text: #ffffff;
+  --color-focus: #bfc0d1;
+  --color-menu-bg: #2a2c39; --color-menu-hover: #44396f;
+  --shadow-menu: 0 10px 28px rgba(0, 0, 0, .45); --shadow-dialog: 0 18px 60px rgba(0, 0, 0, .55);
+  --color-overlay: rgba(18, 19, 28, .78);
+  --color-icon: #bfc0d1; --color-icon-accent: #8f80d6; --color-icon-danger: #ff9aa5; --color-icon-ok: #7fdcae;
+  --color-icon-paper: #31323e; --color-icon-folder: #8f80d6; --color-icon-folder-stroke: #8f80d6;
+}
+@keyframes ob-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ob-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+html[data-theme="obsidian"] body { background: radial-gradient(90% 70% at 80% 0, #2a2750 0, #1e202c 55%) fixed; }
+h2, h3, #titlebar .title, dialog h2, .overview h2, .overview h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: .02em; }
+#titlebar .title { font-size: 16px; font-style: italic; }
+#titlebar { background: linear-gradient(90deg, #60519b, #4a3f7d); }
+th { font-size: var(--font-size-small); letter-spacing: .1em; text-transform: uppercase; background: #4a3f7d; color: #ffffff; }
+button { border-radius: 10px; border: 1px solid #3d3f4f; transition: transform .14s ease, background .14s ease; }
+button:hover:not(:disabled) { transform: translateY(-1px); border-color: #8d82c8; }
+.tb { border-radius: 8px; }
+.tab { border-radius: 10px 10px 0 0; border: 1px solid #3d3f4f; border-bottom: 0; }
+.tab.active { background: #31323e; box-shadow: inset 0 2px #8f80d6; }
+.panel, .settings-body, .overview { border: 1px solid #3d3f4f; border-radius: 12px; }
+.bar { border-radius: 999px; border: 1px solid #3d3f4f; overflow: hidden; }
+.bar i { background-image: linear-gradient(90deg, #60519b, #8f80d6); background-color: var(--color-progress-fill); }
+.bar.done i { background-image: none; background-color: var(--color-progress-done); }
+dialog { border: 1px solid #3d3f4f; border-radius: 16px; background: #252733; }
+input[type="text"], input[type="number"], select, textarea { border: 1px solid #3d3f4f; border-radius: 8px; background: #1e202c; }
+input:focus, select:focus, textarea:focus { border-color: #8f80d6; }
+.menu { border: 1px solid #3d3f4f; border-radius: 10px; }
+.menu-item:hover:not(.disabled) { border-radius: 6px; }
+tr.row.selected td:first-child { box-shadow: inset 3px 0 #8f80d6; }
+::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-track { background: #1e202c; } ::-webkit-scrollbar-thumb { background: #4a4c60; border-radius: 6px; }
+::selection { background: #60519b; color: #ffffff; }
+.g-card { border: 1px solid #3d3f4f; border-radius: 12px; }
+.g-box { border: 1px solid #3d3f4f; border-radius: 12px; }
+.g-area { opacity: .3; }
+.g-grid { stroke: #31323e; }
+@media (prefers-reduced-motion: no-preference) {
+  .tab.active, .menu, .panel.active { animation: ob-in .22s ease-out; }
+  dialog[open] { animation: ob-in .26s ease-out; }
+}
