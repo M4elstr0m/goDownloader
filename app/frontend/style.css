@@ -143,3 +143,4 @@ table.plain td { border-bottom: 1px solid var(--color-border); }
 #promptInput { height: auto; }
 :root { --default-contextmenu: hide; }
 .menu-item .mi svg { width: 16px; height: 16px; }
+.host-icon { vertical-align: middle; margin-right: var(--space-2); }
