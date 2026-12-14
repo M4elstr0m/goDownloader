@@ -64,8 +64,8 @@ func TestBuildExpansionEnablesOnlyTheBestAndNamesTheFiles(t *testing.T) {
 			on = append(on, it.Name)
 		}
 	}
-	if len(on) != 1 || !strings.Contains(on[0], "[720p].mp4") {
-		t.Fatalf("the best file with sound and picture must be the only one on: %v", on)
+	if len(on) != 2 || !strings.Contains(on[0], "[1080p video only]") || !strings.Contains(on[1], "[audio") {
+		t.Fatalf("a better video-only file wins over the muxed one and comes with the best audio: %v", on)
 	}
 	if exp.Items[0].Kind != plugin.KindMuxed {
 		t.Fatalf("muxed files come first: %+v", exp.Items[0])

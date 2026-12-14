@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 463 | 673 |
+| hoster | 1136 | 471 | 665 |
 | decrypter | 660 | 140 | 520 |
-| **total** | **1796** | **603** | **1193** |
+| **total** | **1796** | **611** | **1185** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -181,9 +181,9 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | DeviantArtCom | deviantart.com |  |  |
 | hoster | DigitalcomicmuseumCom | digitalcomicmuseum.com |  |  |
 | hoster | DirectHTTP |  | directhttp |  |
-| hoster | DirectUploadNet | directupload.eu, directupload.net |  |  |
+| hoster | DirectUploadNet | directupload.eu, directupload.net | recipes |  |
 | hoster | DirtyshipCom | dirtyship.com | recipes |  |
-| hoster | DiskYandexNet | disk.yandex.com, disk.yandex.net, disk.yandex.ru |  | blocked (B9) |
+| hoster | DiskYandexNet | disk.yandex.com, disk.yandex.net, disk.yandex.ru | recipes |  |
 | hoster | DlFileCom | dl-file.com | xfilesharing |  |
 | hoster | DliveTv | dlive.tv |  |  |
 | hoster | DluploadCom | dlsharefile.com, dlupload.com, khabarbabal.online |  |  |
@@ -194,7 +194,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | DoodriveCom | doodrive.com |  |  |
 | hoster | DoodstreamCom | all3do.com, d-s.io, d0000d.com, d000d.com ... | xfilesharing |  |
 | hoster | DosyaCo | dosya.co | xfilesharing |  |
-| hoster | DosyaTc | dosya.tc |  |  |
+| hoster | DosyaTc | dosya.tc | recipes |  |
 | hoster | DosyauploadCom | dosyaupload.com | yetishare |  |
 | hoster | DoubleJNetAu | doublej.net.au |  |  |
 | hoster | DouploadsNet | douploads.com, douploads.me, douploads.net | xfilesharing |  |
@@ -209,7 +209,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | DriveSgpediaCom | drive.sgpedia.com | yetishare |  |
 | hoster | DropboxCom | dropbox.com | dropbox |  |
 | hoster | DroploadIo | dr0pstream.com, dropload.co, dropload.io, dropload.pro ... | xfilesharing |  |
-| hoster | DropmefilesCom | dropmefiles.com |  |  |
+| hoster | DropmefilesCom | dropmefiles.com | recipes |  |
 | hoster | DropmefilesComUa | dropmefiles.com.ua, dropmefiles.net, dropmefiles.top |  |  |
 | hoster | DropnshareMe | dropnshare.me |  |  |
 | hoster | DropxTo | dropx.to |  |  |
@@ -283,7 +283,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | File2HostCom | f2h.io |  |  |
 | hoster | File4GoCom | file4go.net |  |  |
 | hoster | FileAl | 1f.al, file.al | xfilesharing |  |
-| hoster | FileBigNet | filebig.net |  |  |
+| hoster | FileBigNet | filebig.net | recipes |  |
 | hoster | FileBitPl | filebit.pl |  |  |
 | hoster | FileBoomMe |  |  |  |
 | hoster | FileDitchCom | embedditch.st, fileditch.com, fileditchfiles.me, fileditchfiles.st ... |  |  |
@@ -296,7 +296,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | FileSystem |  |  |  |
 | hoster | FileUploadDotnet | file-upload.net |  |  |
 | hoster | FileaxaCom | fileaxa.com | xfilesharing |  |
-| hoster | FilebinNet | filebin.net |  |  |
+| hoster | FilebinNet | filebin.net | recipes |  |
 | hoster | FilebladeCom | fileblade.com | xfilesharing |  |
 | hoster | FilecatNet | filecat.net |  |  |
 | hoster | FileddCom | filedd.com | xfilesharing |  |
@@ -813,7 +813,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | SendNow | send.cm, send.now, sendit.cloud, tusfiles.com ... | xfilesharing |  |
 | hoster | SendgbCom | sendgb.com |  |  |
 | hoster | SendspaceCom | sendspace.com |  |  |
-| hoster | SendvidCom | sendvid.com |  |  |
+| hoster | SendvidCom | sendvid.com | recipes |  |
 | hoster | ServePornCom | drpornofilme.com, filmikiporno.tv, heureporno.com, koloporno.com ... |  |  |
 | hoster | ServusCom | pm-wissen.com, servus.com, servustv.com |  |  |
 | hoster | SevenTwoDjCom | 72dj.com |  |  |
@@ -904,7 +904,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | ThotpornTv | thotporn.tv |  |  |
 | hoster | ThreeADiskCom | 3adisk.com |  |  |
 | hoster | ThunderNewsCom | thundernews.com | nzb (generic Usenet provider) |  |
-| hoster | Ti1caCom | ti1ca.com |  |  |
+| hoster | Ti1caCom | ti1ca.com | recipes |  |
 | hoster | TiktokCom | tiktok.com |  | blocked (B9) |
 | hoster | TitulkyCom | titulky.com |  |  |
 | hoster | TktubeCom | tktube.com | kvs |  |

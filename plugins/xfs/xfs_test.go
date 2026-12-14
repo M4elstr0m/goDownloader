@@ -62,17 +62,24 @@ func newSite(t *testing.T, mode string) (*site, *Hoster) {
 				return
 			}
 			captchaHTML := `<img src="/captchas/1.png"><input name="code">`
+			if s.mode == "turnstile" {
+				captchaHTML = `<div class="cf-turnstile" data-sitekey="0x4AAAAAAAAAAAAAAAAAAAAA"></div>`
+			}
 			if s.mode == "recaptcha" {
 				captchaHTML = `<div class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div>`
 			}
 			fmt.Fprintf(w, `<html><span id="countdown_str">Wait <span class="seconds">3</span> seconds</span><form method="POST"><input type="hidden" name="op" value="download2"><input type="hidden" name="id" value="%s"><input type="hidden" name="rand" value="r4nd0m">%s<button name="btn">Create Download Link</button></form></html>`, id, captchaHTML)
 		case "download2":
+			if s.mode == "turnstile" && r.PostForm.Get("cf-turnstile-response") != "TOKEN-OK" {
+				fmt.Fprint(w, `<html>Wrong captcha</html>`)
+				return
+			}
 			if s.mode == "recaptcha" {
 				if r.PostForm.Get("g-recaptcha-response") != "TOKEN-OK" {
 					fmt.Fprint(w, `<html>Wrong captcha</html>`)
 					return
 				}
-			} else {
+			} else if s.mode != "turnstile" {
 				if s.wrongOnce && s.mode == "wrongfirst" {
 					s.wrongOnce = false
 					fmt.Fprintf(w, `<html>Wrong captcha<span id="countdown_str"><span>1</span></span><form method="POST"><input type="hidden" name="op" value="download2"><input type="hidden" name="id" value="%s"><img src="/captchas/1.png"></form></html>`, id)
@@ -196,6 +203,20 @@ func TestRecaptchaGoesThroughTheBroker(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(sv.challenges) != 1 || sv.challenges[0].Kind != "recaptcha2" || sv.challenges[0].SiteKey != "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI" {
+		t.Fatalf("%+v", sv.challenges)
+	}
+}
+
+func TestTurnstileGoesThroughTheBroker(t *testing.T) {
+	s, h := newSite(t, "turnstile")
+	h.Sleep = func(context.Context, time.Duration) error { return nil }
+	sv := &solver{}
+	src := u(s.srv.URL + "/abcdefghijkl")
+	r, _ := h.Resolve(context.Background(), http.DefaultClient, src)
+	if _, err := h.Link(ctxWith(sv), http.DefaultClient, src, r); err != nil {
+		t.Fatal(err)
+	}
+	if len(sv.challenges) != 1 || sv.challenges[0].Kind != "turnstile" || sv.challenges[0].SiteKey != "0x4AAAAAAAAAAAAAAAAAAAAA" {
 		t.Fatalf("%+v", sv.challenges)
 	}
 }

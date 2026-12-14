@@ -246,7 +246,11 @@ func (h *Hoster) wait(ctx context.Context, page string) error {
 func (h *Hoster) solveCaptcha(ctx context.Context, c *http.Client, page, base string, f *form) error {
 	if m := sitekeyRe.FindStringSubmatch(page); m != nil {
 		kind, field := "recaptcha2", "g-recaptcha-response"
-		if strings.Contains(strings.ToLower(page), "h-captcha") || strings.Contains(strings.ToLower(page), "hcaptcha.com") {
+		lower := strings.ToLower(page)
+		switch {
+		case strings.Contains(lower, "cf-turnstile") || strings.Contains(lower, "challenges.cloudflare.com/turnstile"):
+			kind, field = "turnstile", "cf-turnstile-response"
+		case strings.Contains(lower, "h-captcha") || strings.Contains(lower, "hcaptcha.com"):
 			kind, field = "hcaptcha", "h-captcha-response"
 		}
 		token, err := captcha.Solve(ctx, captcha.Challenge{Host: hostOf(base), Kind: kind, SiteKey: m[1], Page: base, Prompt: "Solve the captcha to continue"})

@@ -90,7 +90,9 @@ func (h *Hoster) getClient(ctx context.Context) (*at.Client, error) {
 		dialer := &net.Dialer{LocalAddr: &net.TCPAddr{IP: net.ParseIP(bindIP)}, Timeout: 15 * time.Second}
 		cfg.HTTPDialContext = dialer.DialContext
 		cfg.TrackerDialContext = dialer.DialContext
-		listen := func(string, string) (net.PacketConn, error) { return net.ListenPacket("udp4", net.JoinHostPort(bindIP, "0")) }
+		listen := func(string, string) (net.PacketConn, error) {
+			return net.ListenPacket("udp4", net.JoinHostPort(bindIP, "0"))
+		}
 		cfg.TrackerListenPacket = listen
 		cfg.ListenPacket = listen
 		cfg.DialForPeerConns = false

@@ -18,6 +18,7 @@ var widgetScripts = map[string]struct {
 }{
 	"recaptcha2": {"https://www.google.com/recaptcha/api.js?render=explicit&onload=onCaptchaLoad", "https://www.google.com https://www.gstatic.com https://www.recaptcha.net", `grecaptcha.render('box', {sitekey: SITEKEY, callback: done})`},
 	"hcaptcha":   {"https://js.hcaptcha.com/1/api.js?render=explicit&onload=onCaptchaLoad", "https://js.hcaptcha.com https://*.hcaptcha.com https://hcaptcha.com", `hcaptcha.render('box', {sitekey: SITEKEY, callback: done})`},
+	"turnstile":  {"https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onCaptchaLoad", "https://challenges.cloudflare.com", `turnstile.render('#box', {sitekey: SITEKEY, callback: done})`},
 }
 
 func (s *Service) SetCaptchaScriptBase(base string) { s.captchaScript = base }

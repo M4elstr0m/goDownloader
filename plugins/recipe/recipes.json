@@ -7526,5 +7526,325 @@
    "file": "https://directupload.net/down/d/1234/abc_def.htm",
    "name": "holiday.jpg"
   }
+ },
+ {
+  "name": "sendvid",
+  "class": "SendvidCom",
+  "hosts": [
+   "sendvid.com"
+  ],
+  "match": "sendvid\\.com/(?:embed/)?([A-Za-z0-9]+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://sendvid.com/api/v1/videos/{id1}/status.json"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "get",
+    "url": "https://sendvid.com/{id1}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "re",
+    "in": "body",
+    "re": "name=\"twitter:title\" content=\"([^<>\"]*?)\"",
+    "alt": [
+     "name=\"og:title\" content=\"([^<>\"]*?)\""
+    ],
+    "var": "title",
+    "decode": "html",
+    "optional": true
+   },
+   {
+    "op": "re",
+    "in": "body",
+    "re": "<source src=\"(?:https?:)?//([^<>\"]*?)\"",
+    "var": "src"
+   },
+   {
+    "op": "file",
+    "url": "https://{src}",
+    "name": "{title}.mp4"
+   }
+  ],
+  "test": {
+   "url": "https://sendvid.com/abc123x",
+   "pages": {
+    "/api/v1/videos/abc123x/status.json": "{\"status\":\"ok\"}",
+    "/abc123x": "<meta name=\"twitter:title\" content=\"My &amp; Clip\"><video><source src=\"//videos.sendvid.com/abc.mp4\" type=\"video/mp4\"></video>"
+   },
+   "file": "https://videos.sendvid.com/abc.mp4",
+   "name": "My & Clip.mp4"
+  }
+ },
+ {
+  "name": "ti1ca",
+  "class": "Ti1caCom",
+  "hosts": [
+   "ti1ca.com"
+  ],
+  "match": "ti1ca\\.com/[a-z0-9]+\\-[^<>\"]*?\\.html",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*Le fichier n'existe pas ou|>\\s*Le fichier a été supprimé"
+   },
+   {
+    "op": "re",
+    "in": "url",
+    "re": "ti1ca\\.com/[a-z0-9]+\\-([^<>\"]*?)\\.html",
+    "var": "n0"
+   },
+   {
+    "op": "replace",
+    "in": "n0",
+    "re": "-",
+    "value": " ",
+    "var": "n"
+   },
+   {
+    "op": "re",
+    "in": "body",
+    "re": "\"(https?://[^/]+/get/[^<>\"]*?)\"",
+    "var": "dl"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{n}"
+   }
+  ],
+  "test": {
+   "url": "https://ti1ca.com/ab12cd-my-file.zip.html",
+   "pages": {
+    "/ab12cd-my-file.zip.html": "<a href=\"https://srv1.ti1ca.com/get/ab12cd/x\">go</a>"
+   },
+   "file": "https://srv1.ti1ca.com/get/ab12cd/x",
+   "name": "my file.zip"
+  }
+ },
+ {
+  "name": "dropmefiles.com",
+  "class": "DropmefilesCom",
+  "hosts": [
+   "dropmefiles.com"
+  ],
+  "match": "dropmefiles\\.com/([A-Za-z0-9]{3,})",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~due to ending of the share period|due to exceeding the limit|class=\"fileCount\">0</div>|>\\s*Files were<br />deleted<"
+   },
+   {
+    "op": "re",
+    "in": "body",
+    "re": "download_btn dragout start_dl_btn.+?data-downloadurl=\"([^\"]+)\"",
+    "var": "src",
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "in": "src",
+    "re": "^[^:]*:([^:]+):https?",
+    "var": "n"
+   },
+   {
+    "op": "re",
+    "in": "src",
+    "re": "(https?.+)",
+    "var": "dl"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{n}"
+   }
+  ],
+  "test": {
+   "url": "https://dropmefiles.com/AbC12",
+   "pages": {
+    "/AbC12": "<a class=\"download_btn dragout start_dl_btn\" href=\"#\" data-downloadurl=\"application/zip:my.zip:https://dl.dropmefiles.com/AbC12/my.zip\">"
+   },
+   "file": "https://dl.dropmefiles.com/AbC12/my.zip",
+   "name": "my.zip"
+  }
+ },
+ {
+  "name": "filebig.net",
+  "class": "FileBigNet",
+  "hosts": [
+   "filebig.net"
+  ],
+  "match": "filebig\\.net/files/([A-Za-z0-9]+)",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>File not found<|>File has been deleted"
+   },
+   {
+    "op": "re",
+    "in": "body",
+    "re": "<p>File: <strong>([^<>\"]*?)</strong>",
+    "alt": [
+     "<title>Download ([^<>\"]*?) file</title>"
+    ],
+    "var": "n",
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "in": "body",
+    "re": "type=\"hidden\" name=\"t\" value=\"([^<>\"]*?)\"",
+    "var": "t"
+   },
+   {
+    "op": "file",
+    "url": "https://www.filebig.net/files/{id1}?t={t}",
+    "name": "{n}"
+   }
+  ],
+  "test": {
+   "url": "https://www.filebig.net/files/Ab12",
+   "pages": {
+    "/files/Ab12": "<p>File: <strong>doc.pdf</strong></p><input type=\"hidden\" name=\"t\" value=\"tok123\">"
+   },
+   "file": "https://www.filebig.net/files/Ab12?t=tok123",
+   "name": "doc.pdf"
+  }
+ },
+ {
+  "name": "dosya.tc",
+  "class": "DosyaTc",
+  "hosts": [
+   "dosya.tc"
+  ],
+  "match": "dosya\\.tc/[^/?#]+\\.html",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>Dosya bulunamad|>Dosya bulunamadi"
+   },
+   {
+    "op": "re",
+    "in": "body",
+    "re": "<td><b>Dosya Adı(?:/File Name)?</b></td>\\s+<td><b>([^<>\"]*?)</b></td>",
+    "alt": [
+     "<b>Dosya Adi/File Name</b></td> <td><b>([^<>\"]*?)</b></td>",
+     "Dosya Adı : <span>([^<>\"]*?)</span>"
+    ],
+    "var": "n",
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "in": "body",
+    "re": "window\\.open\\(\"(https?://[^\"]*dosya.*?)\"",
+    "alt": [
+     "<a href=\"([^\"]+)\" id=\"download\""
+    ],
+    "var": "dl"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{n}"
+   }
+  ],
+  "test": {
+   "url": "https://dosya.tc/abc123.html",
+   "pages": {
+    "/abc123.html": "<td><b>Dosya Adı</b></td>\n <td><b>rapor.zip</b></td> <script>window.open(\"https://s1.dosya.tc/dl/abc123\")</script>"
+   },
+   "file": "https://s1.dosya.tc/dl/abc123",
+   "name": "rapor.zip"
+  }
+ },
+ {
+  "name": "yandex-disk",
+  "class": "DiskYandexNet",
+  "hosts": [
+   "yadi.sk",
+   "disk.yandex.com",
+   "disk.yandex.ru",
+   "disk.yandex.by",
+   "disk.yandex.kz",
+   "disk.yandex.uz",
+   "disk.yandex.com.tr"
+  ],
+  "match": "/(?:i|d)/[A-Za-z0-9_-]+",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://cloud-api.yandex.net/v1/disk/public/resources?public_key={enc:url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "json",
+    "in": "body",
+    "path": "name",
+    "var": "n"
+   },
+   {
+    "op": "json",
+    "in": "body",
+    "path": "file",
+    "var": "dl"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{n}"
+   }
+  ],
+  "test": {
+   "url": "https://disk.yandex.com/i/AbC-123_x",
+   "pages": {
+    "/v1/disk/public/resources?public_key=https%3A%2F%2Fdisk.yandex.com%2Fi%2FAbC-123_x": "{\"type\":\"file\",\"name\":\"photo.jpg\",\"size\":1234,\"file\":\"https://downloader.disk.yandex.ru/disk/abc/photo.jpg\"}"
+   },
+   "file": "https://downloader.disk.yandex.ru/disk/abc/photo.jpg",
+   "name": "photo.jpg"
+  }
  }
 ]

@@ -44,7 +44,7 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 
 ## Known gaps (only things that cannot be done from here)
 - macOS UI binary: needs a Mac (CGO and Xcode). The Windows UI is cross-built, Linux builds natively.
-- GoFile (client identity check), Twitter/X, Twitch, TikTok, YouTube, SoundCloud and Reddit live use: blocked.md B7 and B9. SoundCloud, Mega, XFileSharing, YetiShare, paste sites and Bandcamp are only verified against fake sites.
+- GoFile (client identity check), Twitter/X, Twitch, TikTok, SoundCloud and Reddit live use: blocked.md B7 and B9. SoundCloud, Mega, XFileSharing, YetiShare, paste sites and Bandcamp are only verified against fake sites.
 - Mega MAC integrity check (cannot be verified without a real file). Mega folders are implemented and tested against a fake API only.
 - reCAPTCHA keys bound to a site's domain only work where the vendor allows our origin.
 - Instagram and Facebook need a login.
@@ -59,6 +59,7 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 - Hosters: Rapidgator and Nitroflare API plugins, upload.ee recipe (`plugins.md`).
 - Torrent plugin (magnet and .torrent) with VPN interface binding tested against a local seeder.
 - Keep2Share free download (picture captcha + wait), filebin and directupload recipes, `blocked.md` rewritten.
+- YouTube natively (`plugins/youtube`, port of the original helper, player script in goja), Cloudflare Turnstile in the captcha window (`captcha.md`), liveness check of the uncovered hosters (`hoster-status.md`), recipes for sendvid, ti1ca, dropmefiles, filebig, dosya.tc and Yandex Disk.
 - New version popup (Upgrade or Later, back at the next start) and 6-hourly update check; license changed to AGPLv3 (ADR 0018).
 - Dependencies upgraded to latest (Wails 3.1.0, all modules); no npm packages exist, the frontend is plain JS.
 - Security pass (see `security.md`): web mode access token, API deny list, cross-site and header checks, UPnP address limits, updater host and key rules, program files not opened, dependency CVEs fixed, two data races fixed.
@@ -66,7 +67,7 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 ## Next
 1. Engine: packagizer and link filters, proxies, log view, tray, autostart on launch, folder picker.
 2. More plugins by fame (list above). Each one: read `upstream/trunk/src/jd/plugins/hoster/<Name>.java`, port the URL patterns and API flow, offline `httptest` test, row in `plugins.md`.
-3. reCAPTCHA in the captcha window (embedded page), then YouTube with HLS/DASH and ffmpeg.
+3. Browser window captcha (Turnstile, reCAPTCHA, hCaptcha on the real page), YouTube playlists and DASH muxing with ffmpeg.
 
 ## Resume here
 Read `CLAUDE.md`, `blocked.md`, then item 1 or 2 above. Everything is merged to `main` except what `git status` and `gh pr list` show. Before UI work run `just test-ui` to see that the harness works on this machine (needs chromium).
