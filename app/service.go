@@ -77,6 +77,7 @@ type Service struct {
 	schedLast map[int]string
 	opener    func(string) error
 	quitter   func()
+	cfgMu     sync.Mutex
 	rnd       func(int) int
 	promoCfg  *PromoConfig
 	power     func(string) error
@@ -219,7 +220,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 }
 
 func (s *Service) trackCompletions(ev engine.Event) {
-	if ev.Kind != engine.EventState || s.notify == nil {
+	if ev.Kind != engine.EventState || !s.hasNotifier() {
 		return
 	}
 	s.notifyMu.Lock()
@@ -262,11 +263,11 @@ func (s *Service) flushNotification() {
 	}
 	switch {
 	case failed == 0 && done == 1:
-		s.notify("Download finished", name)
+		s.notifyUpdate("Download finished", name)
 	case failed == 0:
-		s.notify("Downloads finished", fmt.Sprintf("%d downloads finished", done))
+		s.notifyUpdate("Downloads finished", fmt.Sprintf("%d downloads finished", done))
 	default:
-		s.notify("Downloads finished with errors", fmt.Sprintf("%d finished, %d failed", done, failed))
+		s.notifyUpdate("Downloads finished with errors", fmt.Sprintf("%d finished, %d failed", done, failed))
 	}
 }
 
@@ -381,7 +382,11 @@ func (s *Service) SetSettings(in engine.Settings) engine.Settings {
 	return out
 }
 
-func (s *Service) SetNotifier(f func(title, body string)) { s.notify = f }
+func (s *Service) SetNotifier(f func(title, body string)) {
+	s.cfgMu.Lock()
+	s.notify = f
+	s.cfgMu.Unlock()
+}
 
 func (s *Service) SetFolderPicker(p FolderPicker) { s.picker = p }
 
@@ -394,10 +399,20 @@ func (s *Service) PickFolder(current string) (string, error) {
 	return s.picker(current)
 }
 
-func (s *Service) SetUpdater(c *updater.Client) { s.upd = c }
+func (s *Service) SetUpdater(c *updater.Client) {
+	s.cfgMu.Lock()
+	s.upd = c
+	s.cfgMu.Unlock()
+}
+
+func (s *Service) updater() *updater.Client {
+	s.cfgMu.Lock()
+	defer s.cfgMu.Unlock()
+	return s.upd
+}
 
 func (s *Service) CheckUpdate(ctx context.Context) (updater.Info, error) {
-	info, rel, err := s.upd.Check(ctx)
+	info, rel, err := s.updater().Check(ctx)
 	if err != nil {
 		return info, err
 	}
@@ -409,7 +424,7 @@ func (s *Service) ApplyUpdate(ctx context.Context) ([]string, error) {
 	if s.updRel == nil {
 		return nil, errors.New("check for updates first")
 	}
-	return s.upd.Apply(ctx, s.updRel)
+	return s.updater().Apply(ctx, s.updRel)
 }
 
 func (s *Service) Log() []string { return s.eng.Log() }
@@ -481,4 +496,10 @@ func (s *Service) VerifyPar2(id int) (string, error) {
 	}
 	fmt.Fprintf(&b, "Recovery blocks available: %d", r.Recovery)
 	return b.String(), nil
+}
+
+func (s *Service) hasNotifier() bool {
+	s.cfgMu.Lock()
+	defer s.cfgMu.Unlock()
+	return s.notify != nil
 }
