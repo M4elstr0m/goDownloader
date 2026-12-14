@@ -13,8 +13,10 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
+	"godownloader"
 	"godownloader/app"
 	"godownloader/updater"
 )
@@ -55,6 +57,7 @@ func main() {
 		Description: "Download manager (unofficial, not affiliated with AppWork)",
 		Services:    []application.Service{application.NewService(svc), application.NewService(notes)},
 		Assets:      application.AssetOptions{Handler: svc.AssetHandler(application.AssetFileServerFS(sub))},
+		Icon:        godownloader.Icon,
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
 	win := a.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -66,7 +69,15 @@ func main() {
 	svc.SetNotifier(func(title, body string) {
 		notes.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("godl-%d", time.Now().UnixNano()), Title: title, Body: body})
 	})
-	svc.SetQuitter(a.Quit)
+	quitting := false
+	svc.SetQuitter(func() { quitting = true; a.Quit() })
+	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if quitting || !svc.Settings().CloseToTray {
+			return
+		}
+		e.Cancel()
+		win.Hide()
+	})
 	setupTray(a, win, svc)
 	svc.RunClipboard(context.Background(), a.Clipboard.Text, time.Second)
 	if err := a.Run(); err != nil {

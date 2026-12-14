@@ -77,6 +77,8 @@ type Service struct {
 	schedLast map[int]string
 	opener    func(string) error
 	quitter   func()
+	rnd       func(int) int
+	promoCfg  *PromoConfig
 	power     func(string) error
 	inhibit   Inhibitor
 	awake     awakeState
@@ -144,7 +146,7 @@ func NewService(version string, p Paths) (*Service, error) {
 }
 
 func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, error) {
-	settings := engine.Settings{DownloadDir: p.Downloads, MaxParallel: 3, Chunks: 1}
+	settings := engine.Settings{DownloadDir: p.Downloads, MaxParallel: 3, Chunks: 1, CloseToTray: true}
 	settingsPath := filepath.Join(p.Config, "settings.json")
 	if b, err := os.ReadFile(settingsPath); err == nil {
 		json.Unmarshal(b, &settings)

@@ -116,6 +116,7 @@ function menus() {
       { icon: "file", label: "Create a Log", action: openLog },
       { icon: "update", label: "Find Updates", action: openUpdate },
       "-",
+      { icon: "help", label: "Credits", action: openCredits },
       { icon: "help", label: "About goDownloader", action: openAbout },
     ],
   };
@@ -461,6 +462,49 @@ async function runExtract() {
   }
 }
 
+const openLink = (url) => call("OpenURL", url).catch(err);
+
+async function openCredits() {
+  const p = await call("Promo");
+  $("creditsAuthor").textContent = `${p.author.name}: ${p.author.bio}`;
+  const g = $("creditsGithub");
+  g.textContent = p.author.github;
+  g.dataset.url = p.author.github;
+  $("creditsProjects").innerHTML = (p.projects || []).length
+    ? p.projects.map((x) => `<li><a href="#" data-url="${esc(x.url)}">${esc(x.name)}</a>: ${esc(x.description)}</li>`).join("")
+    : "<li>More coming soon.</li>";
+  $("creditsDialog").showModal();
+}
+
+async function startPromo() {
+  const p = await call("Promo");
+  const banner = $("sponsorBanner");
+  if (p.sponsor?.enabled) {
+    banner.innerHTML = `<a href="#" data-url="${esc(p.sponsor.url)}">${esc(p.sponsor.text)}</a> <button data-testid="sponsor-close">x</button>`;
+    banner.hidden = false;
+  }
+  const project = await call("PromoTick");
+  if (!project) return;
+  $("promoName").textContent = project.name;
+  $("promoText").textContent = project.description;
+  $("promoOpen").dataset.url = project.url;
+  $("promoDialog").showModal();
+}
+
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-url]");
+  if (a) {
+    e.preventDefault();
+    openLink(a.dataset.url);
+  }
+  if (e.target.matches("[data-testid=sponsor-close]")) $("sponsorBanner").hidden = true;
+});
+$("creditsClose").onclick = () => $("creditsDialog").close();
+$("promoClose").onclick = async () => {
+  if ($("promoOff").checked) await saveSettings({ promoOff: true });
+  $("promoDialog").close();
+};
+
 async function openAbout() {
   const a = await call("About");
   $("aboutVersion").textContent = a.version;
@@ -519,5 +563,6 @@ start().then(() => {
   applyTheme(store.settings.theme);
   renderAll();
   renderSettingsNow();
+  startPromo().catch(() => {});
 });
 window.__godl = { store, currentTab };

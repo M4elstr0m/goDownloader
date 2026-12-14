@@ -123,6 +123,8 @@ type Settings struct {
 	WatchDir          string           `json:"watchDir"`
 	AfterDownloads    string           `json:"afterDownloads"`
 	KeepAwake         bool             `json:"keepAwake"`
+	CloseToTray       bool             `json:"closeToTray"`
+	PromoOff          bool             `json:"promoOff"`
 	Schedules         []ScheduleRule   `json:"schedules"`
 	ClipboardMonitor  bool             `json:"clipboardMonitor"`
 	UsenetHost        string           `json:"usenetHost"`

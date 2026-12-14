@@ -27,7 +27,7 @@ func setupTray(a *application.App, win *application.WebviewWindow, svc *app.Serv
 	menu.Add("Start downloads").OnClick(func(*application.Context) { svc.Start() })
 	menu.Add("Stop downloads").OnClick(func(*application.Context) { svc.Stop() })
 	menu.AddSeparator()
-	menu.Add("Quit").OnClick(func(*application.Context) { a.Quit() })
+	menu.Add("Quit").OnClick(func(*application.Context) { svc.Quit() })
 	tray.SetMenu(menu)
 
 	go func() {

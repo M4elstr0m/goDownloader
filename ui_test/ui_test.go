@@ -17,6 +17,7 @@ import (
 
 	"github.com/chromedp/chromedp"
 
+	"godownloader/app"
 	"godownloader/engine"
 	"godownloader/reconnect"
 	"godownloader/updater"
@@ -1058,5 +1059,44 @@ func TestPropertiesCommentAndBackup(t *testing.T) {
 	out, err := p.svc.Backup()
 	if err != nil || !strings.Contains(out, "my note") || !strings.Contains(out, "downloadDir") {
 		t.Fatalf("%v %s", err, out)
+	}
+}
+
+func TestCreditsSponsorBannerAndProjectPopup(t *testing.T) {
+	p := newPage(t)
+	var cfg app.PromoConfig
+	cfg.Author.Name, cfg.Author.GitHub, cfg.Author.Bio = "Dev", "https://github.com/M4elstr0m", "maker"
+	cfg.Sponsor.Enabled, cfg.Sponsor.Text, cfg.Sponsor.URL = true, "Sponsor us", "https://github.com/M4elstr0m"
+	cfg.Projects = []app.PromoProject{{Name: "Cool Tool", Description: "does cool things", URL: "https://github.com/M4elstr0m/cool"}}
+	cfg.EveryStarts = 1
+	p.svc.SetPromoConfig(cfg)
+	opened := make(chan string, 4)
+	p.svc.SetOpener(func(u string) error { opened <- u; return nil })
+	p.eval(`location.reload(); true`, nil)
+	p.waitJS(`!document.querySelector('[data-testid=sponsor-banner]').hidden`)
+	p.waitJS(`document.querySelector('[data-testid=promo-dialog]').open && document.querySelector('#promoName').innerText === 'Cool Tool'`)
+	p.click("promo-open")
+	select {
+	case u := <-opened:
+		if u != "https://github.com/M4elstr0m/cool" {
+			t.Fatal(u)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("project link not opened")
+	}
+	p.click("promo-close")
+	p.waitJS(`!document.querySelector('[data-testid=promo-dialog]').open`)
+	p.click("menu-title-Help")
+	p.click("menu-Help-Credits")
+	p.waitJS(`document.querySelector('[data-testid=credits-dialog]').open && document.querySelector('[data-testid=credits-author]').innerText.includes('maker')`)
+	p.click("credits-github")
+	p.click("credits-close")
+	select {
+	case u := <-opened:
+		if u != "https://github.com/M4elstr0m" {
+			t.Fatal(u)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("github link not opened")
 	}
 }
