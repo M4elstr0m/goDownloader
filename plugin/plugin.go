@@ -25,6 +25,9 @@ type Resolved struct {
 	URL    string
 	Header http.Header
 	Hash   string
+	Kind   string
+
+	Disabled bool
 }
 
 type Expansion struct {

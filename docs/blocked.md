@@ -55,6 +55,7 @@ Old note (before the live test):
 - Reddit: anonymous requests get HTTP 403, an OAuth app registration is required.
 - Twitter/X, Twitch, TikTok, YouTube: upstream gets its access by lifting tokens and keys out of the sites' own web clients (guest tokens, bearer strings in scripts, player signatures). Running that against the live sites was refused by the safety classifier of this environment (the same happened for SoundCloud's client id, and GoFile's client identity), so these were not implemented or verified live. The SoundCloud plugin exists but was only tested against a fake site.
 - Instagram, Facebook: login required.
+- Update: YouTube, Twitch, TikTok, X and others can now be used through the optional yt-dlp plugin (`media.md`) when the user has yt-dlp installed. goDownloader itself still has no code that lifts tokens or deciphers player signatures.
 - Options: the maintainer decides per site whether to accept that risk and run the live tests themselves, or to use accounts and official APIs (Account Manager can hold the credentials).
 
 ## B10. Sites that answer plain HTTP clients with a bot challenge

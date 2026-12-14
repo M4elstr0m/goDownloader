@@ -77,7 +77,7 @@ type config struct {
 	} `json:"request"`
 }
 
-func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Resolved, error) {
+func (h *Hoster) fetch(ctx context.Context, c *http.Client, u *url.URL) (*config, string, error) {
 	id, hash := parse(u)
 	endpoint := h.ConfigBase + "/" + id + "/config"
 	if hash != "" {
@@ -85,27 +85,61 @@ func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plug
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	req.Header.Set("Referer", "https://vimeo.com/")
 	req.Header.Set("User-Agent", "godownloader/0.1")
 	resp, err := c.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer resp.Body.Close()
 	switch resp.StatusCode {
 	case http.StatusNotFound:
-		return nil, errors.New("video not found")
+		return nil, "", errors.New("video not found")
 	case http.StatusForbidden, http.StatusUnauthorized:
-		return nil, errors.New("this video is private or restricted to a domain, a login is required")
+		return nil, "", errors.New("this video is private or restricted to a domain, a login is required")
 	}
 	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("%d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
+		return nil, "", fmt.Errorf("%d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 	}
 	var cfg config
 	if err := json.NewDecoder(resp.Body).Decode(&cfg); err != nil {
-		return nil, fmt.Errorf("unexpected answer: %w", err)
+		return nil, "", fmt.Errorf("unexpected answer: %w", err)
+	}
+	return &cfg, id, nil
+}
+
+func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
+	if !plugin.WantsAllStreams(ctx) {
+		return nil, nil
+	}
+	cfg, id, err := h.fetch(ctx, c, u)
+	if err != nil {
+		return nil, err
+	}
+	title := cfg.Video.Title
+	if title == "" {
+		title = id
+	}
+	var streams []plugin.Stream
+	for i, p := range cfg.Request.Files.Progressive {
+		streams = append(streams, plugin.Stream{ID: fmt.Sprintf("p%d", i), Kind: plugin.KindMuxed, Container: "mp4", Width: p.Width, Height: p.Height, URL: p.URL})
+	}
+	hl := cfg.Request.Files.HLS
+	if cdn, ok := hl.CDNs[hl.Default]; ok && cdn.URL != "" && len(streams) == 0 {
+		streams = append(streams, plugin.Stream{ID: "hls", Kind: plugin.KindMuxed, Container: "ts", URL: cdn.URL})
+	}
+	if len(streams) == 0 {
+		return nil, errors.New("no downloadable stream (the video may be restricted)")
+	}
+	return plugin.BuildExpansion(title, streams), nil
+}
+
+func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Resolved, error) {
+	cfg, id, err := h.fetch(ctx, c, u)
+	if err != nil {
+		return nil, err
 	}
 	title := plugin.Sanitize(cfg.Video.Title)
 	if title == "" {

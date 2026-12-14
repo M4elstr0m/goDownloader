@@ -90,7 +90,7 @@ function cells(tab, l) {
   const bar = `<div class="bar ${l.state === "finished" ? "done" : ""}"><i style="width:${pct}%"></i><span>${pct.toFixed(2)} %</span></div>`;
   const avail = l.online ? "Online" : "Offline";
   return {
-    name: `<span class="cell-icon">${icon("file")}</span>${esc(l.name)}`,
+    name: `<span class="cell-icon" ${l.kind ? `data-kind="${esc(l.kind)}" title="${esc(l.kind)}"` : ""}>${icon(l.kind ? `k-${l.kind}` : "file") || icon("file")}</span>${esc(l.name)}`,
     size: bytes(l.size),
     host: hostIcon(l.host) + esc(l.host),
     conn: l.connections ? String(l.connections) : "",

@@ -1,7 +1,12 @@
 package uitest
 
 import (
+	"errors"
+	"net/url"
+
 	"context"
+	"godownloader/plugin"
+	"godownloader/plugins/all"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -344,5 +349,42 @@ func TestHistoryAndLinkHealthSettings(t *testing.T) {
 	}
 	if p.svc.Settings().RecheckHours != 12 {
 		t.Fatal("the recheck interval was not saved")
+	}
+}
+
+type uiMedia struct{}
+
+func (uiMedia) Name() string            { return "uimedia" }
+func (uiMedia) Matches(u *url.URL) bool { return u.Hostname() == "media.invalid" }
+func (uiMedia) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Resolved, error) {
+	return nil, errors.New("single")
+}
+func (uiMedia) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
+	return plugin.BuildExpansion("Clip", []plugin.Stream{
+		{Kind: plugin.KindMuxed, Height: 720, Container: "mp4", URL: "http://127.0.0.1:1/v720.mp4"},
+		{Kind: plugin.KindAudio, Bitrate: 128000, Container: "m4a", URL: "http://127.0.0.1:1/a.m4a"},
+		{Kind: plugin.KindImage, Width: 640, Height: 360, URL: "http://127.0.0.1:1/t.jpg"},
+	}), nil
+}
+
+func TestMediaFormatsAreOfferedAndShownWithKindIcons(t *testing.T) {
+	reg := all.Registry()
+	reg.Register(uiMedia{})
+	p := newPageWith(t, reg)
+	if _, err := p.svc.UpdateSettings(map[string]any{"mediaAll": true}); err != nil {
+		t.Fatal(err)
+	}
+	p.addLinks("https://media.invalid/watch?v=1")
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 3`)
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link .cell-icon[data-kind]').length === 3`)
+	var kinds []string
+	p.eval(`[...document.querySelectorAll('#panel-grabber tr.link .cell-icon[data-kind]')].map(e => e.dataset.kind).sort()`, &kinds)
+	if strings.Join(kinds, ",") != "audio,image,muxed" {
+		t.Fatalf("%v", kinds)
+	}
+	var disabled int
+	p.eval(`document.querySelectorAll('#panel-grabber tr.link[data-disabled="1"]').length`, &disabled)
+	if disabled != 2 {
+		t.Fatalf("everything but the best file starts switched off: %d", disabled)
 	}
 }
