@@ -56,3 +56,6 @@ Goroutines are used where work is independent and waits on the network or disk, 
 - archive extraction (3 workers; archives in one folder stay in order because they may be parts of one set)
 - background loops (scheduler, folder watch, clipboard, keep-awake, auto update)
 Everything else stays sequential on purpose: captcha service fallback (to avoid paying twice), reconnect, settings writes.
+
+## System bandwidth
+`netstats` reads the byte counters of the interface that carries the default route (Linux `/proc/net/dev`, macOS `netstat -ib`, Windows `GetIfTable`, 32 bit counters handled as wrapping). The Network tab polls `Service.NetStats` once a second, turns the counters into rates, and shows goDownloader, other applications (system traffic minus ours) and the free part of the line (`lineSpeedMbit` setting, or the fastest speed seen). Per-application numbers would need elevated privileges, so they are not attempted.

@@ -171,3 +171,25 @@ func TestInterfaceCanBeTranslated(t *testing.T) {
 		t.Fatalf("malformed codes are dropped: %q", p.svc.Settings().Language)
 	}
 }
+
+func TestBandwidthLeftForTheDownloaderIsShown(t *testing.T) {
+	p := newPage(t)
+	p.click("tb-graph")
+	p.waitJS(`document.querySelector('[data-testid=graph-bandwidth]')`)
+	var supported bool
+	p.eval(`!document.querySelector('[data-testid=graph-bandwidth]').innerText.includes('does not give network counters')`, &supported)
+	if !supported {
+		t.Skip("this system has no network counters")
+	}
+	p.waitJS(`document.querySelector('[data-testid=bw-others]') && document.querySelector('[data-testid=bw-free]')`)
+	p.run(chromedp.SendKeys(`[data-testid=graph-line-speed]`, "1000a"))
+	p.eval(`document.querySelector('[data-testid=graph-line-speed]').dispatchEvent(new Event('change', {bubbles: true}))`, nil)
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && p.svc.Settings().LineSpeedMbit != 1000 {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if p.svc.Settings().LineSpeedMbit != 1000 {
+		t.Fatalf("connection speed not saved: %d", p.svc.Settings().LineSpeedMbit)
+	}
+	p.waitJS(`document.querySelector('[data-testid=bw-free]').innerText.includes('MB/s')`)
+}
