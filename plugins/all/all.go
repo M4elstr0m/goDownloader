@@ -13,6 +13,7 @@ import (
 	"godownloader/plugins/googledrive"
 	"godownloader/plugins/hls"
 	"godownloader/plugins/imgur"
+	"godownloader/plugins/k2s"
 	"godownloader/plugins/kvs"
 	"godownloader/plugins/mediafire"
 	"godownloader/plugins/mega"
@@ -66,6 +67,7 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r.Register(ytdlp.New())
 	r.Register(rapidgator.New())
 	r.Register(nitroflare.New())
+	r.Register(k2s.New())
 	r.Register(recipe.New())
 	r.SetFallback(web.Hoster{})
 	return r
