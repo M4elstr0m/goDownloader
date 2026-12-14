@@ -208,6 +208,7 @@ button:focus-visible, .tb:focus-visible { outline-offset: -3px; }
 .g-area { fill: var(--color-accent); opacity: .18; }
 .g-legend { list-style: none; margin: 0; padding: var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
 .g-legend li { display: flex; align-items: center; gap: var(--space-3); }
+.g-bar-rect { fill: var(--color-accent); }
 .g-hosts { max-width: none; } .g-hosts td, .g-hosts th { padding: var(--space-2) var(--space-3); }
 
 .g-share { display: flex; height: 18px; margin: var(--space-3); border: 1px solid var(--color-border-strong); background: var(--color-progress-track); }

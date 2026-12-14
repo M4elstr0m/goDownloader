@@ -370,5 +370,15 @@
   "Remote": "Accès distant",
   "Remote access": "Accès à distance",
   "Scripting": "Scripts",
-  "Traffic is not encrypted. On a network you do not fully trust, reach it through your VPN, Tailscale or an HTTPS reverse proxy.": "Le trafic n'est pas chiffré. Sur un réseau auquel vous ne faites pas entièrement confiance, passez par votre VPN, Tailscale ou un proxy inverse HTTPS."
+  "Traffic is not encrypted. On a network you do not fully trust, reach it through your VPN, Tailscale or an HTTPS reverse proxy.": "Le trafic n'est pas chiffré. Sur un réseau auquel vous ne faites pas entièrement confiance, passez par votre VPN, Tailscale ou un proxy inverse HTTPS.",
+  "Downloaded": "Téléchargé",
+  "Downloaded data per day": "Données téléchargées par jour",
+  "Every 12 hours": "Toutes les 12 heures",
+  "Every 6 hours": "Toutes les 6 heures",
+  "Every day": "Tous les jours",
+  "Every week": "Toutes les semaines",
+  "Last 30 days": "30 derniers jours",
+  "Nothing downloaded yet.": "Rien n'a encore été téléchargé.",
+  "Recheck offline and failed links": "Revérifier les liens hors ligne et échoués",
+  "Total:": "Total :"
 }
