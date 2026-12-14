@@ -249,7 +249,7 @@ func (h *Hoster) solveCaptcha(ctx context.Context, c *http.Client, page, base st
 		if strings.Contains(strings.ToLower(page), "h-captcha") || strings.Contains(strings.ToLower(page), "hcaptcha.com") {
 			kind, field = "hcaptcha", "h-captcha-response"
 		}
-		token, err := captcha.Solve(ctx, captcha.Challenge{Host: hostOf(base), Kind: kind, SiteKey: m[1], Prompt: "Solve the captcha to continue"})
+		token, err := captcha.Solve(ctx, captcha.Challenge{Host: hostOf(base), Kind: kind, SiteKey: m[1], Page: base, Prompt: "Solve the captcha to continue"})
 		if err != nil {
 			return err
 		}
