@@ -102,11 +102,19 @@ func TestShortLinksFollowTheRedirectAndErrorsAreClear(t *testing.T) {
 func TestDownloadWritesTheMetadataFileAndFetchesMedia(t *testing.T) {
 	allowLoopbackHTTP = true
 	defer func() { allowLoopbackHTTP = false }()
-	media := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(strings.Repeat("J", 5000))) }))
+	media := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "5000")
+		if r.Method != http.MethodHead {
+			w.Write([]byte(strings.Repeat("J", 5000)))
+		}
+	}))
 	defer media.Close()
 	exp, err := New().Expand(context.Background(), http.DefaultClient, site(t, "111", strings.Replace(imagePin, "https://i.pinimg.com/originals/a.jpg", media.URL+"/a.jpg", 1)))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if exp.Items[0].Size != 5000 {
+		t.Fatalf("the media size should come from the server, got %d", exp.Items[0].Size)
 	}
 	dir := t.TempDir()
 	var done int64

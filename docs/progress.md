@@ -1,5 +1,8 @@
 # Progress
 
+## Before v0.1.0 (2026-12-14)
+First hands-on feedback fixed: Pinterest media size from a HEAD request, header text colours in themes (found with the new all-theme contrast test and real WebKitGTK screenshots), opaque Glass base, Priority submenu and state-aware context menus, removal cleans every trace, stderr noise filter, desktop entry and application id for the Wayland icon.
+
 ## Session 6 (2026-12-13, autonomous two hours)
 - Plugins: recipe engine (`plugins/recipe`, ADR 0016, format in `docs/recipes.md`) with 165 recipes, 1fichier, Mega folders, debrid services (Real-Debrid, AllDebrid, Premiumize); media.ccc.de, PeerTube (2,029 instances), Wallhaven and Streamable verified against the live sites. Coverage 598 of 1,796 classes.
 - Application: Click'n'Load (off by default), `.crawljob` folder watch, clipboard monitor, scheduler, link menu (open, priority, enable, rename, password, copy URLs, move to package, download folder), close after downloads, keep awake, all with automated tests.

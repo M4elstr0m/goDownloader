@@ -253,11 +253,6 @@
  "Plugins": "Plugins",
  "Port": "Porta",
  "Presets...": "Predefinições...",
- "Priority: Default": "Prioridade: padrão",
- "Priority: High": "Prioridade: alta",
- "Priority: Higher": "Prioridade: mais alta",
- "Priority: Highest": "Prioridade: máxima",
- "Priority: Low": "Prioridade: baixa",
  "Privacy": "Privacidade",
  "Program (absolute path)": "Programa (caminho absoluto)",
  "Programs and notification targets can only be changed in the desktop application, or by editing hooks.json and notify.json in the configuration folder. Remote access can never change them.": "Programas e destinos de notificação só podem ser alterados no aplicativo de desktop ou editando hooks.json e notify.json na pasta de configuração. O acesso remoto nunca pode alterá-los.",
@@ -421,5 +416,11 @@
  "Upload": "Upload",
  "Uses the selected interface: {name}": "Usa a interface selecionada: {name}",
  "Waiting": "Aguardando",
- "{n} days": "{n} dias"
+ "{n} days": "{n} dias",
+ "Priority": "Prioridade",
+ "Highest": "A mais alta",
+ "Higher": "Mais alta",
+ "High": "Alta",
+ "Default": "Padrão",
+ "Low": "Baixa"
 }

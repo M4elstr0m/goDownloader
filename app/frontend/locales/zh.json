@@ -253,11 +253,6 @@
  "Plugins": "插件",
  "Port": "端口",
  "Presets...": "预设...",
- "Priority: Default": "优先级：默认",
- "Priority: High": "优先级：高",
- "Priority: Higher": "优先级：较高",
- "Priority: Highest": "优先级：最高",
- "Priority: Low": "优先级：低",
  "Privacy": "隐私",
  "Program (absolute path)": "程序（绝对路径）",
  "Programs and notification targets can only be changed in the desktop application, or by editing hooks.json and notify.json in the configuration folder. Remote access can never change them.": "程序和通知目标只能在桌面应用中修改，或编辑配置文件夹中的 hooks.json 和 notify.json。远程访问永远无法修改它们。",
@@ -421,5 +416,11 @@
  "Upload": "上传",
  "Uses the selected interface: {name}": "使用所选接口：{name}",
  "Waiting": "等待中",
- "{n} days": "{n} 天"
+ "{n} days": "{n} 天",
+ "Priority": "优先级",
+ "Highest": "最高",
+ "Higher": "较高",
+ "High": "高",
+ "Default": "默认",
+ "Low": "低"
 }

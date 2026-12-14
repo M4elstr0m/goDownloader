@@ -28,10 +28,12 @@
 }
 @keyframes gl-in { from { opacity: 0; transform: translateY(6px) scale(.99); } }
 @keyframes gl-drift { from { transform: translate(0, 0); } to { transform: translate(30px, 20px); } }
-html[data-theme="glass"], html[data-theme="glass"] body { background: transparent; }
+html[data-theme="glass"] { background: radial-gradient(80% 70% at 15% 0, #1d2a52 0, #0d1426 70%) fixed; }
+html[data-theme="glass"] body { background: transparent; }
 html[data-theme="glass"] body::before, html[data-theme="glass"] body::after { content: ""; position: fixed; z-index: -1; border-radius: 50%; pointer-events: none; }
 html[data-theme="glass"] body::before { width: 46vw; height: 46vw; left: -12vw; top: -14vw; background: radial-gradient(circle, rgba(122, 167, 255, .28), transparent 70%); }
 html[data-theme="glass"] body::after { width: 40vw; height: 40vw; right: -10vw; bottom: -14vw; background: radial-gradient(circle, rgba(170, 140, 255, .22), transparent 70%); }
+#menubar { z-index: 60; }
 #titlebar, #menubar, #toolbar, #tabs, .bottombar, #statusbar { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); border-color: var(--glass-edge); }
 #titlebar { background: var(--glass-strong); color: var(--color-header-text); border-bottom: 1px solid var(--glass-edge); }
 .panel, .settings-body, .overview, .settings-nav, .views, table, .table-wrap { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }

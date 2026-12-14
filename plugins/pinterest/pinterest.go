@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"godownloader/plugin"
 	"godownloader/plugins/hls"
@@ -322,12 +323,34 @@ func (p *pin) items(source string) []*plugin.Resolved {
 	return []*plugin.Resolved{media, txt}
 }
 
+func mediaSize(ctx context.Context, c *http.Client, r *plugin.Resolved) {
+	if r.Size > 0 || strings.HasSuffix(strings.ToLower(r.Name), ".ts") {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, r.URL, nil)
+	if err != nil {
+		return
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return
+	}
+	resp.Body.Close()
+	if resp.StatusCode == http.StatusOK && resp.ContentLength > 0 {
+		r.Size = resp.ContentLength
+	}
+}
+
 func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Resolved, error) {
 	p, err := h.fetch(ctx, c, u)
 	if err != nil {
 		return nil, err
 	}
-	return p.items(u.String())[0], nil
+	media := p.items(u.String())[0]
+	mediaSize(ctx, c, media)
+	return media, nil
 }
 
 func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
@@ -335,7 +358,9 @@ func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugi
 	if err != nil {
 		return nil, err
 	}
-	return &plugin.Expansion{Package: plugin.Sanitize("Pinterest " + p.author()), Items: p.items(u.String())}, nil
+	items := p.items(u.String())
+	mediaSize(ctx, c, items[0])
+	return &plugin.Expansion{Package: plugin.Sanitize("Pinterest " + p.author()), Items: items}, nil
 }
 
 func (h *Hoster) Download(ctx context.Context, c *http.Client, r *plugin.Resolved, dest string, limiter *transfer.Limiter, progress func(done, total int64)) error {

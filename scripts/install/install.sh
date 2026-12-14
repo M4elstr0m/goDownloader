@@ -10,9 +10,10 @@ bindir="$prefix/bin"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 icondir="$data/icons/hicolor/scalable/apps"
 appdir="$data/applications"
+appid="io.github.m4elstr0m.godownloader"
 
 if [ "${1:-}" = "--uninstall" ]; then
-  rm -f "$bindir/godownloader" "$icondir/godownloader.svg" "$appdir/godownloader.desktop"
+  rm -f "$bindir/godownloader" "$icondir/godownloader.svg" "$icondir/$appid.svg" "$appdir/godownloader.desktop" "$appdir/$appid.desktop" "$data/icons/hicolor/256x256/apps/$appid.png"
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$appdir" 2>/dev/null || true
   echo "removed goDownloader from $bindir (settings and downloads in your home folder are kept)"
   exit 0
@@ -25,17 +26,19 @@ install -m 0755 "$here/godownloader" "$bindir/godownloader"
 os="$(uname -s)"
 if [ "$os" = Linux ]; then
   mkdir -p "$icondir" "$appdir"
-  install -m 0644 "$here/godownloader.svg" "$icondir/godownloader.svg"
-  cat > "$appdir/godownloader.desktop" <<DESK
+  rm -f "$appdir/godownloader.desktop" "$icondir/godownloader.svg"
+  install -m 0644 "$here/godownloader.svg" "$icondir/$appid.svg"
+  cat > "$appdir/$appid.desktop" <<DESK
 [Desktop Entry]
 Type=Application
 Name=goDownloader
 Comment=Download manager
 Exec=$bindir/godownloader
-Icon=godownloader
+Icon=$appid
 Terminal=false
 Categories=Network;FileTransfer;
-StartupWMClass=godownloader
+StartupWMClass=$appid
+X-GoDownloader=1
 DESK
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$appdir" 2>/dev/null || true
   command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q "$data/icons/hicolor" 2>/dev/null || true

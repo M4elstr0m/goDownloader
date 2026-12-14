@@ -253,11 +253,6 @@
  "Plugins": "Плагины",
  "Port": "Порт",
  "Presets...": "Пресеты...",
- "Priority: Default": "Приоритет: по умолчанию",
- "Priority: High": "Приоритет: высокий",
- "Priority: Higher": "Приоритет: выше",
- "Priority: Highest": "Приоритет: наивысший",
- "Priority: Low": "Приоритет: низкий",
  "Privacy": "Конфиденциальность",
  "Program (absolute path)": "Программа (абсолютный путь)",
  "Programs and notification targets can only be changed in the desktop application, or by editing hooks.json and notify.json in the configuration folder. Remote access can never change them.": "Программы и получателей уведомлений можно менять только в настольном приложении или правкой hooks.json и notify.json в папке конфигурации. Удалённый доступ не может их менять никогда.",
@@ -421,5 +416,11 @@
  "Upload": "Отдача",
  "Uses the selected interface: {name}": "Используется выбранный интерфейс: {name}",
  "Waiting": "Ожидание",
- "{n} days": "{n} дн."
+ "{n} days": "{n} дн.",
+ "Priority": "Приоритет",
+ "Highest": "Наивысший",
+ "Higher": "Выше",
+ "High": "Высокий",
+ "Default": "По умолчанию",
+ "Low": "Низкий"
 }

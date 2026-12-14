@@ -24,3 +24,9 @@ go run ./tools/sign keygen ~/godl-signing.key
 GODL_SIGNING_KEY=~/godl-signing.key just release v0.1.0 --draft
 ```
 With a key, the script embeds the public key (`-X godownloader/updater.PublicKey`), signs `checksums.txt` with Ed25519 and uploads `checksums.txt.sig`; such builds refuse updates without a valid signature. Without a key, builds accept releases from the repository on checksums alone. Losing a private key that was once used means existing installs cannot be updated by a new release.
+
+## Desktop integration (Linux)
+The window application id is `io.github.m4elstr0m.godownloader`. Wayland shells (KDE Plasma, GNOME) take the window icon from a desktop file with that exact name, so `install.sh` writes `~/.local/share/applications/io.github.m4elstr0m.godownloader.desktop` and the icon, and the program does the same on start when the file is missing or was written by goDownloader (a desktop file you wrote yourself, without the `X-GoDownloader=1` line, is never replaced). Set `GODL_NO_DESKTOP_ENTRY=1` to turn that off. `install.sh --uninstall` removes both.
+
+## Console noise
+The window process filters known harmless lines from stderr (GTK accessibility bus, `Gtk-WARNING`, `libEGL warning`, the Wails asset request log). Errors and panics pass through. `GODL_VERBOSE=1` shows everything.

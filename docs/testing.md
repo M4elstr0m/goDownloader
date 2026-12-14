@@ -30,3 +30,6 @@ The CGO-free Linux binary (`-tags purego`) also ran the desktop smoke test (`scr
 
 ## Real Windows and macOS
 `scripts/smoke-windows.ps1 -Package <zip>` (PowerShell inside a Windows machine or VM) and `scripts/smoke-unix.sh <tar.gz>` (macOS or Linux) unpack a release package and check: `version`, a command line download compared with its source, the web UI behind its token, and that the window opens and stays up for ten seconds (with a screenshot). The unix script was run on Ubuntu; the PowerShell script has only been parse-checked. The Windows console attach keeps redirected output (stdout and stderr are replaced by the console only when they are not already valid handles).
+
+## Theme readability
+`TestEveryThemeKeepsTextReadableInEveryState` opens every built-in theme, walks the Links and Downloads tabs, the context menu, every settings page and the dashboard, hovers menus, tabs, toolbar buttons and rows, and fails when any visible text has a contrast ratio below 2.2 against the colour it sits on (text on gradients and images is skipped). It found headers with the body text colour on a header colour in ctOS, Netwatch, Arasaka and Cyberpunk. Real WebKitGTK screenshots can be taken in a limited container: Xvfb, `import` and `xdotool` as in `scripts/smoke-desktop.sh`, with `GODL_CONFIG/settings.json` holding `{"theme": "<id>"}`.
