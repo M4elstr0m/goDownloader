@@ -7439,5 +7439,92 @@
    "file": "https://s1.upload.ee/download/1234567/abcdef123/My_File.zip",
    "name": "My_File.zip"
   }
+ },
+ {
+  "name": "filebin.net",
+  "class": "FilebinNet",
+  "hosts": [
+   "filebin.net"
+  ],
+  "match": "filebin\\.net/(?:qr/)?([a-z0-9]{12,})",
+  "steps": [
+   {
+    "op": "get",
+    "url": "https://filebin.net/{id1}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~>\\s*This bin is empty"
+   },
+   {
+    "op": "file",
+    "url": "https://filebin.net/archive/{id1}/zip",
+    "name": "{id1}.zip"
+   }
+  ],
+  "test": {
+   "url": "https://filebin.net/qr/abcdefghij12",
+   "pages": {
+    "/abcdefghij12": "<html>Total size</html>"
+   },
+   "file": "https://filebin.net/archive/abcdefghij12/zip",
+   "name": "abcdefghij12.zip"
+  }
+ },
+ {
+  "name": "directupload",
+  "class": "DirectUploadNet",
+  "hosts": [
+   "directupload.net",
+   "directupload.eu"
+  ],
+  "match": "directupload\\.(?:net|eu)/file/d/(\\d+)/([A-Za-z0-9\\-_]+)\\.htm",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body!~hochgeladen am"
+   },
+   {
+    "op": "re",
+    "re": "<img\\s+id=\"ImgFrame\" src=\"\" alt=\"([^<>\"]*?)\"",
+    "alt": [
+     "property=\"og:description\" content=\"([^\"]+)\""
+    ],
+    "var": "name",
+    "optional": true,
+    "decode": "html"
+   },
+   {
+    "op": "set",
+    "var": "name",
+    "value": "{id2}",
+    "if": "empty:name"
+   },
+   {
+    "op": "file",
+    "url": "https://directupload.net/down/d/{id1}/{id2}.htm",
+    "name": "{name}"
+   }
+  ],
+  "test": {
+   "url": "https://directupload.net/file/d/1234/abc_def.htm",
+   "pages": {
+    "/file/d/1234/abc_def.htm": "<p>hochgeladen am | <img  id=\"ImgFrame\" src=\"\" alt=\"holiday.jpg\" /></p>"
+   },
+   "file": "https://directupload.net/down/d/1234/abc_def.htm",
+   "name": "holiday.jpg"
+  }
  }
 ]

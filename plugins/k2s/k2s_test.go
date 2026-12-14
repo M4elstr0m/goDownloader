@@ -1,8 +1,12 @@
 package k2s
 
 import (
+	"errors"
+	"time"
+
 	"context"
 	"encoding/json"
+	"godownloader/captcha"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -25,6 +29,7 @@ func (creds) Credentials(host string) (string, string, bool) {
 func fake(t *testing.T) (*Hoster, *atomic.Int32) {
 	var logins atomic.Int32
 	valid := ""
+	srvURL := ""
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var in map[string]any
 		json.NewDecoder(r.Body).Decode(&in)
@@ -40,7 +45,25 @@ func fake(t *testing.T) (*Hoster, *atomic.Int32) {
 			w.Write([]byte(`{"status":"success","code":200,"auth_token":"` + valid + `"}`))
 		case "/api/v2/getfilesinfo":
 			w.Write([]byte(`{"status":"success","code":200,"files":[{"id":"abcd1234","name":"Movie.mkv","size":"5000","md5":"d41d8cd98f00b204e9800998ecf8427e","is_available":true},{"id":"gone5678","is_available":false,"name":"x"}]}`))
+		case "/api/v2/requestcaptcha":
+			w.Write([]byte(`{"status":"success","code":200,"challenge":"ch1","captcha_url":"` + srvURL + `/pic.jpg"}`))
+		case "/pic.jpg":
+			w.Header().Set("Content-Type", "image/jpeg")
+			w.Write([]byte("\xff\xd8fakejpeg"))
 		case "/api/v2/geturl":
+			if in["captcha_challenge"] == "ch1" {
+				if in["captcha_response"] != "abc12" {
+					w.WriteHeader(406)
+					w.Write([]byte(`{"status":"error","code":406,"message":"Invalid captcha"}`))
+					return
+				}
+				w.Write([]byte(`{"status":"success","code":200,"free_download_key":"key9","time_wait":30}`))
+				return
+			}
+			if in["free_download_key"] == "key9" {
+				w.Write([]byte(`{"status":"success","code":200,"url":"https://free.k2s.cc/get/free1"}`))
+				return
+			}
 			if in["auth_token"] != valid {
 				w.WriteHeader(401)
 				w.Write([]byte(`{"status":"error","code":401,"message":"Unauthorized"}`))
@@ -53,8 +76,9 @@ func fake(t *testing.T) (*Hoster, *atomic.Int32) {
 			w.Write([]byte(`{"status":"success","code":200,"url":"https://dl.k2s.cc/get/zzz"}`))
 		}
 	}))
+	srvURL = srv.URL
 	t.Cleanup(srv.Close)
-	return &Hoster{APIBase: func(string) string { return srv.URL + "/api/v2" }, sessions: map[string]session{}}, &logins
+	return &Hoster{APIBase: func(string) string { return srv.URL + "/api/v2" }, sessions: map[string]session{}, Wait: func(context.Context, time.Duration) error { return nil }}, &logins
 }
 
 func u(s string) *url.URL { x, _ := url.Parse(s); return x }
@@ -83,9 +107,6 @@ func TestInfoNeedsNoAccountAndDownloadNeedsPremium(t *testing.T) {
 	if _, err := h.Resolve(context.Background(), http.DefaultClient, u("https://k2s.cc/file/gone5678")); err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Fatalf("%v", err)
 	}
-	if _, err := h.Link(context.Background(), http.DefaultClient, src, r); err == nil || !strings.Contains(err.Error(), "Account Manager") {
-		t.Fatalf("%v", err)
-	}
 	ctx := plugin.WithCredentials(context.Background(), creds{})
 	l, err := h.Link(ctx, http.DefaultClient, src, r)
 	if err != nil || l.URL != "https://dl.k2s.cc/get/zzz" {
@@ -112,5 +133,33 @@ func TestRejectedSessionIsRenewedOnce(t *testing.T) {
 	h.mu.Unlock()
 	if _, err := h.Link(ctx, http.DefaultClient, src, r); err != nil || logins.Load() != 2 {
 		t.Fatalf("%v logins=%d", err, logins.Load())
+	}
+}
+
+type fixedSolver struct{ answer string }
+
+func (f fixedSolver) Solve(ctx context.Context, c captcha.Challenge) (string, error) {
+	if c.Kind != "image" || !strings.HasPrefix(c.Image, "data:image/jpeg;base64,") {
+		return "", errors.New("unexpected challenge")
+	}
+	return f.answer, nil
+}
+
+func TestFreeDownloadUsesTheCaptchaWindowAndTheWait(t *testing.T) {
+	h, _ := fake(t)
+	src := u("https://k2s.cc/file/abcd1234/Movie.mkv")
+	r := &plugin.Resolved{Name: "Movie.mkv"}
+	waited := time.Duration(0)
+	h.Wait = func(_ context.Context, d time.Duration) error { waited = d; return nil }
+	l, err := h.Link(captcha.WithSolver(context.Background(), fixedSolver{"abc12"}), http.DefaultClient, src, r)
+	if err != nil || l.URL != "https://free.k2s.cc/get/free1" || waited != 30*time.Second {
+		t.Fatalf("%+v %v waited %v", l, err, waited)
+	}
+	_, err = h.Link(captcha.WithSolver(context.Background(), fixedSolver{"wrong"}), http.DefaultClient, src, r)
+	if !errors.Is(err, plugin.ErrTemporary) {
+		t.Fatalf("a wrong captcha is retried later: %v", err)
+	}
+	if _, err := h.Link(context.Background(), http.DefaultClient, src, r); err == nil {
+		t.Fatal("without any solver the free download cannot continue")
 	}
 }

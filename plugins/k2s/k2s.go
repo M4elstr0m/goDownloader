@@ -3,6 +3,7 @@ package k2s
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"godownloader/captcha"
 	"godownloader/plugin"
 	"godownloader/transfer"
 )
@@ -31,6 +33,7 @@ type session struct {
 
 type Hoster struct {
 	APIBase func(host string) string
+	Wait    func(ctx context.Context, d time.Duration) error
 
 	mu       sync.Mutex
 	sessions map[string]session
@@ -125,7 +128,7 @@ func friendly(host string, err error) error {
 func (h *Hoster) token(ctx context.Context, c *http.Client, host string, force bool) (string, error) {
 	user, pass, ok := plugin.CredentialsFor(ctx, host)
 	if !ok || user == "" {
-		return "", fmt.Errorf("add your %s premium account in the Account Manager (host %s); free downloads need captchas and waits and are not supported", host, host)
+		return "", fmt.Errorf("add your %s account in the Account Manager (host %s)", host, host)
 	}
 	key := host + "|" + user
 	h.mu.Lock()
@@ -190,8 +193,111 @@ func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plug
 	return nil, errors.New("file not found")
 }
 
+func (h *Hoster) wait(ctx context.Context, d time.Duration) error {
+	if h.Wait != nil {
+		return h.Wait(ctx, d)
+	}
+	select {
+	case <-time.After(d):
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (h *Hoster) captchaImage(ctx context.Context, c *http.Client, raw string) (string, error) {
+	if u, err := url.Parse(raw); err == nil && u.Scheme == "http" && u.Hostname() != "127.0.0.1" && u.Hostname() != "localhost" {
+		raw = strings.Replace(raw, "http://", "https://", 1)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 256<<10))
+	if err != nil || len(b) == 0 {
+		return "", errors.New("the captcha picture could not be loaded")
+	}
+	ct := resp.Header.Get("Content-Type")
+	if !strings.HasPrefix(ct, "image/") {
+		ct = "image/jpeg"
+	}
+	return "data:" + ct + ";base64," + base64.StdEncoding.EncodeToString(b), nil
+}
+
+// freeLink follows the free download of the API: a picture captcha answered by the user, a wait, then the address.
+func (h *Hoster) freeLink(ctx context.Context, c *http.Client, host, id string) (string, error) {
+	cap, err := h.post(ctx, c, host, "requestcaptcha", map[string]any{})
+	if err != nil {
+		return "", friendly(host, err)
+	}
+	var challenge, pic string
+	json.Unmarshal(cap["challenge"], &challenge)
+	json.Unmarshal(cap["captcha_url"], &pic)
+	if challenge == "" || pic == "" {
+		return "", errors.New("the service offered no captcha")
+	}
+	img, err := h.captchaImage(ctx, c, pic)
+	if err != nil {
+		return "", err
+	}
+	code, err := captcha.Solve(ctx, captcha.Challenge{Host: host, Kind: "image", Prompt: "Type the characters from the picture", Image: img})
+	if err != nil {
+		return "", err
+	}
+	m, err := h.post(ctx, c, host, "geturl", map[string]any{"file_id": id, "captcha_challenge": challenge, "captcha_response": code})
+	if err != nil {
+		var ae apiError
+		if errors.As(err, &ae) && (ae.Code == 406 || ae.Code == 403) {
+			return "", fmt.Errorf("%w: the captcha was not accepted", plugin.ErrTemporary)
+		}
+		return "", friendly(host, err)
+	}
+	var key string
+	var secs int
+	json.Unmarshal(m["free_download_key"], &key)
+	json.Unmarshal(m["time_wait"], &secs)
+	if key == "" {
+		var dl string
+		json.Unmarshal(m["url"], &dl)
+		if dl != "" {
+			return dl, nil
+		}
+		return "", errors.New("the service returned no download key")
+	}
+	if secs < 0 || secs > 600 {
+		secs = 60
+	}
+	if err := h.wait(ctx, time.Duration(secs)*time.Second); err != nil {
+		return "", err
+	}
+	m, err = h.post(ctx, c, host, "geturl", map[string]any{"file_id": id, "free_download_key": key})
+	if err != nil {
+		return "", friendly(host, err)
+	}
+	var dl string
+	json.Unmarshal(m["url"], &dl)
+	if dl == "" {
+		return "", errors.New("the service returned no download address")
+	}
+	return dl, nil
+}
+
 func (h *Hoster) Link(ctx context.Context, c *http.Client, source *url.URL, r *plugin.Resolved) (*plugin.Resolved, error) {
 	host, id := baseHost(source), fileID(source)
+	if user, _, ok := plugin.CredentialsFor(ctx, host); !ok || user == "" {
+		dl, err := h.freeLink(ctx, c, host, id)
+		if err != nil {
+			return nil, err
+		}
+		link := *r
+		link.URL = dl
+		return &link, nil
+	}
 	for attempt := 0; attempt < 2; attempt++ {
 		tok, err := h.token(ctx, c, host, attempt > 0)
 		if err != nil {

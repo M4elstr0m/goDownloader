@@ -8,7 +8,7 @@ Measured 2026-12-13 against `upstream/trunk`. Numbers come from `scripts/plugin-
 |---|---|---|
 | Single-site hosters not covered | 676 | One recipe or one Go plugin each, after reading the Java class. 303 of the uncovered classes (hosters and decrypters) also have a premium login, which needs an account on that site to test. |
 | Single-site decrypters not covered | 522 | Same. About 570 of the uncovered classes use a captcha somewhere in the flow, usually only for the free download. |
-| Blocked by policy (B7, B9) | 59 | GoFile, Twitter/X, Twitch, TikTok, YouTube, Reddit, Instagram, Facebook, SoundCloud: web-client token scraping or client identity probing, see `blocked.md`. |
+| Not written on purpose | 59 | GoFile, Twitter/X, Twitch, TikTok, YouTube, Reddit, Instagram, Facebook, SoundCloud: they need token lifting or signature unscrambling. yt-dlp covers most of them when installed, see `blocked.md` and `media.md`. |
 | Captcha solving service classes | 10 | Replaced by `captcha/services` (ADR 0017): 2Captcha, RuCaptcha, Anti-Captcha, CapMonster, Tesseract. Fake-server tested only. |
 | Premium engines with account-only flows | about 30 | EvilAngel family (17), K2S API (3), Tb7/Xt7, Rapideo, Turbobit, Zevera, HighWay. Need a paying account to test. |
 | Link protectors needing a captcha or wait | about 12 | MightyScript AdLinkFly family and similar. A human would solve the captcha in the app window; the engine for it is not written. |
