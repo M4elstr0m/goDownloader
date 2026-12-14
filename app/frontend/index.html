@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; script-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>goDownloader</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -88,6 +89,25 @@
     <div class="dialog-actions"><button id="extractRun" data-testid="extract-run">Extract</button><button id="extractClose" data-testid="extract-close">Close</button></div>
   </dialog>
 
+  <dialog id="creditsDialog" data-testid="credits-dialog">
+    <h2><img src="logo.png" width="48" height="48" alt=""> Credits</h2>
+    <p id="creditsAuthor" data-testid="credits-author"></p>
+    <p><a href="#" id="creditsGithub" data-testid="credits-github" data-open></a></p>
+    <h3>Other projects</h3>
+    <ul id="creditsProjects" data-testid="credits-projects"></ul>
+    <h3>Thanks</h3>
+    <p>Original JDownloader2 authors (AppWork GmbH and contributors), the Go gopher by Renee French (CC BY 3.0), Lucide icons (ISC), Wails.</p>
+    <p id="creditsSponsor"></p>
+    <div class="dialog-actions"><button id="creditsClose" data-testid="credits-close">Close</button></div>
+  </dialog>
+
+  <dialog id="promoDialog" data-testid="promo-dialog">
+    <h2 id="promoName"></h2>
+    <p id="promoText"></p>
+    <label class="field"><input type="checkbox" id="promoOff" data-testid="promo-off"> <span>Do not show this again</span></label>
+    <div class="dialog-actions"><button id="promoOpen" data-testid="promo-open">Open on GitHub</button><button id="promoClose" data-testid="promo-close">Close</button></div>
+  </dialog>
+
   <dialog id="aboutDialog" data-testid="about-dialog">
     <h2>About goDownloader <span id="aboutVersion"></span></h2>
     <p id="aboutUnofficial" data-testid="about-unofficial"></p>
@@ -95,6 +115,8 @@
     <pre id="aboutDisclaimer" data-testid="about-disclaimer"></pre>
     <div class="dialog-actions"><button id="aboutClose" data-testid="about-close">Ok</button></div>
   </dialog>
+
+  <div id="sponsorBanner" data-testid="sponsor-banner" hidden></div>
 
   <script type="module" src="app.js"></script>
 </body>

@@ -1,0 +1,14 @@
+{
+  "author": {
+    "name": "M4elstr0m",
+    "github": "https://github.com/M4elstr0m",
+    "bio": "Maintainer of goDownloader. More projects on GitHub."
+  },
+  "sponsor": {
+    "enabled": false,
+    "text": "Sponsor goDownloader",
+    "url": "https://github.com/M4elstr0m"
+  },
+  "projects": [],
+  "everyStarts": 10
+}
