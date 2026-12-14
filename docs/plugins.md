@@ -52,6 +52,7 @@ Flow: the registry returns the first registered hoster whose `Matches` is true, 
 | imgur | `ImgurComHoster` | posts (og:video, else og:image, gifv to mp4) without any API key. Albums and galleries through the keyless `album_images/hit.json` and `ajaxalbums` listings (live check: the endpoint answers JSON, unknown ids give a clean 404 error). Direct `i.imgur.com` links work through directhttp. Fake tests only |
 | reddit | `RedditCom` | not possible anonymously: Reddit answers 403 to unauthenticated API and page requests, an app registration or login is required (blocked.md B9) |
 | twitter | `TwitterCom` | not done on purpose (blocked.md B9) |
+| pinterest | `PinterestCom`, `PinterestComDecrypter`, `PinterestComShorturl` | single pins (pinterest.* and pin.it): the original image or the biggest mp4 (HLS if there is no mp4), plus a `.txt` with title, description, author, original poster, board, link, date, saves, repins, reactions and comment count. Read from the pin page itself, no private API. Not done: boards, idea pins, the text of comments (only Pinterest's private API serves it). Live-tested: an image pin and an mp4 download from Pinterest's own account |
 | vimeo | `VimeoCom` | public player config: largest progressive file, else the default CDN HLS stream, privacy hash support. Fake tests, config shape checked live on one public video (metadata only) |
 | (rest) | see `upstream-map.md` | not started |
 

@@ -17,6 +17,10 @@ func TestRouting(t *testing.T) {
 		"https://example.org/files/archive.zip":                      "directhttp",
 		"http://user:pw@example.org/private/file.bin":                "directhttp",
 		"https://www.dropbox.com/home":                               "directhttp",
+		"https://www.pinterest.com/pin/424605071146468118/":          "pinterest",
+		"https://pin.it/abc123X":                                     "pinterest",
+		"https://www.pinterest.com/pinterest/":                       "directhttp",
+		"https://pinterest.evil.com/pin/424605071146468118/":         "directhttp",
 	} {
 		h, _, err := reg.Find(url)
 		if err != nil || h.Name() != want {
