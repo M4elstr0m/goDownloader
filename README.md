@@ -61,8 +61,25 @@ The same UI is available in a browser, no window needed:
 
 | | |
 | :---: | :---: |
-| <img width="100%" alt="LinkGrabber" src="docs/img/linkgrabber.png" /> | <img width="100%" alt="Add links dialog" src="docs/img/add-links.png" /> |
-| <img width="100%" alt="Settings" src="docs/img/settings.png" /> | |
+| <img width="100%" alt="Downloads" src="docs/img/downloads.png" /> | <img width="100%" alt="Links" src="docs/img/links.png" /> |
+| <img width="100%" alt="Add links dialog" src="docs/img/add-links.png" /> | <img width="100%" alt="Settings" src="docs/img/settings.png" /> |
+
+<img width="60%" alt="Network dashboard" src="docs/img/network.png" />
+
+</div>
+
+## 🎨 Themes
+
+Eight built-in themes, each with its own animation and a WCAG AA contrast test. Switch them live in Settings, User Interface, or write your own in plain CSS ([docs/themes.md](docs/themes.md)).
+
+<div align="center">
+
+| | |
+| :---: | :---: |
+| **Dark** <br> <img width="100%" alt="Dark theme" src="docs/img/themes/theme-dark.png" /> | **Classic Light** <br> <img width="100%" alt="Classic Light theme" src="docs/img/themes/theme-light.png" /> |
+| **Netwatch** <br> <img width="100%" alt="Netwatch theme" src="docs/img/themes/theme-netwatch.png" /> | **Arasaka** <br> <img width="100%" alt="Arasaka theme" src="docs/img/themes/theme-arasaka.png" /> |
+| **ctOS** <br> <img width="100%" alt="ctOS theme" src="docs/img/themes/theme-ctos.png" /> | **Cyberpunk** <br> <img width="100%" alt="Cyberpunk theme" src="docs/img/themes/theme-cyberpunk.png" /> |
+| **Obsidian** <br> <img width="100%" alt="Obsidian theme" src="docs/img/themes/theme-obsidian.png" /> | **Glass** (see-through window) <br> <img width="100%" alt="Glass theme" src="docs/img/themes/theme-glass.png" /> |
 
 </div>
 
@@ -70,6 +87,7 @@ The same UI is available in a browser, no window needed:
 
 - Resumable downloads with several connections per file, speed limit, per-host limits, queue priorities and schedules
 - Packages, filters and a packagizer to sort links into folders
+- Pinterest pins (image or video) with a text file of the author, board, counts and more
 - Many hosters through plugins and data-driven recipes, media pages with a choice of video, audio, thumbnail and subtitle files (YouTube natively, other video sites through your own yt-dlp, [docs/media.md](docs/media.md)), direct links, directory listings, NZB (Usenet), FTP, magnet links and torrents
 - Accounts kept in your system keychain, never in a file
 - In-app captcha window, plus optional solving services (2Captcha, RuCaptcha, Anti-Captcha, CapMonster, Tesseract)
@@ -79,9 +97,9 @@ The same UI is available in a browser, no window needed:
 - Privacy: bind all downloads to your VPN interface with a kill switch, DNS over HTTPS, user agent per host ([docs/privacy.md](docs/privacy.md))
 - Close to tray, keep the machine awake while downloading, auto shutdown or sleep when the queue is done
 - Self-update from this repository's releases, with a popup that offers the upgrade whenever a newer version exists
-- Themes: Dark, Light, **Netwatch** (amber CRT terminal) and **Arasaka** (red hologram), all animated and WCAG AA contrast checked by a test, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
-- Network statistics panel (speed over time, each download, records per file host, bandwidth left on your line, 30 day history) styled by the current theme
-- Translations in simple JSON files, English and French included ([docs/i18n.md](docs/i18n.md)), sizes shown in bytes or octets
+- Eight themes (Dark, Classic Light, Netwatch, Arasaka, ctOS, Cyberpunk, Obsidian and a see-through Glass), all animated and WCAG AA contrast checked by a test, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
+- Network dashboard: live tiles with sparklines, speed per download and per host, open connections, queue breakdown, running downloads with ETA, bandwidth left on your line, 7 to 90 day history per host, hover tooltips and a speed test with the official Speedtest CLI by Ookla when you have it installed ([docs/network.md](docs/network.md))
+- Translations in simple JSON files, English, French, Spanish, Portuguese, Chinese, Russian and German included ([docs/i18n.md](docs/i18n.md)), sizes shown in bytes or octets
 - Automation: run a program or send a Discord, Telegram, ntfy or webhook message when downloads finish ([docs/automation.md](docs/automation.md), desktop only, no shell, pinned binary), remote access with a token and a phone-friendly UI plus a small REST API ([docs/remote.md](docs/remote.md))
 - Tray: click to show or hide the window, right-click for a speed limit field
 - Every UI feature is covered by an automated test, including a headless browser that drives the real interface
