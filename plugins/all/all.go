@@ -27,6 +27,7 @@ import (
 	"godownloader/plugins/rapidgator"
 	"godownloader/plugins/recipe"
 	"godownloader/plugins/soundcloud"
+	"godownloader/plugins/torrent"
 	"godownloader/plugins/vimeo"
 	"godownloader/plugins/web"
 	"godownloader/plugins/xfs"
@@ -68,6 +69,7 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r.Register(rapidgator.New())
 	r.Register(nitroflare.New())
 	r.Register(k2s.New())
+	r.Register(torrent.New(nil))
 	r.Register(recipe.New())
 	r.SetFallback(web.Hoster{})
 	return r

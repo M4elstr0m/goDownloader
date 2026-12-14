@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"godownloader/plugin"
 )
 
 type ProxyRule struct {
@@ -164,4 +166,19 @@ func (t *uaTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		}
 	}
 	return t.base.RoundTrip(req)
+}
+
+// withBind tells plugins that open their own sockets (torrent peers) which address they must use.
+func (e *Engine) withBind(ctx context.Context) context.Context {
+	e.mu.Lock()
+	name := e.settings.BindInterface
+	e.mu.Unlock()
+	if name == "" {
+		return ctx
+	}
+	ip, err := InterfaceAddr(name)
+	if err != nil {
+		return plugin.WithOption(ctx, "bind-error", err.Error())
+	}
+	return plugin.WithOption(ctx, "bind-ip", ip.String())
 }

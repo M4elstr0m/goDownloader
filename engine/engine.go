@@ -715,6 +715,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 	if e.Settings().MediaAll {
 		ctx = plugin.WithOption(ctx, "media", "all")
 	}
+	ctx = e.withBind(ctx)
 	var urls []string
 	for _, u := range rawURLs {
 		if u = strings.TrimSpace(u); u != "" {
@@ -1056,6 +1057,7 @@ func (e *Engine) worker(ctx context.Context) {
 		}
 		var err error
 		if d, ok := e.cfg.Registry.ByName(snapshot.Plugin).(plugin.Downloader); ok {
+			lctx = e.withBind(lctx)
 			err = d.Download(lctx, e.cfg.Client, &plugin.Resolved{Source: snapshot.URL, Name: snapshot.Name, Size: snapshot.Size, URL: snapshot.Direct, Header: snapshot.Header}, snapshot.Dest, e.limiter, onProgress)
 			if err == nil {
 				if _, serr := os.Stat(snapshot.Dest); serr != nil {
