@@ -1,4 +1,6 @@
 import { call } from "./bridge.js";
+import { t } from "./i18n.js";
+import { renderGraph } from "./graph.js";
 import { icon } from "./icons.js";
 import { hostIcon } from "./hosts.js";
 import { bytes, speed, eta, esc, statusText, fileType } from "./format.js";
@@ -8,6 +10,7 @@ import { persistUi, store, subscribe, changed, linksIn, groups, matches, package
 const $ = (id) => document.getElementById(id);
 let activeTab = "downloads";
 let settingsOpen = false;
+let graphOpen = false;
 
 export function currentTab() {
   return activeTab;
@@ -16,7 +19,7 @@ export function currentTab() {
 export function selectTab(name) {
   activeTab = name;
   renderTabs();
-  for (const p of ["downloads", "grabber", "settings"]) {
+  for (const p of ["downloads", "grabber", "graph", "settings"]) {
     $(`panel-${p}`).classList.toggle("active", p === name);
   }
   changed();
@@ -27,15 +30,27 @@ function renderTabs() {
     ["downloads", "download", "Downloads"],
     ["grabber", "grabber", "LinkGrabber"],
   ];
+  if (graphOpen) t.push(["graph", "graph", "Network"]);
   if (settingsOpen) t.push(["settings", "settings", "Settings"]);
   $("tabs").innerHTML = t
-    .map(([id, ic, label]) => `<div class="tab ${id === activeTab ? "active" : ""}" role="tab" data-tab="${id}" data-testid="tab-${id}">${icon(ic)}<span>${label}</span>${id === "settings" ? '<button class="close" data-testid="tab-settings-close" aria-label="Close settings">✕</button>' : ""}</div>`)
+    .map(([id, ic, label]) => `<div class="tab ${id === activeTab ? "active" : ""}" role="tab" data-tab="${id}" data-testid="tab-${id}">${icon(ic)}<span>${label}</span>${id === "settings" || id === "graph" ? `<button class="close" data-testid="tab-${id}-close" aria-label="Close ${label}">✕</button>` : ""}</div>`)
     .join("");
+}
+
+export function openGraph() {
+  graphOpen = true;
+  selectTab("graph");
+  renderGraph($("panel-graph"));
 }
 
 export function openSettings() {
   settingsOpen = true;
   selectTab("settings");
+}
+
+function closeGraph() {
+  graphOpen = false;
+  selectTab("downloads");
 }
 
 function closeSettings() {
@@ -51,8 +66,8 @@ export function initStatusbar() {
 
 export function initTabs() {
   $("tabs").addEventListener("click", (e) => {
-    if (e.target.closest(".close")) return closeSettings();
     const tab = e.target.closest(".tab");
+    if (e.target.closest(".close")) return tab?.dataset.tab === "graph" ? closeGraph() : closeSettings();
     if (tab) selectTab(tab.dataset.tab);
   });
   renderTabs();
@@ -136,8 +151,8 @@ function renderTable(tab, cols, list) {
     if (sort.col === "name") gs.sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1) * sort.dir);
     else if (sort.col === "size") gs.sort((a, b) => (a.links.reduce((n, l) => n + l.size, 0) - b.links.reduce((n, l) => n + l.size, 0)) * sort.dir);
   }
-  const arrow = (k) => (sort.col === k ? (sort.dir > 0 ? " \u25b2" : " \u25bc") : "");
-  let html = `<colgroup>${cols.map(([, , w]) => `<col style="width:${w}%">`).join("")}</colgroup><thead><tr>${cols.map(([k, t]) => `<th data-col="${k}" data-testid="${tab}-th-${k}">${t}${arrow(k)}</th>`).join("")}</tr></thead><tbody>`;
+  const arrow = (k) => (sort.col === k ? icon(sort.dir > 0 ? "up" : "down").replace("<svg", '<svg class="sort"') : "");
+  let html = `<colgroup>${cols.map(([, , w]) => `<col style="width:${w}%">`).join("")}</colgroup><thead><tr>${cols.map(([k, t]) => `<th data-col="${k}" data-testid="${tab}-th-${k}" ${sort.col === k ? `data-sort="${sort.dir > 0 ? "asc" : "desc"}" aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><span class="th-in"><span class="th-text">${t}</span>${arrow(k)}</span></th>`).join("")}</tr></thead><tbody>`;
   let rows = 0;
   for (const g of gs) {
     const visible = g.links.filter((l) => matches(l, f) && (tab !== "grabber" || (passesViews(l, f))));
@@ -407,5 +422,5 @@ function updateToolbar() {
   const totalSpeed = run.reduce((n, l) => n + l.speed, 0);
   document.title = run.length ? `goDownloader (${speed(totalSpeed)})` : "goDownloader";
   const nc = captchaCount();
-  sb.innerHTML = `${nc ? `<span class="statuslink" data-testid="status-captcha">${nc} captcha${nc > 1 ? "s" : ""} waiting</span>` : ""}<span class="unavailable" data-testid="status-premium" title="Accounts are not implemented yet">+ Add a Premium Account...</span><span style="margin-left:auto" data-testid="status-summary">${run.length} running, ${speed(run.reduce((n, l) => n + l.speed, 0))}${store.settings.speedLimitOn ? " (limited)" : ""}${store.settings.paused ? " (paused)" : ""}</span>`;
+  sb.innerHTML = `${nc ? `<span class="statuslink" data-testid="status-captcha">${nc > 1 ? t("{n} captchas waiting", { n: nc }) : t("1 captcha waiting")}</span>` : ""}<span class="unavailable" data-testid="status-premium" title="Accounts are not implemented yet">+ Add a Premium Account...</span><span style="margin-left:auto" data-testid="status-summary">${t("{n} running, {speed}", { n: run.length, speed: speed(run.reduce((n, l) => n + l.speed, 0)) })}${store.settings.speedLimitOn ? " (limited)" : ""}${store.settings.paused ? " (paused)" : ""}</span>`;
 }

@@ -210,6 +210,13 @@ func (p *page) text(id string) string {
 	return s
 }
 
+func (p *page) attr(id, name string) string {
+	p.t.Helper()
+	var s string
+	p.eval(fmt.Sprintf(`document.querySelector('%s')?.getAttribute(%q) ?? ''`, sel(id), name), &s)
+	return s
+}
+
 func (p *page) exists(css string) bool {
 	var b bool
 	p.eval(fmt.Sprintf(`document.querySelector(%q) !== null`, css), &b)

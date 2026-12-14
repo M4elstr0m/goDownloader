@@ -1,6 +1,7 @@
 package uitest
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,6 +28,11 @@ func TestScreenshots(t *testing.T) {
 	}
 	os.MkdirAll(dir, 0o755)
 	p := newPage(t)
+	if th := os.Getenv("GODL_SHOT_THEME"); th != "" {
+		p.svc.UpdateSettings(map[string]any{"theme": th})
+		p.run(chromedp.Navigate(p.base + "/"))
+		p.waitJS(`document.documentElement.dataset.theme === ` + fmt.Sprintf("%q", th))
+	}
 	p.shot(dir, "01-empty-downloads")
 	p.addLinks(strings.Join([]string{p.fileURL("/files/movie.mkv"), p.fileURL("/files/archive.zip"), p.fileURL("/files/song.mp3"), p.fileURL("/nothing/missing.bin")}, "\n"))
 	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 4`)
@@ -45,6 +51,17 @@ func TestScreenshots(t *testing.T) {
 	p.eval(`document.querySelectorAll('#panel-downloads tr.link')[0].click(); true`, nil)
 	p.waitJS(`document.querySelector('#panel-downloads tr.link.selected')`)
 	p.shot(dir, "04-downloads-running")
+	p.click("tb-graph")
+	p.waitJS(`document.querySelector('[data-testid=graph-total] polyline')`)
+	p.shot(dir, "07-graph")
+	p.click("tab-downloads")
+	p.run(chromedp.EmulateViewport(340, 210))
+	p.run(chromedp.Navigate(p.base + "/?view=limit"))
+	p.waitJS(`document.querySelector('[data-testid=limit-form]')`)
+	p.shot(dir, "08-speed-limit-window")
+	p.run(chromedp.EmulateViewport(1024, 585))
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('[data-testid=menu-title-Settings]')`)
 	p.click("menu-title-Settings")
 	p.shot(dir, "05-settings-menu")
 	p.click("menu-Settings-Settings")

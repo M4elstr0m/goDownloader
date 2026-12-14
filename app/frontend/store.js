@@ -1,4 +1,5 @@
 import { call, onEvent } from "./bridge.js";
+import { setByteUnit } from "./format.js";
 
 export const store = {
   links: new Map(),
@@ -51,12 +52,16 @@ export async function reload() {
   store.captchas = new Map((captchas || []).map((c) => [c.id, c]));
   store.links = new Map((links || []).map((l) => [l.id, l]));
   store.settings = settings;
+  setByteUnit(settings.byteUnit);
   store.running = running;
   changed();
 }
 
 export function applySettings(s) {
-  if ((s.rev ?? 0) >= (store.settings.rev ?? 0)) store.settings = s;
+  if ((s.rev ?? 0) >= (store.settings.rev ?? 0)) {
+    store.settings = s;
+    setByteUnit(s.byteUnit);
+  }
 }
 
 async function apply(ev) {

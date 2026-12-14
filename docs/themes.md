@@ -36,3 +36,9 @@ Fonts: `--font-ui`, `--font-mono`, `--font-size`, `--font-size-small`, `--font-s
 
 ## Window title bar
 The desktop window has no operating system title bar. `#titlebar` (logo, title, minimise, maximise, close) replaces it and is the drag area (`--wails-draggable: drag`). It is hidden in web mode. Themes can style `#titlebar` and set `--titlebar-height`.
+
+## Accessibility and motion
+- Every built-in theme must pass `TestBuiltInThemesMeetWCAGContrast`: text 4.5:1 on its backgrounds (window, panels, rows, menus, buttons, tabs), header text on header, accent text on accent, status colors on panels, and 3:1 for the accent, strong borders, icons and focus ring. Define these variables as `#rrggbb` so the test can read them. Add `--color-progress-text` for the percentage inside progress bars, and `--color-focus` for the keyboard focus ring.
+- Controls show a visible `:focus-visible` outline; themes that cut corners with `clip-path` keep the outline inside (`outline-offset: -3px`).
+- Animations only use `transform` and `opacity` (cheap, no layout) and are turned off by `prefers-reduced-motion: reduce`. Table rows re-render often, so theme animations live on titlebar, tabs, menus, dialogs and panels, not on rows.
+- Netwatch: monospace, bracketed controls, CRT scanlines with a slow scan bar, blinking cursor in the title, stepped boot-in of panels. Arasaka: wide condensed uppercase, cut corners, hazard stripe and a light sweep in the title bar, slide-in panels, hover fill on buttons.

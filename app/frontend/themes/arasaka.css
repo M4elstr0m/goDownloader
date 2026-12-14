@@ -1,56 +1,81 @@
 /* name: Arasaka
    author: goDownloader
-   description: Red holographic panels on near-black, glowing edges. */
+   description: Corporate red hologram with cut corners, a hazard stripe and a sweeping light. */
 :root {
   color-scheme: dark;
-  --font-ui: "Rajdhani", "Oxanium", "Bahnschrift", "DejaVu Sans Condensed", "Arial Narrow", sans-serif;
+  --font-ui: "Oxanium", "Orbitron", "Eurostile", "Bahnschrift", "Rajdhani", "DejaVu Sans Condensed", "Arial Narrow", sans-serif;
   --font-mono: "Share Tech Mono", "DejaVu Sans Mono", Consolas, monospace;
   --font-size: 13px; --font-size-small: 11px; --font-size-title: 14px;
   --radius-1: 0; --radius-2: 0;
-  --titlebar-height: 30px; --menubar-height: 24px; --row-height: 22px; --header-height: 24px;
-  --color-window: #080304; --color-surface: #12060a; --color-surface-alt: #1b0a0e;
-  --color-header: #ff2b3d; --color-header-text: #fff0f1;
-  --color-text: #ff8d96; --color-text-muted: #b04a54; --color-text-disabled: #6e2f36;
-  --color-border: #5e1822; --color-border-strong: #ff2b3d;
-  --color-button: #12060a; --color-button-hover: #2a0c12; --color-button-active: #3c1119;
-  --color-tab: #080304; --color-tab-active: #12060a;
-  --color-row-hover: #2a0c12; --color-row-selected: #4a121c; --color-package-row: #1b0a0e;
-  --color-accent: #ff2b3d; --color-accent-text: #fff0f1;
-  --color-success: #ff8d96; --color-warning: #ffb02b; --color-danger: #ff2b3d;
-  --color-progress-track: #080304; --color-progress-fill: #ff2b3d; --color-progress-done: #ff8d96;
-  --color-menu-bg: #12060a; --color-menu-hover: #2a0c12;
-  --shadow-menu: 0 0 8px rgba(255,43,61,.32); --shadow-dialog: 0 0 14px rgba(255,43,61,.32);
-  --color-overlay: rgba(0, 0, 0, .7);
-  --color-icon: #ff2b3d; --color-icon-accent: #ff2b3d; --color-icon-danger: #ff2b3d; --color-icon-ok: #ff8d96;
-  --color-icon-paper: #1b0a0e; --color-icon-folder: #ff2b3d; --color-icon-folder-stroke: #ff2b3d;
-  --chamfer: 8px;
+  --titlebar-height: 34px; --menubar-height: 26px; --row-height: 24px; --header-height: 26px; --toolbar-height: 46px; --tab-height: 30px;
+  --color-window: #080406; --color-surface: #12080c; --color-surface-alt: #1c0d12;
+  --color-header: #c4001a; --color-header-text: #ffffff;
+  --color-text: #f5e9ea; --color-text-muted: #d49aa2; --color-text-disabled: #7d4a52;
+  --color-border: #5a1a24; --color-border-strong: #ff3b4e;
+  --color-button: #12080c; --color-button-hover: #2a0f16; --color-button-active: #3d141d;
+  --color-tab: #080406; --color-tab-active: #1c0d12;
+  --color-row-hover: #26101a; --color-row-selected: #4a1420; --color-package-row: #1c0d12;
+  --color-accent: #ff3b4e; --color-accent-text: #1a0004;
+  --color-success: #5fe39a; --color-warning: #ffc247; --color-danger: #ff6b78;
+  --color-progress-track: #12080c; --color-progress-fill: #c4001a; --color-progress-done: #00805f; --color-progress-text: #ffffff;
+  --color-focus: #ffffff;
+  --color-menu-bg: #12080c; --color-menu-hover: #4a1420;
+  --shadow-menu: 0 6px 18px rgba(255, 59, 78, .25); --shadow-dialog: 0 0 0 1px #ff3b4e, 0 10px 36px rgba(255, 59, 78, .3);
+  --color-overlay: rgba(8, 4, 6, .8);
+  --color-icon: #ff3b4e; --color-icon-accent: #ff3b4e; --color-icon-danger: #ff6b78; --color-icon-ok: #5fe39a;
+  --color-icon-paper: #1c0d12; --color-icon-folder: #ff3b4e; --color-icon-folder-stroke: #ff3b4e;
+  --cut: 10px;
 }
-html[data-theme="arasaka"] body { background: radial-gradient(120% 80% at 50% 0, #1b0a0e 0, #080304 70%); letter-spacing: .03em; }
-#menubar, .menu-title, .tab, th, button, #titlebar .title, .dialog-actions, h2, h3 { text-transform: uppercase; letter-spacing: .1em; }
-#titlebar { border-bottom: 2px solid #ff2b3d; }
-#titlebar .title { font-weight: 700; }
-#menubar, #toolbar { border-bottom: 1px solid #5e1822; }
-.menu-title.open, .menu-title:hover { color: #fff0f1; background: #ff2b3d; }
-button { border: 1px solid #ff2b3d; color: #ff8d96; clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer)); }
-button:hover:not(:disabled) { background: #ff2b3d; color: #fff0f1; border-color: #ff2b3d; }
-.tb { clip-path: none; border-color: transparent; }
-.tb:hover:not(:disabled) { box-shadow: inset 0 0 0 1px #ff2b3d; background: none; }
-.tab { border: 1px solid #5e1822; border-bottom: 0; }
-.tab.active { background: #ff2b3d; color: #fff0f1; }
-.panel, .settings-body, .overview { border: 1px solid #ff2b3d; box-shadow: inset 0 0 12px rgba(255,43,61,.32); }
-th { background: #ff2b3d; color: #fff0f1; font-weight: 700; border-color: #080304; }
-tr.row:hover td { box-shadow: inset 0 1px #5e1822, inset 0 -1px #5e1822; }
-tr.row.selected td { box-shadow: inset 0 1px #ff2b3d, inset 0 -1px #ff2b3d; color: #ff8d96; }
-.bar { border: 1px solid #ff2b3d; padding: 1px; }
-.bar i { background-image: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 6px); }
-dialog { border: 1px solid #ff2b3d; background: #12060a; color: #ff8d96; box-shadow: var(--shadow-dialog); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
-dialog::backdrop { background: var(--color-overlay); }
-input[type="text"], input[type="number"], select, textarea { border-color: #5e1822; }
-input:focus, select:focus, textarea:focus { outline: 1px solid #ff2b3d; outline-offset: 0; }
-.menu { border-color: #ff2b3d; }
-.host-icon { filter: saturate(.6); }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: #080304; }
-::-webkit-scrollbar-thumb { background: #ff2b3d; }
-::selection { background: #ff2b3d; color: #fff0f1; }
+@keyframes ar-sweep { from { transform: translateX(-30%); } to { transform: translateX(130vw); } }
+@keyframes ar-pulse { 50% { opacity: .35; } }
+@keyframes ar-in { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes ar-glitch { 0% { transform: translateX(0); } 20% { transform: translateX(-2px); } 40% { transform: translateX(2px); } 60% { transform: translateX(0); } }
+html[data-theme="arasaka"] body { background: radial-gradient(90% 60% at 100% 0, #2a0a12 0, #080406 60%); }
+button, .menu-title, .tab, th, h2, h3, #titlebar .title, .dialog-actions { text-transform: uppercase; letter-spacing: .14em; font-weight: 600; }
+#titlebar { background: linear-gradient(100deg, #c4001a 0 62%, #8a0012 62% 100%); position: relative; overflow: hidden; }
+#titlebar .title { font-weight: 800; }
+#titlebar .title::before { content: "\25B0\25B0 "; color: #ffffff; opacity: .8; }
+#titlebar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: repeating-linear-gradient(-45deg, #ff3b4e 0 6px, #080406 6px 12px); }
+#titlebar::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 22vw; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .22), transparent); pointer-events: none; transform: translateX(-30%); }
+#titlebar button, #titlebar .title, #titlebar img { position: relative; z-index: 1; }
+#menubar { border-bottom: 1px solid #5a1a24; }
+.menu-title { position: relative; }
+.menu-title:hover, .menu-title.open { background: #4a1420; color: #ffffff; box-shadow: inset 0 -2px #ff3b4e; }
+#toolbar { border-bottom: 1px solid #5a1a24; background: linear-gradient(180deg, #12080c, #080406); }
+button { border: 1px solid #ff3b4e; background: linear-gradient(#ff3b4e, #ff3b4e) no-repeat left / 0 100%, #12080c; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+button:hover:not(:disabled) { background: linear-gradient(#ff3b4e, #ff3b4e) no-repeat left / 100% 100%, #12080c; color: #1a0004; border-color: #ff3b4e; }
+button:disabled { border-color: #5a1a24; }
+.tb, #titlebar button, .tab .close, .lv-head button { clip-path: none; background: none; border-color: transparent; }
+.tb:hover:not(:disabled) { background: #2a0f16; box-shadow: inset 0 -2px #ff3b4e; color: inherit; }
+.tab { border: 1px solid #5a1a24; border-bottom: 0; clip-path: polygon(0 100%, 0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%); padding: 0 var(--space-5); }
+.tab.active { background: #4a1420; box-shadow: inset 0 3px #ff3b4e; }
+.panel, .settings-body, .overview { border: 1px solid #5a1a24; border-left: 3px solid #ff3b4e; }
+th { background: linear-gradient(100deg, #c4001a, #8a0012); color: #ffffff; border-color: #080406; }
+tr.row.selected td:first-child { box-shadow: inset 3px 0 #ff3b4e; }
+tr.package td { border-top: 1px solid #5a1a24; }
+.bar { border: 1px solid #ff3b4e; border-radius: 0; clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px)); }
+.bar i { background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .22) 0 4px, transparent 4px 8px); background-color: var(--color-progress-fill); }
+.bar.done i { background-color: var(--color-progress-done); }
+dialog { border: 1px solid #ff3b4e; background: #12080c; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)); padding-top: var(--space-5); }
+dialog h2 { border-left: 4px solid #ff3b4e; padding-left: var(--space-3); }
+input[type="text"], input[type="number"], select, textarea { border: 1px solid #5a1a24; border-bottom: 2px solid #ff3b4e; background: #080406; }
+input:focus, select:focus, textarea:focus { background: #1c0d12; }
+.menu { border: 1px solid #ff3b4e; border-top: 3px solid #ff3b4e; }
+.menu-item:hover:not(.disabled) { box-shadow: inset 3px 0 #ff3b4e; }
+.host-icon { filter: grayscale(1) contrast(1.1); }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-track { background: #080406; } ::-webkit-scrollbar-thumb { background: #c4001a; }
+::selection { background: #ff3b4e; color: #1a0004; }
 .overview h2, .overview h3 { color: var(--color-header-text); }
+@media (prefers-reduced-motion: no-preference) {
+  #titlebar::before { animation: ar-sweep 7s linear infinite; }
+  #titlebar::after { animation: ar-pulse 2.4s ease-in-out infinite; }
+  button { transition: background-size .22s ease, color .14s ease; }
+  .tab.active { animation: ar-in .22s ease-out; }
+  .menu, .panel.active { animation: ar-in .18s ease-out; }
+  dialog[open] { animation: ar-in .24s ease-out; }
+  .tb:hover:not(:disabled) svg { animation: ar-glitch .25s steps(3); }
+}
+.g-card { border: 1px solid #5a1a24; border-left: 3px solid #ff3b4e; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.g-box { border: 1px solid #5a1a24; border-top: 3px solid #ff3b4e; }
+.g-area { opacity: .3; }
+.g-grid { stroke: #3d141d; }

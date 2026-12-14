@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -22,6 +23,8 @@ import (
 )
 
 var version = "dev"
+
+var quitting atomic.Bool
 
 func main() {
 	updater.CleanupOld()
@@ -71,10 +74,9 @@ func main() {
 	svc.SetNotifier(func(title, body string) {
 		notes.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("godl-%d", time.Now().UnixNano()), Title: title, Body: body})
 	})
-	quitting := false
-	svc.SetQuitter(func() { quitting = true; a.Quit() })
+	svc.SetQuitter(func() { quitting.Store(true); a.Quit() })
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		if quitting || !svc.Settings().CloseToTray {
+		if quitting.Load() || !svc.Settings().CloseToTray {
 			return
 		}
 		e.Cancel()
