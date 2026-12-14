@@ -16,6 +16,7 @@ import (
 	"godownloader/plugins/kvs"
 	"godownloader/plugins/mediafire"
 	"godownloader/plugins/mega"
+	"godownloader/plugins/nexusmods"
 	"godownloader/plugins/nzb"
 	"godownloader/plugins/onefichier"
 	"godownloader/plugins/paste"
@@ -38,6 +39,7 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r.Register(nzb.New(usenet))
 	r.Register(onefichier.New())
 	r.Register(ard.New())
+	r.Register(nexusmods.New())
 	r.Register(pixeldrain.New())
 	r.Register(dropbox.New())
 	r.Register(mediafire.New())

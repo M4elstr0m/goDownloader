@@ -75,6 +75,7 @@ type Service struct {
 	schedLast map[int]string
 	opener    func(string) error
 	quitter   func()
+	power     func(string) error
 	inhibit   Inhibitor
 	awake     awakeState
 	quitOnce  sync.Once

@@ -126,3 +126,24 @@ func TestKeepAwakeIsHeldOnlyWhileDownloading(t *testing.T) {
 	defer mu.Unlock()
 	t.Fatalf("held %d released %d", held, released)
 }
+
+func TestComputerPowerActionsRunOnlyWhenChosen(t *testing.T) {
+	for _, mode := range []string{"shutdown", "suspend"} {
+		_, svc := newAPI(t)
+		got := make(chan string, 2)
+		svc.SetPower(func(m string) error { got <- m; return nil })
+		svc.SetQuitter(func() { t.Error("must not quit") })
+		svc.UpdateSettings(map[string]any{"afterDownloads": mode})
+		fs := fileServer(t)
+		links := svc.Grab(context.Background(), fs.URL+"/a.bin", GrabOptions{})
+		svc.Commit([]int{links[0].ID}, true)
+		select {
+		case m := <-got:
+			if m != mode {
+				t.Fatal(m)
+			}
+		case <-time.After(4 * time.Second):
+			t.Fatalf("%s not triggered", mode)
+		}
+	}
+}
