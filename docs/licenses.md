@@ -17,3 +17,5 @@ Project license: GPLv3 (upstream JDownloader2 is GPLv3, see its `license.txt`). 
 | Icons8, Synthetica, JxBrowser | commercial | not used | See `excluded.md`. |
 
 Rule: every new dependency, icon, font or asset gets a row here in the same commit that adds it. Current direct dependencies: Wails v3, chromedp (tests), go-keyring. Fonts: system fonts only, none bundled.
+
+| Lucide icons (`app/frontend/icons.js`, copied from lucide-static) | ISC license | Toolbar, menu and tab icons. |

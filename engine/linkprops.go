@@ -207,3 +207,15 @@ func (e *Engine) Recheck(ctx context.Context, ids []int) int {
 	e.mu.Unlock()
 	return online
 }
+
+func (e *Engine) SetComment(ids []int, comment string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, id := range ids {
+		if l := e.find(id); l != nil {
+			l.Comment = strings.TrimSpace(comment)
+			e.emitLocked(EventState, l)
+		}
+	}
+	e.saveLocked()
+}
