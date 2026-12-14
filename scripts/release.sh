@@ -95,6 +95,7 @@ echo "artifacts in $dist"
 command -v gh >/dev/null || { echo "gh required" >&2; exit 1; }
 git diff --quiet || { echo "working tree is dirty" >&2; exit 1; }
 git rev-parse "$version" >/dev/null 2>&1 || git tag -a "$version" -m "$version"
+git push origin "refs/tags/$version"
 title="goDownloader $version"
 [[ "$version" == *-test* ]] && title="TEST RELEASE (will be deleted) goDownloader $version"
 flags=(--title "$title" --notes-file "$dist/RELEASE_NOTES.md")
