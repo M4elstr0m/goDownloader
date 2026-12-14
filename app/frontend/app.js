@@ -6,6 +6,7 @@ import { selectAllVisible, openGraph, initTabs, initStatusbar, initTables, rende
 import { initCaptcha } from "./captcha.js";
 import { initSettings, saveSettings, renderSettingsNow, applyTheme } from "./settings.js";
 import { esc } from "./format.js";
+import { renderMarkdown } from "./markdown.js";
 import { initI18n, t } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
@@ -437,14 +438,14 @@ async function openLog() {
 async function openUpdate() {
   $("updateClose").textContent = "Close";
   $("updateApply").hidden = true;
-  $("updateNotes").textContent = "";
+  $("updateNotes").replaceChildren();
   $("updateStatus").textContent = "Checking for updates...";
   $("updateDialog").showModal();
   try {
     const info = await call("CheckUpdate");
     if (info.available) {
       $("updateStatus").textContent = t("Version {latest} is available (you have {current}).", info);
-      $("updateNotes").textContent = info.notes || "";
+      renderMarkdown($("updateNotes"), info.notes);
       $("updateApply").hidden = false;
     } else {
       $("updateStatus").textContent = t("You are up to date ({current}).", info);
@@ -462,7 +463,7 @@ async function watchUpdates() {
     if (info?.available && info.latest !== updateOffered && !$("updateDialog").open) {
       updateOffered = info.latest;
       $("updateStatus").textContent = t("Version {latest} is available (you have {current}).", info);
-      $("updateNotes").textContent = info.notes || "";
+      renderMarkdown($("updateNotes"), info.notes);
       $("updateApply").hidden = false;
       $("updateClose").textContent = "Later";
       $("updateDialog").showModal();

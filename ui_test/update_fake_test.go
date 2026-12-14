@@ -7,6 +7,7 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -36,6 +37,8 @@ func updateArchive() []byte {
 	return releaseArchive
 }
 
+var fakeReleaseNotes = "Shiny things"
+
 func newFakeRelease(t *testing.T, archive []byte) *httptest.Server {
 	ext := ".tar.gz"
 	if runtime.GOOS == "windows" {
@@ -45,7 +48,8 @@ func newFakeRelease(t *testing.T, archive []byte) *httptest.Server {
 	var srv *httptest.Server
 	mux := http.NewServeMux()
 	mux.HandleFunc("/repos/owner/name/releases/latest", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, `{"tag_name":"v9.9.9","body":"Shiny things","assets":[{"name":%q,"browser_download_url":"%s/dl/pkg"},{"name":"checksums.txt","browser_download_url":"%s/dl/sums"}]}`, name, srv.URL, srv.URL)
+		body, _ := json.Marshal(fakeReleaseNotes)
+		fmt.Fprintf(w, `{"tag_name":"v9.9.9","body":%s,"assets":[{"name":%q,"browser_download_url":"%s/dl/pkg"},{"name":"checksums.txt","browser_download_url":"%s/dl/sums"}]}`, body, name, srv.URL, srv.URL)
 	})
 	mux.HandleFunc("/dl/pkg", func(w http.ResponseWriter, r *http.Request) { w.Write(archive) })
 	mux.HandleFunc("/dl/sums", func(w http.ResponseWriter, r *http.Request) {
