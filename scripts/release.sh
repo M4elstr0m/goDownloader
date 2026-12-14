@@ -69,7 +69,7 @@ if [ -n "${GODL_SIGNING_KEY:-}" ]; then
   go run ./tools/sign sign "$GODL_SIGNING_KEY" "$dist/checksums.txt"
   signed=1
 else
-  echo "warning: GODL_SIGNING_KEY not set, this release is unsigned and its builds will refuse to self-update"
+  echo "warning: GODL_SIGNING_KEY not set, this release is unsigned, updates rely on HTTPS to GitHub and the checksums file"
 fi
 
 {

@@ -1,19 +1,144 @@
-# goDownloader
+<!-- markdownlint-disable MD033 -->
+<!-- markdownlint-disable MD041 -->
 
-A Go and Wails v3 download manager inspired by JDownloader2. Early release.
+## <h1 align="center">⬇️ goDownloader</h1>
 
-Today: a desktop UI laid out like the original (menus, toolbar, Downloads and LinkGrabber tabs, packages, Settings tab), resumable multi-connection downloads, an in-app captcha window, keychain-backed accounts, a CLI, and many hoster plugins (see `docs/plugins.md`). Dark by default, with Light, Netwatch and Arasaka themes and CSS themes you can add yourself (`docs/themes.md`). The window uses its own title bar on every theme. Everything user-visible is covered by automated tests, including a headless browser driving the real UI (`just test`).
+<p align="center">A fast, scriptable download manager in Go, laid out like the one you already know 🐹</p>
 
-**Unofficial.** goDownloader is not affiliated with, endorsed by or connected to AppWork GmbH or JDownloader. "JDownloader" is a trademark of its owners and is not used as our branding.
+<div align="center">
 
-License: GPLv3 (see `LICENSE`), plus the supplement in [DISCLAIMER.md](DISCLAIMER.md). A lawyer should review the disclaimer before a wide release.
+![Stars Badge](https://img.shields.io/github/stars/M4elstr0m/goDownloader?style=flat&color=yellow&label=Stars)
+![License Badge](https://img.shields.io/badge/License-GPLv3-lightgrey)
+![Go Badge](https://img.shields.io/badge/Go-1.27-blue)
+![Platform Badge](https://img.shields.io/badge/Platform-Linux_first-red)
 
-Status and next steps: [docs/progress.md](docs/progress.md). Design: [docs/architecture.md](docs/architecture.md).
+<img width="100%" alt="Downloads tab" src="docs/img/downloads.png" />
+
+</div>
+
+---
+
+## <p align="center">Please [star](https://github.com/M4elstr0m/goDownloader/stargazers) this repository if you find it useful ⭐</p>
+
+<h6>
+
+**goDownloader** is a Go and [Wails v3](https://wails.io/) download manager inspired by JDownloader2: same layout, same flow (paste links, check them in the LinkGrabber, start them from Downloads), with a small engine you can also drive from the command line.
+
+</h6>
+
+> [!warning]
+> This project is for educational purposes only and is **unofficial**. It is not affiliated with, endorsed by or connected to AppWork GmbH or JDownloader. "JDownloader" is a trademark of its owners and is not used as our branding.
+>
+> You are responsible for following the laws that apply to you and the terms of every site you use it with. Read the [DISCLAIMER](DISCLAIMER.md). It is provided as is, use it at your own risk.
+
+## 📦 Installation
+
+Download the [latest release](https://github.com/M4elstr0m/goDownloader/releases/latest) for your system from the [releases tab](https://github.com/M4elstr0m/goDownloader/releases), and check the changelog to see what is new.
+
+Unpack it, then either run `godownloader` directly or run `./install.sh` (Linux, macOS) to put it in `~/.local/bin` with a launcher entry. Windows has `install.ps1`.
+
+To build it yourself (needs Go, `just`, and GTK and WebKitGTK development packages on Linux):
 
 ```
 just build            # bin/godl (CLI) and bin/godownloader (desktop UI)
-just test             # unit, integration and browser-driven UI tests
 just dev              # run the desktop UI
-./bin/godownloader -web 127.0.0.1:8080   # same UI in a browser, no window needed
-./bin/godl get <url>
 ```
+
+## 📚 Usage
+
+1. Press `Ctrl+L` (or the **Add New Links** button) and paste your links. Pages, NZB files and `.crawljob` files work too.
+2. Check them in the **LinkGrabber** tab, then **Start all Downloads**.
+3. Follow them in **Downloads**. Right-click anything for the full menu (priority, rename, open folder, auto shutdown after downloads, and more).
+
+The same UI is available in a browser, no window needed:
+
+```
+./bin/godownloader -web 127.0.0.1:8080     # prints a link with an access token
+./bin/godl get <url>                       # command line
+```
+
+<div align="center">
+
+| | |
+| :---: | :---: |
+| <img width="100%" alt="LinkGrabber" src="docs/img/linkgrabber.png" /> | <img width="100%" alt="Add links dialog" src="docs/img/add-links.png" /> |
+| <img width="100%" alt="Settings" src="docs/img/settings.png" /> | |
+
+</div>
+
+## 🧩 Features
+
+- Resumable downloads with several connections per file, speed limit, per-host limits, queue priorities and schedules
+- Packages, filters and a packagizer to sort links into folders
+- Many hosters through plugins and data-driven recipes, direct links, directory listings, NZB (Usenet), FTP
+- Accounts kept in your system keychain, never in a file
+- In-app captcha window, plus optional solving services (2Captcha, RuCaptcha, Anti-Captcha, CapMonster, Tesseract)
+- Click'n'Load, clipboard monitor, watch folder
+- Archive extraction (zip, tar, 7z, rar) with a password list, PAR2 verification
+- Router reconnect (UPnP or your own command), proxy support
+- Close to tray, keep the machine awake while downloading, auto shutdown or sleep when the queue is done
+- Self-update from this repository's releases
+- Themes: Dark, Light, **Netwatch** and **Arasaka**, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
+- Every UI feature is covered by an automated test, including a headless browser that drives the real interface
+
+## 🛠️ Settings
+
+<details>
+<summary><h3>Downloads</h3></summary>
+
+Download folder, parallel downloads, connections per file, speed limit, what to do when a file exists, and when finished links are removed.
+
+</details>
+
+<details>
+<summary><h3>Accounts</h3></summary>
+
+Add a premium account or an API token per host in the Account Manager. Secrets go to the system keychain.
+
+</details>
+
+<details>
+<summary><h3>Updates and tray</h3></summary>
+
+Check for updates on start, install them automatically (off by default), and choose if closing the window hides the app in the tray.
+
+</details>
+
+<details>
+<summary><h3>Reconnect and proxy</h3></summary>
+
+Reconnect through UPnP or a command of your own, and use the system proxy, none, or a custom one with a bypass list.
+
+</details>
+
+## 🖥️ Platforms
+
+Linux is the first-class target and the only one tested end to end. Windows builds are produced but have not been run yet, macOS ships the command line tool only for now.
+
+## 🗺️ Roadmap
+
+See [docs/progress.md](docs/progress.md) for the current state and [docs/gap-analysis.md](docs/gap-analysis.md) for what is left compared to the original.
+
+- [x] Engine, CLI and desktop UI laid out like the original
+- [x] Plugins, recipes, accounts, captcha, Click'n'Load, scheduler
+- [x] Self-update, tray, themes, custom title bar
+- [ ] More hosters
+- [ ] Windows and macOS desktop builds tested on real machines
+- [ ] DLC, CCF and RSDF containers, event scripter, translations
+
+## 🤝 Contributing
+
+Contributions are welcome, read [CONTRIBUTING.md](CONTRIBUTING.md) first. Security issues: see [docs/security.md](docs/security.md).
+
+## 🗒️ Credits
+
+[JDownloader2](https://jdownloader.org/): the app this project learns from, rewritten from scratch in Go<br>
+[The Wails Project](https://wails.io/): the most cool way to build cool UIs in Go<br>
+[Lucide](https://lucide.dev/): the icons<br>
+Go gopher artwork by Renee French, CC BY 3.0<br>
+<br>
+Third-party details are in [docs/licenses.md](docs/licenses.md) and [NOTICE.md](NOTICE.md).
+
+License: GPLv3 (see [LICENSE](LICENSE)), plus the supplement in [DISCLAIMER.md](DISCLAIMER.md).
+
+<div align="center"><b>By the power of Go.</b></div>

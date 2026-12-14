@@ -64,8 +64,6 @@ type Client struct {
 	Arch    string
 	Dir     string
 	PubKey  string
-
-	AllowUnsigned bool
 }
 
 func New(version string) *Client {
@@ -258,9 +256,6 @@ func expectedSum(sums io.Reader, name string) (string, error) {
 func (c *Client) Apply(ctx context.Context, rel *Release) ([]string, error) {
 	if err := c.enabled(); err != nil {
 		return nil, err
-	}
-	if c.PubKey == "" && !c.AllowUnsigned {
-		return nil, fmt.Errorf("%w (this build has no update signing key)", ErrDisabled)
 	}
 	pkg, sums, err := c.pick(rel)
 	if err != nil {

@@ -15,9 +15,10 @@ The desktop UI (`godownloader`, Wails, needs CGO plus GTK and WebKitGTK dev pack
 ## Self-update
 `Help, Find Updates` (and the toolbar button) asks GitHub for the latest release, and if it is newer offers to install it (ADR 0014). It needs: a semver tag (`vX.Y.Z`), a package per platform named as produced by the script, and `checksums.txt` in the same release. The script injects the repository into the binaries; builds made with plain `just build` are development builds and cannot update. Draft releases are invisible to the updater until published.
 
-### Signing (recommended before the first public release)
+### Signing (optional)
+Updates are fetched over HTTPS from the project's own GitHub releases and checked against `checksums.txt` of the same release. That is enough when the repository is the only source. Signing adds a second check that survives a compromised GitHub account or release, at the price of having to keep a private key.
 ```
-go run ./tools/sign keygen ~/godl-signing.key     # once; prints the public key, keep the key file private and backed up
+go run ./tools/sign keygen ~/godl-signing.key
 GODL_SIGNING_KEY=~/godl-signing.key just release v0.1.0 --draft
 ```
-The script embeds the public key in the binaries (`-X godownloader/updater.PublicKey`), signs `checksums.txt` with Ed25519 and uploads `checksums.txt.sig`. A binary that has a public key refuses updates without a valid signature; a binary built without a key refuses to self-update at all (the script warns), so a first release without a key cannot be upgraded in place. Losing the private key means existing installs cannot be updated by a new release, so back it up outside the repo.
+With a key, the script embeds the public key (`-X godownloader/updater.PublicKey`), signs `checksums.txt` with Ed25519 and uploads `checksums.txt.sig`; such builds refuse updates without a valid signature. Without a key, builds accept releases from the repository on checksums alone. Losing a private key that was once used means existing installs cannot be updated by a new release.
