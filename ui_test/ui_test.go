@@ -1150,3 +1150,21 @@ func TestCyberpunkThemesAreBuiltIn(t *testing.T) {
 		p.waitJS(`getComputedStyle(document.querySelector('th')).textTransform === 'uppercase'`)
 	}
 }
+
+func TestMoreBuiltInThemesApplyTheirOwnLook(t *testing.T) {
+	p := newPage(t)
+	checks := map[string]string{
+		"ctos":      `getComputedStyle(document.querySelector('th')).textTransform === 'uppercase' && getComputedStyle(document.querySelector('th')).backgroundColor === 'rgb(223, 227, 230)'`,
+		"cyberpunk": `getComputedStyle(document.querySelector('th')).textTransform === 'uppercase' && getComputedStyle(document.querySelector('#titlebar')).borderBottomWidth === '2px'`,
+		"obsidian":  `getComputedStyle(document.querySelector('.tab')).borderTopLeftRadius === '10px' && getComputedStyle(document.querySelector('.tb')).borderRadius === '8px'`,
+		"glass":     `getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(document.documentElement).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(document.querySelector('#toolbar')).backdropFilter.includes('blur')`,
+	}
+	for id, js := range checks {
+		if _, err := p.svc.UpdateSettings(map[string]any{"theme": id}); err != nil {
+			t.Fatal(err)
+		}
+		p.eval(`location.reload(); true`, nil)
+		p.waitJS(fmt.Sprintf(`document.documentElement.dataset.theme === '%s'`, id))
+		p.waitJS(js)
+	}
+}

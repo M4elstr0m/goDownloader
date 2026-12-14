@@ -51,7 +51,7 @@ func TestValidateThemeCSS(t *testing.T) {
 func TestInstallListExportDelete(t *testing.T) {
 	svc, cfg := newThemeService(t)
 	list := svc.Themes()
-	if len(list) < 2 || list[0].ID != "" || !list[0].Builtin || list[2].ID != "light" {
+	if len(list) < 6 || list[0].ID != "" || !list[0].Builtin || list[5].ID != "light" {
 		t.Fatalf("built-ins: %+v", list)
 	}
 	if list[2].Name != "Classic Light" {
@@ -139,7 +139,7 @@ func TestBrokenUserThemeFilesAreIgnored(t *testing.T) {
 	for _, th := range svc.Themes() {
 		ids = append(ids, th.ID)
 	}
-	if got := strings.Join(ids, ","); got != ",arasaka,light,netwatch,good,tainted" {
+	if got := strings.Join(ids, ","); got != ",arasaka,ctos,cyberpunk,glass,light,netwatch,obsidian,good,tainted" {
 		t.Fatalf("%s", got)
 	}
 	if _, err := svc.ThemeCSS("tainted"); err == nil {

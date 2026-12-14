@@ -1,0 +1,82 @@
+/* name: ctOS
+   author: goDownloader
+   description: Monochrome city grid with thin white wires, diamond nodes and cyan markers. */
+:root {
+  color-scheme: dark;
+  --font-ui: "Barlow Condensed", "Roboto Condensed", "Bahnschrift", "DejaVu Sans Condensed", "Arial Narrow", sans-serif;
+  --font-mono: "IBM Plex Mono", "DejaVu Sans Mono", Consolas, monospace;
+  --font-size: 13px; --font-size-small: 11px; --font-size-title: 14px;
+  --radius-1: 0; --radius-2: 0;
+  --titlebar-height: 32px; --menubar-height: 26px; --row-height: 24px; --header-height: 26px;
+  --color-window: #0b0c0d; --color-surface: #131517; --color-surface-alt: #1b1e21;
+  --color-header: #dfe3e6; --color-header-text: #0b0c0d;
+  --color-text: #e8eaec; --color-text-muted: #a9b0b6; --color-text-disabled: #646b71;
+  --color-border: #3b4146; --color-border-strong: #cfd4d8;
+  --color-button: #131517; --color-button-hover: #23272b; --color-button-active: #30353a;
+  --color-tab: #0b0c0d; --color-tab-active: #1b1e21;
+  --color-row-hover: #1f2327; --color-row-selected: #0e3a45; --color-package-row: #181b1e;
+  --color-accent: #2cc3e0; --color-accent-text: #001418;
+  --color-success: #5fe0a0; --color-warning: #ffd166; --color-danger: #ff7b7b;
+  --color-progress-track: #131517; --color-progress-fill: #0b7285; --color-progress-done: #0b6b4a; --color-progress-text: #ffffff;
+  --color-focus: #2cc3e0;
+  --color-menu-bg: #131517; --color-menu-hover: #0e3a45;
+  --shadow-menu: 0 0 0 1px #cfd4d8, 0 8px 20px rgba(0, 0, 0, .7); --shadow-dialog: 0 0 0 1px #cfd4d8, 0 12px 40px rgba(0, 0, 0, .8);
+  --color-overlay: rgba(6, 7, 8, .82);
+  --color-icon: #dfe3e6; --color-icon-accent: #2cc3e0; --color-icon-danger: #ff7b7b; --color-icon-ok: #5fe0a0;
+  --color-icon-paper: #1b1e21; --color-icon-folder: #cfd4d8; --color-icon-folder-stroke: #cfd4d8;
+  --notch: 8px;
+}
+@keyframes ct-node { from { transform: translateX(-4%); } to { transform: translateX(104%); } }
+@keyframes ct-blink { 50% { opacity: .25; } }
+@keyframes ct-in { from { opacity: 0; transform: translateY(-4px); } }
+html[data-theme="ctos"] body {
+  background:
+    linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px) 0 0 / 32px 32px,
+    radial-gradient(120% 80% at 50% 0, #1d2023, #0b0c0d 70%);
+}
+button, .menu-title, .tab, th, h2, h3, #titlebar .title, .dialog-actions { text-transform: uppercase; letter-spacing: .12em; font-weight: 500; }
+#titlebar { background: #0b0c0d; color: #e8eaec; border-bottom: 1px solid #cfd4d8; position: relative; overflow: hidden; }
+#titlebar .title::before { content: "\25BD  "; color: #2cc3e0; }
+#titlebar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, transparent 0, transparent 8%, #cfd4d8 8% 8.2%, transparent 8.2% 31%, #cfd4d8 31% 31.2%, transparent 31.2% 64%, #cfd4d8 64% 64.2%, transparent 64.2%); pointer-events: none; }
+#titlebar::before { content: ""; position: absolute; left: 0; bottom: 0; width: 7px; height: 7px; border: 1px solid #2cc3e0; background: #0b0c0d; transform: rotate(45deg) translateX(-4%); pointer-events: none; }
+#menubar { border-bottom: 1px solid #3b4146; }
+.menu-title:hover, .menu-title.open { color: #ffffff; box-shadow: inset 0 -1px #cfd4d8; background: #23272b; }
+.menu-title.open::before { content: "\25BD "; color: #2cc3e0; }
+#toolbar { border-bottom: 1px solid #3b4146; background: #0e1012; }
+button { border: 1px solid #cfd4d8; background: #131517; clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, 0 100%, 0 var(--notch)); }
+button:hover:not(:disabled) { background: #e8eaec; color: #0b0c0d; }
+button:disabled { border-color: #3b4146; }
+.tb, #titlebar button, .tab .close, .lv-head button { clip-path: none; background: none; border-color: transparent; }
+.tb:hover:not(:disabled) { background: #23272b; color: inherit; box-shadow: inset 0 -1px #2cc3e0; }
+.tab { border: 1px solid #3b4146; border-bottom: 0; padding: 0 var(--space-5); }
+.tab.active { background: #1b1e21; border-color: #cfd4d8; }
+.tab.active::before { content: "\25C7"; color: #2cc3e0; margin-right: 6px; }
+.panel, .settings-body, .overview { border: 1px solid #3b4146; background-image: linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px); background-size: 24px 24px; }
+th { background: #dfe3e6; color: #0b0c0d; border-color: #0b0c0d; }
+tr.row.selected td:first-child { box-shadow: inset 3px 0 #2cc3e0; }
+tr.package td { border-top: 1px solid #3b4146; }
+.bar { border: 1px solid #cfd4d8; border-radius: 0; }
+.bar i { background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .22) 0 2px, transparent 2px 6px); background-color: var(--color-progress-fill); }
+.bar.done i { background-color: var(--color-progress-done); }
+dialog { border: 1px solid #cfd4d8; background: #131517; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
+dialog h2::before { content: "\25C7 "; color: #2cc3e0; }
+input[type="text"], input[type="number"], select, textarea { border: 1px solid #3b4146; border-bottom: 1px solid #cfd4d8; background: #0b0c0d; }
+input:focus, select:focus, textarea:focus { background: #131517; border-color: #2cc3e0; }
+.menu { border: 1px solid #cfd4d8; }
+.menu-item:hover:not(.disabled) { box-shadow: inset 2px 0 #2cc3e0; }
+.host-icon { filter: grayscale(1) contrast(1.15); }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-track { background: #0b0c0d; } ::-webkit-scrollbar-thumb { background: #6f777d; }
+::selection { background: #2cc3e0; color: #001418; }
+.overview h2, .overview h3 { color: var(--color-header-text); }
+.g-card { border: 1px solid #3b4146; border-left: 2px solid #2cc3e0; }
+.g-box { border: 1px solid #3b4146; }
+.g-area { opacity: .25; }
+.g-grid { stroke: #2a2f33; }
+@media (prefers-reduced-motion: no-preference) {
+  #titlebar::before { animation: ct-node 9s linear infinite; }
+  #titlebar .title::before { animation: ct-blink 2.2s ease-in-out infinite; }
+  .tab.active, .menu, .panel.active { animation: ct-in .18s ease-out; }
+  dialog[open] { animation: ct-in .22s ease-out; }
+  button { transition: background .12s ease, color .12s ease; }
+}

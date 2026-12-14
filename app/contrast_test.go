@@ -81,10 +81,14 @@ func TestBuiltInThemesMeetWCAGContrast(t *testing.T) {
 		{"--color-icon", "--color-surface", 3},
 	}
 	for name, files := range map[string][]string{
-		"dark":     {"theme.css"},
-		"light":    {"theme.css", "themes/light.css"},
-		"netwatch": {"theme.css", "themes/netwatch.css"},
-		"arasaka":  {"theme.css", "themes/arasaka.css"},
+		"dark":      {"theme.css"},
+		"light":     {"theme.css", "themes/light.css"},
+		"netwatch":  {"theme.css", "themes/netwatch.css"},
+		"arasaka":   {"theme.css", "themes/arasaka.css"},
+		"ctos":      {"theme.css", "themes/ctos.css"},
+		"cyberpunk": {"theme.css", "themes/cyberpunk.css"},
+		"obsidian":  {"theme.css", "themes/obsidian.css"},
+		"glass":     {"theme.css", "themes/glass.css"},
 	} {
 		c := themeColors(t, files...)
 		for _, p := range pairs {
