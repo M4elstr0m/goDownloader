@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -108,6 +109,9 @@ func TestAntiCaptchaAndCapMonsterShareTheTaskApi(t *testing.T) {
 }
 
 func TestTesseractRunsTheBinaryAndRejectsOtherKinds(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake binary is a shell script")
+	}
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "tesseract")
 	os.WriteFile(bin, []byte("#!/bin/sh\ncat >/dev/null\necho ' aB 7x '\n"), 0o755)

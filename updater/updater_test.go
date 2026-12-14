@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -159,7 +160,7 @@ func TestApplyReplacesInstalledBinariesOnly(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(dir, "unrelated.txt")); string(b) != "keep" {
 		t.Fatal("other files must stay")
 	}
-	if fi, _ := os.Stat(filepath.Join(dir, "godl")); fi.Mode()&0o111 == 0 {
+	if fi, _ := os.Stat(filepath.Join(dir, "godl")); runtime.GOOS != "windows" && fi.Mode()&0o111 == 0 {
 		t.Fatal("new binary must be executable")
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), "evil")); err == nil {

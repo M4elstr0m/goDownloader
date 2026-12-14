@@ -11,6 +11,7 @@ import (
 	"hash/crc32"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -80,7 +81,7 @@ func TestZipTarAndGzip(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(dir, "outtar", "t", "link")); err == nil {
 		t.Fatal("symbolic links must not be created")
 	}
-	if fi, _ := os.Stat(filepath.Join(dir, "outtar", "t", "file.txt")); fi.Mode().Perm() != 0o644 {
+	if fi, _ := os.Stat(filepath.Join(dir, "outtar", "t", "file.txt")); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o644 {
 		t.Fatalf("modes from the archive are ignored: %v", fi.Mode())
 	}
 }

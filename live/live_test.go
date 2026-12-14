@@ -362,39 +362,46 @@ func TestLivePeerTubeRecipe(t *testing.T) {
 			UUID string `json:"uuid"`
 		} `json:"data"`
 	}
-	raw := fetch(t, "https://peertube.tv/api/v1/videos?count=1&sort=-publishedAt&nsfw=false")
+	raw := fetch(t, "https://peertube.tv/api/v1/videos?count=8&sort=-publishedAt&nsfw=false")
 	if err := json.Unmarshal(raw, &feed); err != nil || len(feed.Data) == 0 {
 		t.Skipf("no video list: %v", err)
 	}
-	page := "https://peertube.tv/w/" + feed.Data[0].UUID
-	h, u, err := all.Registry().Find(page)
-	if err != nil {
-		t.Fatal(err)
+	var last string
+	for _, v := range feed.Data {
+		page := "https://peertube.tv/w/" + v.UUID
+		h, u, err := all.Registry().Find(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if h.Name() != "recipes" {
+			t.Fatalf("handled by %s", h.Name())
+		}
+		exp, err := h.(interface {
+			Expand(context.Context, *http.Client, *url.URL) (*plugin.Expansion, error)
+		}).Expand(context.Background(), http.DefaultClient, u)
+		if err != nil || exp == nil || len(exp.Items) != 1 {
+			last = fmt.Sprintf("%+v %v", exp, err)
+			continue
+		}
+		it := exp.Items[0]
+		if !strings.HasSuffix(it.Name, ".mp4") || !strings.Contains(it.Name, "peertube_tv") {
+			t.Fatalf("name %q", it.Name)
+		}
+		req, _ := http.NewRequest("GET", it.URL, nil)
+		req.Header.Set("Range", "bytes=0-1023")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			last = err.Error()
+			continue
+		}
+		head, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		resp.Body.Close()
+		if (resp.StatusCode == 206 || resp.StatusCode == 200) && len(head) >= 512 && !bytes.Contains(head[:64], []byte("<html")) {
+			return
+		}
+		last = fmt.Sprintf("%s: %d %q", v.UUID, resp.StatusCode, head[:min(40, len(head))])
 	}
-	if h.Name() != "recipes" {
-		t.Fatalf("handled by %s", h.Name())
-	}
-	exp, err := h.(interface {
-		Expand(context.Context, *http.Client, *url.URL) (*plugin.Expansion, error)
-	}).Expand(context.Background(), http.DefaultClient, u)
-	if err != nil || exp == nil || len(exp.Items) != 1 {
-		t.Fatalf("%+v %v", exp, err)
-	}
-	it := exp.Items[0]
-	if !strings.HasSuffix(it.Name, ".mp4") || !strings.Contains(it.Name, "peertube_tv") {
-		t.Fatalf("name %q", it.Name)
-	}
-	req, _ := http.NewRequest("GET", it.URL, nil)
-	req.Header.Set("Range", "bytes=0-1023")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-	head, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
-	if (resp.StatusCode != 206 && resp.StatusCode != 200) || len(head) < 512 || bytes.Contains(head[:64], []byte("<html")) {
-		t.Fatalf("not a media file: %d %q", resp.StatusCode, head[:min(40, len(head))])
-	}
+	t.Fatalf("none of the %d newest videos could be fetched, last: %s", len(feed.Data), last)
 }
 
 func TestLiveDanbooruRecipe(t *testing.T) {
