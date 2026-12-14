@@ -969,24 +969,6 @@ func TestLinkContextMenuProperties(t *testing.T) {
 	}
 
 	ctx()
-	p.click("ctx-prio-3")
-	p.waitJS(`document.querySelector('#panel-downloads tr.link').dataset.priority === '3'`)
-
-	ctx()
-	p.click("ctx-disable")
-	p.waitJS(`document.querySelector('#panel-downloads tr.link').dataset.disabled === '1' && document.querySelector('#panel-downloads tr.link td[data-col=status]').innerText === 'Disabled'`)
-	ctx()
-	p.click("ctx-enable")
-	p.waitJS(`!document.querySelector('#panel-downloads tr.link').dataset.disabled`)
-
-	ctx()
-	p.click("ctx-password")
-	p.waitJS(`document.querySelector('[data-testid=prompt-dialog]').open`)
-	p.setValue("prompt-input", "s3cret")
-	p.click("prompt-ok")
-	p.waitJS(`[...window.__godl.store.links.values()][0].password === 's3cret'`)
-
-	ctx()
 	p.click("ctx-rename")
 	p.waitJS(`document.querySelector('[data-testid=prompt-dialog]').open`)
 	p.setValue("prompt-input", "renamed.bin")
@@ -1022,6 +1004,53 @@ func TestLinkContextMenuProperties(t *testing.T) {
 	p.setValue("prompt-input", "Moved Package")
 	p.click("prompt-ok")
 	p.waitJS(`document.querySelector('[data-testid="pkg-Moved Package"]')`)
+}
+
+func (p *page) menuAt(tab, rowSel string) {
+	p.eval(`(() => { const r = document.querySelector('`+rowSel+`'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 80, clientY: 80})); return true })()`, nil)
+}
+
+func TestMenuOfAFinishedDownloadHidesWhatDoesNotApply(t *testing.T) {
+	p := newPage(t)
+	p.grabAndStart(p.fileURL("/files/keep.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 1`)
+	p.menuAt("downloads", "#panel-downloads tr.link")
+	p.waitJS(`!document.querySelector('#contextmenu').hidden`)
+	for _, want := range []string{"ctx-open-file", "ctx-open-folder", "ctx-reset", "ctx-remove", "ctx-delete-disk", "ctx-properties", "ctx-rename"} {
+		p.waitJS(`!!document.querySelector('[data-testid=` + want + `]')`)
+	}
+	for _, gone := range []string{"ctx-start", "ctx-stop", "ctx-priority", "ctx-enable", "ctx-disable", "ctx-password", "ctx-recheck", "ctx-extract", "ctx-par2", "ctx-folder"} {
+		p.waitJS(`!document.querySelector('[data-testid=` + gone + `]')`)
+	}
+}
+
+func TestPriorityIsASubmenuOfAnUnfinishedDownload(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(p.fileURL("/files/wait.zip"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+	p.menuAt("grabber", "#panel-grabber tr.link")
+	p.click("ctx-add")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 1`)
+	p.menuAt("downloads", "#panel-downloads tr.link")
+	p.waitJS(`document.querySelectorAll('#contextmenu > .menu-item[data-testid^=ctx-prio-]').length === 0`)
+	p.waitJS(`document.querySelectorAll('[data-testid=ctx-priority-menu] .menu-item').length === 5`)
+	p.waitJS(`!!document.querySelector('#contextmenu [data-testid=ctx-priority] > .submenu')`)
+	p.click("ctx-priority")
+	p.click("ctx-prio-3")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link').dataset.priority === '3'`)
+	p.menuAt("downloads", "#panel-downloads tr.link")
+	p.waitJS(`document.querySelector('[data-testid=ctx-prio-3]').innerText.includes('\u2713')`)
+	p.click("ctx-disable")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link').dataset.disabled === '1'`)
+	p.menuAt("downloads", "#panel-downloads tr.link")
+	p.click("ctx-enable")
+	p.waitJS(`!document.querySelector('#panel-downloads tr.link').dataset.disabled`)
+	p.menuAt("downloads", "#panel-downloads tr.link")
+	p.click("ctx-password")
+	p.waitJS(`document.querySelector('[data-testid=prompt-dialog]').open`)
+	p.setValue("prompt-input", "s3cret")
+	p.click("prompt-ok")
+	p.waitJS(`[...window.__godl.store.links.values()][0].password === 's3cret'`)
 }
 
 func TestCheckOnlineStatusFromTheGrabberMenu(t *testing.T) {

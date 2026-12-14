@@ -1269,7 +1269,7 @@ func (e *Engine) Reset(id int) error {
 	return nil
 }
 
-func (e *Engine) removeLocked(id int) bool {
+func (e *Engine) removeLocked(id int) *Link {
 	for i, l := range e.links {
 		if l.ID != id {
 			continue
@@ -1277,65 +1277,118 @@ func (e *Engine) removeLocked(id int) bool {
 		if cancel := e.cancels[id]; cancel != nil {
 			e.paused[id] = true
 			cancel()
+		} else {
+			delete(e.paused, id)
 		}
+		delete(e.retries, id)
+		delete(e.notBefore, id)
 		e.links = append(e.links[:i], e.links[i+1:]...)
+		e.scrubLogLocked(l)
 		e.emitLocked(EventRemoved, l)
-		return true
+		return l
 	}
-	return false
+	return nil
 }
 
-func (e *Engine) Remove(ids []int) int {
+func (e *Engine) scrubLogLocked(l *Link) {
+	needles := []string{l.URL}
+	if l.Name != "" {
+		needles = append(needles, l.Name)
+	}
+	kept := e.logLines[:0]
+	for _, line := range e.logLines {
+		hit := false
+		for _, n := range needles {
+			if n != "" && strings.Contains(line, n) {
+				hit = true
+				break
+			}
+		}
+		if !hit {
+			kept = append(kept, line)
+		}
+	}
+	e.logLines = kept
+}
+
+func (e *Engine) cleanTraces(links []*Link, withFiles bool) {
+	for _, l := range links {
+		if l.Dest == "" {
+			continue
+		}
+		os.Remove(transfer.PartPath(l.Dest))
+		os.Remove(transfer.PartPath(l.Dest) + ".json")
+		if withFiles {
+			os.Remove(l.Dest)
+		}
+		e.removeEmptyDirs(filepath.Dir(l.Dest))
+	}
+}
+
+func (e *Engine) removeEmptyDirs(dir string) {
 	e.mu.Lock()
-	defer e.mu.Unlock()
-	n := 0
+	root := filepath.Clean(e.settings.DownloadDir)
+	e.mu.Unlock()
+	if root == "" || root == "." {
+		return
+	}
+	dir = filepath.Clean(dir)
+	for dir != root && strings.HasPrefix(dir, root+string(filepath.Separator)) {
+		if os.Remove(dir) != nil {
+			return
+		}
+		dir = filepath.Dir(dir)
+	}
+}
+
+func (e *Engine) waitIdle(ids []int) {
+	for i := 0; i < 100; i++ {
+		e.mu.Lock()
+		busy := false
+		for _, id := range ids {
+			if e.cancels[id] != nil {
+				busy = true
+			}
+		}
+		e.mu.Unlock()
+		if !busy {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func (e *Engine) removeAll(ids []int, withFiles bool) int {
+	e.mu.Lock()
+	var gone []*Link
+	var active []int
 	for _, id := range ids {
-		if e.removeLocked(id) {
-			n++
+		if e.cancels[id] != nil {
+			active = append(active, id)
+		}
+		if l := e.removeLocked(id); l != nil {
+			gone = append(gone, l)
 		}
 	}
 	e.saveLocked()
 	e.cond.Broadcast()
-	return n
+	e.mu.Unlock()
+	e.waitIdle(active)
+	var leftovers []*Link
+	for _, l := range gone {
+		if withFiles || l.State != Finished {
+			leftovers = append(leftovers, l)
+		} else {
+			e.removeEmptyDirs(filepath.Dir(l.Dest))
+		}
+	}
+	e.cleanTraces(leftovers, withFiles)
+	return len(gone)
 }
 
-func (e *Engine) RemoveWithFiles(ids []int) int {
-	e.mu.Lock()
-	var dests []string
-	var active []int
-	for _, id := range ids {
-		if l := e.find(id); l != nil {
-			if l.Dest != "" {
-				dests = append(dests, l.Dest)
-			}
-			if e.cancels[id] != nil {
-				active = append(active, id)
-			}
-		}
-	}
-	e.mu.Unlock()
-	n := e.Remove(ids)
-	for i := 0; i < 100 && len(active) > 0; i++ {
-		e.mu.Lock()
-		still := false
-		for _, id := range active {
-			if e.cancels[id] != nil {
-				still = true
-			}
-		}
-		e.mu.Unlock()
-		if !still {
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	for _, d := range dests {
-		os.Remove(d)
-		os.Remove(transfer.PartPath(d))
-		os.Remove(transfer.PartPath(d) + ".json")
-	}
-	return n
-}
+func (e *Engine) Remove(ids []int) int { return e.removeAll(ids, false) }
+
+func (e *Engine) RemoveWithFiles(ids []int) int { return e.removeAll(ids, true) }
 
 func (e *Engine) ClearFinished() int {
 	e.mu.Lock()

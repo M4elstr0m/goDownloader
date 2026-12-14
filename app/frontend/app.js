@@ -247,6 +247,13 @@ const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset
 
 function showContext(tab, x, y) {
   const ids = getSelected();
+  const picked = [...store.links.values()].filter((l) => ids.includes(l.id));
+  const allDone = picked.length > 0 && picked.every((l) => l.state === "finished");
+  const noneDone = picked.every((l) => l.state !== "finished");
+  const archive = picked.some((l) => /\.(zip|rar|7z|tar|gz|tgz|bz2|xz|r\d\d)$/i.test(l.name || ""));
+  const par2 = picked.some((l) => /\.par2$/i.test(l.name || ""));
+  const curPrio = new Set(picked.map((l) => l.priority || 0));
+  const prio = (label, v) => [(curPrio.size === 1 && curPrio.has(v) ? "\u2713 " : "") + label, () => call("SetPriority", ids, v), `ctx-prio-${v}`];
   const items =
     ids.length === 0
       ? [
@@ -257,11 +264,13 @@ function showContext(tab, x, y) {
         ]
       : tab === "downloads"
       ? [
-          ["Start", () => Promise.all(ids.map((id) => call("Resume", id))), "ctx-start"],
-          ["Stop", () => Promise.all(ids.map((id) => call("Pause", id))), "ctx-stop"],
+          ...(allDone ? [] : [
+            ["Start", () => Promise.all(ids.map((id) => call("Resume", id))), "ctx-start"],
+            ["Stop", () => Promise.all(ids.map((id) => call("Pause", id))), "ctx-stop"],
+          ]),
           ["Reset", () => Promise.all(ids.map((id) => call("Reset", id))), "ctx-reset"],
-          ["Extract", async () => { await openExtract(); }, "ctx-extract"],
-          ["Check Online Status", () => call("Recheck", ids), "ctx-recheck"],
+          ...(allDone && archive ? [["Extract", async () => { await openExtract(); }, "ctx-extract"]] : []),
+          ...(allDone ? [] : [["Check Online Status", () => call("Recheck", ids), "ctx-recheck"]]),
           ["Properties...", async () => {
             const l = [...store.links.values()].find((x) => x.id === ids[0]);
             if (!l) return;
@@ -269,28 +278,26 @@ function showContext(tab, x, y) {
             const c = await promptDialog("Properties", info, l.comment || "", { rows: 3 });
             if (c !== null) await call("SetComment", ids, c);
           }, "ctx-properties"],
-          ["Verify PAR2", async () => {
+          ...(allDone && par2 ? [["Verify PAR2", async () => {
             const text = await call("VerifyPar2", ids[0]);
             await promptDialog("PAR2 check", "Result", text, { rows: 8, readonly: true, okText: "Close" });
-          }, "ctx-par2"],
+          }, "ctx-par2"]] : []),
           ["Open Folder", () => call("OpenFolder", ids[0]), "ctx-open-folder"],
-          ["Open File", () => call("OpenFile", ids[0]), "ctx-open-file"],
-          ["Priority: Highest", () => call("SetPriority", ids, 3), "ctx-prio-3"],
-          ["Priority: Higher", () => call("SetPriority", ids, 2), "ctx-prio-2"],
-          ["Priority: High", () => call("SetPriority", ids, 1), "ctx-prio-1"],
-          ["Priority: Default", () => call("SetPriority", ids, 0), "ctx-prio-0"],
-          ["Priority: Low", () => call("SetPriority", ids, -1), "ctx-prio--1"],
-          ["Enable", () => call("SetEnabled", ids, true), "ctx-enable"],
-          ["Disable", () => call("SetEnabled", ids, false), "ctx-disable"],
+          ...(allDone ? [["Open File", () => call("OpenFile", ids[0]), "ctx-open-file"]] : []),
+          ...(allDone ? [] : [
+            [t("Priority"), null, "ctx-priority", [prio(t("Highest"), 3), prio(t("Higher"), 2), prio(t("High"), 1), prio(t("Default"), 0), prio(t("Low"), -1)]],
+            ["Enable", () => call("SetEnabled", ids, true), "ctx-enable"],
+            ["Disable", () => call("SetEnabled", ids, false), "ctx-disable"],
+          ]),
           ["Rename", async () => {
             const cur = [...store.links.values()].find((l) => l.id === ids[0]);
             const name = await promptDialog("Rename", "New file name", cur ? cur.name : "");
             if (name !== null) await call("Rename", ids[0], name);
           }, "ctx-rename"],
-          ["Set Download Password", async () => {
+          ...(archive && !allDone ? [["Set Download Password", async () => {
             const pw = await promptDialog("Download password", "Password used to extract these archives", "");
             if (pw !== null) await call("SetPassword", ids, pw);
-          }, "ctx-password"],
+          }, "ctx-password"]] : []),
           ["Copy URLs", async () => {
             await promptDialog("URLs", "Select and copy", [...store.links.values()].filter((l) => ids.includes(l.id)).map((l) => l.url).join("\n"), { rows: 8, readonly: true, okText: "Close" });
           }, "ctx-copy-urls"],
@@ -299,10 +306,10 @@ function showContext(tab, x, y) {
             const name = await promptDialog("Package", "Package name (a new name renames or merges)", first ? first.package : "");
             if (name !== null) await call("SetPackage", ids, name);
           }, "ctx-package"],
-          ["Set Download Folder...", async () => {
+          ...(allDone ? [] : [["Set Download Folder...", async () => {
             const dir = await promptDialog("Download folder", "Folder (relative to the download folder, or absolute)", store.settings.downloadDir);
             if (dir !== null) await call("SetFolder", ids, dir);
-          }, "ctx-folder"],
+          }, "ctx-folder"]]),
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
           ["Delete from list and disk", async () => {
             const n = ids.length;
@@ -328,15 +335,26 @@ function showContext(tab, x, y) {
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
         ];
   const m = $("contextmenu");
-  m.innerHTML = items.map(([t, , id]) => `<div class="menu-item" data-testid="${id}" data-act="${id}"><span class="mi">${icon("m-" + (CTX_ICONS[id] || (id.startsWith("ctx-prio") ? "priority" : "info")))}</span><span>${t}</span></div>`).join("");
-  m.style.left = `${x}px`;
-  m.style.top = `${y}px`;
+  const entry = ([t, , id, kids]) =>
+    kids
+      ? `<div class="menu-item has-sub" data-testid="${id}" data-parent="1"><span class="mi">${icon("m-priority")}</span><span>${t}</span><span class="chev">\u25B8</span><div class="menu submenu" data-testid="${id}-menu">${kids.map(entry).join("")}</div></div>`
+      : `<div class="menu-item" data-testid="${id}" data-act="${id}"><span class="mi">${icon("m-" + (CTX_ICONS[id] || "info"))}</span><span>${t}</span></div>`;
+  m.innerHTML = items.map(entry).join("");
   m.hidden = false;
+  const room = { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight };
+  m.style.left = `${Math.max(0, Math.min(x, room.w - m.offsetWidth - 4))}px`;
+  m.style.top = `${Math.max(0, Math.min(y, room.h - m.offsetHeight - 4))}px`;
+  m.classList.toggle("flip", x + m.offsetWidth * 2 > room.w);
+  const flat = items.flatMap((i) => (i[3] ? i[3] : [i]));
   m.onclick = async (e) => {
     const row = e.target.closest(".menu-item");
     if (!row) return;
+    if (row.dataset.parent) {
+      row.classList.toggle("open");
+      return;
+    }
     m.hidden = true;
-    const it = items.find((i) => i[2] === row.dataset.act);
+    const it = flat.find((i) => i[2] === row.dataset.act);
     try {
       await it[1]();
       if (tab === "grabber" && row.dataset.act !== "ctx-remove") selectTab("downloads");

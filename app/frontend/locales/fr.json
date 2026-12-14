@@ -172,11 +172,6 @@
  "Please enter the file name you are looking for...": "Saisissez le nom de fichier recherché...",
  "Plugin": "Module",
  "Plugins": "Modules",
- "Priority: Default": "Priorité : par défaut",
- "Priority: High": "Priorité : haute",
- "Priority: Higher": "Priorité : plus haute",
- "Priority: Highest": "Priorité : la plus haute",
- "Priority: Low": "Priorité : basse",
  "Properties...": "Propriétés...",
  "Proxy": "Proxy",
  "Proxy address": "Adresse du proxy",
@@ -421,5 +416,11 @@
  "Upload": "Envoi",
  "Uses the selected interface: {name}": "Utilise l'interface sélectionnée : {name}",
  "Waiting": "En attente",
- "{n} days": "{n} jours"
+ "{n} days": "{n} jours",
+ "Priority": "Priorité",
+ "Highest": "La plus haute",
+ "Higher": "Plus haute",
+ "High": "Haute",
+ "Default": "Par défaut",
+ "Low": "Basse"
 }

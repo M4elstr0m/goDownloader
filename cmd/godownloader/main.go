@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -59,6 +60,8 @@ func main() {
 		}
 		return dlg.PromptForSingleSelection()
 	})
+	quietStderr()
+	ensureDesktopEntry()
 	notes := notifications.New()
 	a := application.New(application.Options{
 		Name:        "goDownloader",
@@ -66,6 +69,8 @@ func main() {
 		Services:    []application.Service{application.NewService(svc), application.NewService(notes)},
 		Assets:      application.AssetOptions{Handler: svc.AssetHandler(application.AssetFileServerFS(sub))},
 		Icon:        godownloader.Icon,
+		Linux:       application.LinuxOptions{ApplicationID: appID},
+		LogLevel:    slog.LevelWarn,
 		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
 	win := a.Window.NewWithOptions(application.WebviewWindowOptions{

@@ -60,3 +60,6 @@ Everything else stays sequential on purpose: captcha service fallback (to avoid 
 
 ## System bandwidth
 `netstats` reads the byte counters of the interface that carries the default route (Linux `/proc/net/dev`, macOS `netstat -ib`, Windows `GetIfTable`, 32 bit counters handled as wrapping). The Network tab polls `Service.NetStats` once a second, turns the counters into rates, and shows goDownloader, other applications (system traffic minus ours) and the free part of the line (`lineSpeedMbit` setting, or the fastest speed seen). Per-application numbers would need elevated privileges, so they are not attempted.
+
+## Removing a download
+`Engine.Remove` and `RemoveWithFiles` share one path. The link leaves the list, its per-link state (retries, back-off, pause flag) is dropped, log lines that name its URL or file are removed, any running transfer is cancelled and waited for, then the `.part` file and its `.json` resume data are deleted when the download was not finished (or always, with files), and empty folders are removed up to but never including the download folder. A finished file stays on disk for `Remove` and goes with `RemoveWithFiles`. Aggregate byte counters in the history are kept because they hold no file names.
