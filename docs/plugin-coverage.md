@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 471 | 665 |
+| hoster | 1136 | 472 | 664 |
 | decrypter | 660 | 140 | 520 |
-| **total** | **1796** | **611** | **1185** |
+| **total** | **1796** | **612** | **1184** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -696,7 +696,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | PichostBiz | pichost.biz | recipes |  |
 | hoster | PicstateCom | picstate.com | recipes |  |
 | hoster | PimpandhostCom | pimpandhost.com | recipes |  |
-| hoster | PinterestCom | pinterest.at, pinterest.co.uk, pinterest.com, pinterest.de ... |  |  |
+| hoster | PinterestCom | pinterest.at, pinterest.co.uk, pinterest.com, pinterest.de ... | pinterest (live-tested) |  |
 | hoster | PixaBayCom | pixabay.com |  |  |
 | hoster | PixeldrainCom | pixeldra.in, pixeldrain.biz, pixeldrain.com, pixeldrain.dev ... | pixeldrain |  |
 | hoster | PixhostTo | pixho.st, pixhost.cc, pixhost.to, workingproxy.link |  |  |

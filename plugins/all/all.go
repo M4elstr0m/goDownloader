@@ -23,6 +23,7 @@ import (
 	"godownloader/plugins/nzb"
 	"godownloader/plugins/onefichier"
 	"godownloader/plugins/paste"
+	"godownloader/plugins/pinterest"
 	"godownloader/plugins/pixeldrain"
 	"godownloader/plugins/rapidgator"
 	"godownloader/plugins/recipe"
@@ -68,6 +69,7 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r.Register(metalink.Hoster{})
 	r.Register(&youtube.Hoster{Base: "https://www.youtube.com", ImageCDN: "https://i.ytimg.com", Fallback: ytdlp.New()})
 	r.Register(ytdlp.New())
+	r.Register(pinterest.New())
 	r.Register(rapidgator.New())
 	r.Register(nitroflare.New())
 	r.Register(k2s.New())
