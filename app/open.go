@@ -142,7 +142,7 @@ func systemPower(mode string) error {
 
 func (s *Service) autoUpdate(ctx context.Context) {
 	st := s.eng.Settings()
-	if !st.AutoUpdate || s.upd == nil {
+	if !st.AutoUpdate || s.updater() == nil {
 		return
 	}
 	info, err := s.CheckUpdate(ctx)
@@ -161,7 +161,10 @@ func (s *Service) autoUpdate(ctx context.Context) {
 }
 
 func (s *Service) notifyUpdate(title, body string) {
-	if s.notify != nil {
-		s.notify(title, body)
+	s.cfgMu.Lock()
+	f := s.notify
+	s.cfgMu.Unlock()
+	if f != nil {
+		f(title, body)
 	}
 }
