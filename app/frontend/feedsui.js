@@ -13,7 +13,7 @@ export function feedsBody() {
     : '<tr><td colspan="6" class="empty" data-testid="feed-empty">No feeds yet.</td></tr>';
   return `<div class="settings-body" data-testid="settings-feeds">
     <h2>${icon("download")}Feeds</h2>
-    <p class="hint">goDownloader checks RSS and Atom feeds and adds the links of new items to the LinkGrabber. The first check only remembers what is already in the feed, unless you tick the box below.</p>
+    <p class="hint">goDownloader checks RSS and Atom feeds and adds the links of new items to the Links tab. The first check only remembers what is already in the feed, unless you tick the box below.</p>
     <table class="plain" data-testid="feeds-table"><thead><tr><th>On</th><th>Feed</th><th>Minutes</th><th>Only items matching</th><th>Package</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <p data-testid="feed-message" class="hint">${esc(message)}</p>
     <h2>Add feed</h2>
@@ -47,7 +47,7 @@ export async function feedsClick(e, root, saveSettings, render) {
     render(root);
     try {
       const r = await call("CheckFeed", Number(check.dataset.feedCheck));
-      message = `${r.new} new, ${r.added} added to the LinkGrabber.`;
+      message = `${r.new} new, ${r.added} added to the Links tab.`;
     } catch (err) {
       message = err.message || String(err);
     }

@@ -47,7 +47,7 @@ just dev              # run the desktop UI
 ## 📚 Usage
 
 1. Press `Ctrl+L` (or the **Add New Links** button) and paste your links. Pages, NZB files and `.crawljob` files work too.
-2. Check them in the **LinkGrabber** tab, then **Start all Downloads**.
+2. Check them in the **Links** tab, then **Start all Downloads**.
 3. Follow them in **Downloads**. Right-click anything for the full menu (priority, rename, open folder, auto shutdown after downloads, and more).
 
 The same UI is available in a browser, no window needed:

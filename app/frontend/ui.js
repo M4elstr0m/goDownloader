@@ -28,7 +28,7 @@ export function selectTab(name) {
 function renderTabs() {
   const t = [
     ["downloads", "download", "Downloads"],
-    ["grabber", "grabber", "LinkGrabber"],
+    ["grabber", "grabber", "Links"],
   ];
   if (graphOpen) t.push(["graph", "graph", "Network"]);
   if (settingsOpen) t.push(["settings", "settings", "Settings"]);

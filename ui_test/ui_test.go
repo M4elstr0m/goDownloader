@@ -40,7 +40,7 @@ func TestLayoutMatchesReference(t *testing.T) {
 			t.Errorf("toolbar button %s missing", id)
 		}
 	}
-	if got := p.texts("#tabs .tab"); !reflect.DeepEqual(got, []string{"Downloads", "LinkGrabber"}) {
+	if got := p.texts("#tabs .tab"); !reflect.DeepEqual(got, []string{"Downloads", "Links"}) {
 		t.Fatalf("tabs: %v", got)
 	}
 	want := []string{"Name", "Size", "Hoster", "Connection", "Status", "Speed", "ETA", "Bytes Loaded", "Progress", "Save to", "Comment"}
@@ -135,7 +135,7 @@ func TestGrabberToDownloadsFlow(t *testing.T) {
 		t.Fatal("grabbed links must not appear in downloads yet")
 	}
 	if !p.exists(`#panel-grabber .tab, [data-testid=tab-grabber].active`) {
-		t.Fatal("must switch to the LinkGrabber tab")
+		t.Fatal("must switch to the Links tab")
 	}
 	if got := p.texts("#panel-grabber tr.package td.name"); len(got) != 1 || !strings.Contains(got[0], "Various Package [3]") {
 		t.Fatalf("package row: %v", got)
