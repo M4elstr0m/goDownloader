@@ -1070,6 +1070,7 @@ func TestCreditsSponsorBannerAndProjectPopup(t *testing.T) {
 	cfg.Projects = []app.PromoProject{{Name: "Cool Tool", Description: "does cool things", URL: "https://github.com/M4elstr0m/cool"}}
 	cfg.EveryStarts = 1
 	p.svc.SetPromoConfig(cfg)
+	p.svc.SetRandom(func(int) int { return 0 })
 	opened := make(chan string, 4)
 	p.svc.SetOpener(func(u string) error { opened <- u; return nil })
 	p.eval(`location.reload(); true`, nil)
@@ -1141,10 +1142,10 @@ func TestCustomTitlebarOnlyWhenTheWindowIsFrameless(t *testing.T) {
 func TestCyberpunkThemesAreBuiltIn(t *testing.T) {
 	p := newPage(t)
 	for _, id := range []string{"netwatch", "arasaka"} {
-		p.eval(fmt.Sprintf(`window.__godl.store.themes = null; true`), nil)
 		if _, err := p.svc.UpdateSettings(map[string]any{"theme": id}); err != nil {
 			t.Fatal(err)
 		}
+		p.eval(`location.reload(); true`, nil)
 		p.waitJS(fmt.Sprintf(`document.documentElement.dataset.theme === '%s' && getComputedStyle(document.querySelector('#toolbar')).getPropertyValue('--color-accent') !== ''`, id))
 		p.waitJS(`getComputedStyle(document.querySelector('th')).textTransform === 'uppercase'`)
 	}

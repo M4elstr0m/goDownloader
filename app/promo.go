@@ -111,3 +111,5 @@ func (s *Service) randIntn(n int) int {
 }
 
 func (s *Service) SetPromoConfig(c PromoConfig) { s.promoCfg = &c }
+
+func (s *Service) SetRandom(f func(int) int) { s.rnd = f }
