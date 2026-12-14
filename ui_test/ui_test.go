@@ -636,7 +636,7 @@ func TestSortAndCollapseSurviveReload(t *testing.T) {
 func TestFindUpdatesDialog(t *testing.T) {
 	p := newPage(t)
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "godl"), []byte("old"), 0o755)
+	os.WriteFile(filepath.Join(dir, "godownloader"), []byte("old"), 0o755)
 	archive := updateArchive()
 	gh := newFakeRelease(t, archive)
 	p.svc.SetUpdater(&updater.Client{HTTP: http.DefaultClient, Repo: "owner/name", API: gh.URL, Version: "v0.1.0", OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: dir})
@@ -650,7 +650,7 @@ func TestFindUpdatesDialog(t *testing.T) {
 	}
 	p.click("update-apply")
 	p.waitJS(`document.querySelector('[data-testid=update-status]').innerText.includes('Restart')`)
-	if b, _ := os.ReadFile(filepath.Join(dir, "godl")); string(b) != "new-version" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "godownloader")); string(b) != "new-version" {
 		t.Fatalf("installed binary: %q", b)
 	}
 	p.click("update-close")

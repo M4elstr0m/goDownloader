@@ -19,6 +19,7 @@ import (
 
 	"godownloader"
 	"godownloader/app"
+	"godownloader/cli"
 	"godownloader/updater"
 )
 
@@ -28,6 +29,10 @@ var quitting atomic.Bool
 
 func main() {
 	updater.CleanupOld()
+	if len(os.Args) > 1 && cli.IsCommand(os.Args[1]) {
+		attachConsole()
+		os.Exit(cli.Run(os.Args[1:], version))
+	}
 	web := flag.String("web", "", "serve the UI over HTTP on this address (e.g. 127.0.0.1:8080) instead of opening a window")
 	flag.Parse()
 

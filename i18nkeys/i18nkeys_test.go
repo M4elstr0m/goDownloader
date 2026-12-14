@@ -77,3 +77,15 @@ func TestEveryLanguageOnlyUsesKnownKeysAndKeepsPlaceholders(t *testing.T) {
 		}
 	}
 }
+
+func TestShippedLanguagesAreComplete(t *testing.T) {
+	en := load(t, "en.json")
+	for _, code := range []string{"fr", "es", "pt", "zh", "ru", "de"} {
+		m := load(t, code+".json")
+		for k := range en {
+			if m[k] == "" {
+				t.Errorf("%s.json: missing translation for %q", code, k)
+			}
+		}
+	}
+}

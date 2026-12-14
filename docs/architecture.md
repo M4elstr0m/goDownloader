@@ -1,7 +1,8 @@
 # Architecture
 
 ```
-cmd/godl  ---->  engine  <----  app.Service  <----  cmd/godownloader (Wails window)
+cli  ---->  engine  <----  app.Service  <----  cmd/godownloader (Wails window)
+   \_____________________________________/ both live in the one `godownloader` program
                    |
                    +--> plugin (interface, registry) <-- plugins/*
                    +--> transfer (HTTP, ranges, resume)
@@ -24,7 +25,7 @@ cmd/godl  ---->  engine  <----  app.Service  <----  cmd/godownloader (Wails wind
 | `accounts` | Account metadata plus keychain-backed secrets. |
 | `engine` | Link model (packages), grab stage, queue, scheduler, settings, persistence, event stream. |
 | `app` | `Service`: the only API the frontend sees. Also an HTTP/SSE adapter (`Handler`) used by web mode and tests. |
-| `cmd/godl` | CLI. |
+| `cli` | `godownloader get` and `godownloader version`. |
 | `cmd/godownloader` | Wails window, or `-web <addr>` to serve the same UI over HTTP. |
 | `ui_test` | Headless Chromium tests of the real frontend against the real Go service. |
 
@@ -44,7 +45,7 @@ State lives in the engine; the UI is a pure view fed by `reload()` plus events. 
 - `app/service.go`: `Service` is the only object bound to the frontend. It owns the engine, forwards engine events as the Wails event `link` (payload `{Kind, Link}`), and exposes `Add(text)`, `Links()`, `Pause`, `Resume`, `Remove`, `About()`. State file: `<user config dir>/godownloader/queue.json`. Download dir: `~/Downloads`, override with env `GODL_DIR`.
 - `app/frontend/`: see ADR 0007. Tabs: Downloads, LinkGrabber and a closable Settings tab (General, Account Manager). The layout was matched to screenshots of the real app (ADR 0010). Theme: replace `theme.css` only.
 - Root package `godownloader` (`about.go`) embeds `DISCLAIMER.md` for the About dialog.
-- `cmd/godownloader` needs CGO, GTK and WebKitGTK on Linux. `cmd/godl` is pure Go and cross-compiles.
+- Everything is built with `CGO_ENABLED=0 -tags purego`: Wails 3.1 loads GTK 4 and WebKitGTK 6 at run time on Linux (and uses purego on macOS, plain Windows APIs on Windows), so no C compiler or development packages are needed and every OS and architecture cross-compiles from one machine. The Linux binary needs glibc and the two libraries installed; `get` and `-web` work without them.
 
 ## Theming
 `app/frontend/theme.css` defines every colour, spacing, radius, font and size as CSS variables (default look matches the upstream light theme). `style.css` only uses those variables. A user theme is any `<config dir>/themes/<name>.css` that overrides some variables; Settings, User Interface selects it (stored as `theme` in `settings.json`) and the UI injects it as `<style id="userTheme">`. To replace the whole look, replace `theme.css` or ship a theme file.

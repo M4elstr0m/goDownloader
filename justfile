@@ -14,14 +14,13 @@ check-tools:
 
 build:
     mkdir -p bin
-    go build -trimpath -ldflags "-s -w -X main.version={{version}}" -o bin/godl ./cmd/godl
-    go build -trimpath -ldflags "-s -w -X main.version={{version}}" -o bin/godownloader ./cmd/godownloader
+    CGO_ENABLED=0 go build -trimpath -tags purego -ldflags "-s -w -X main.version={{version}}" -o bin/godownloader ./cmd/godownloader
 
 run *args: build
-    ./bin/godl {{args}}
+    ./bin/godownloader {{args}}
 
 dev:
-    go run ./cmd/godownloader
+    CGO_ENABLED=0 go run -tags purego ./cmd/godownloader
 
 test:
     go test -race ./...

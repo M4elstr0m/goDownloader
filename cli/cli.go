@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"context"
@@ -12,30 +12,28 @@ import (
 
 	"godownloader/engine"
 	"godownloader/plugins/all"
-	"godownloader/updater"
 )
 
-var version = "dev"
+func IsCommand(arg string) bool { return arg == "get" || arg == "version" }
 
-func main() {
-	updater.CleanupOld()
-	if len(os.Args) < 2 {
+func Run(args []string, version string) int {
+	if len(args) == 0 {
 		usage()
-		os.Exit(2)
+		return 2
 	}
-	switch os.Args[1] {
+	switch args[0] {
 	case "get":
-		os.Exit(get(os.Args[2:]))
+		return get(args[1:])
 	case "version":
-		fmt.Println("godl", version)
-	default:
-		usage()
-		os.Exit(2)
+		fmt.Println("godownloader", version)
+		return 0
 	}
+	usage()
+	return 2
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: godl get [-d dir] [-n chunks] [-j parallel] [-sha256 hex] <url>...\n       godl version")
+	fmt.Fprintln(os.Stderr, "usage: godownloader get [-d dir] [-n chunks] [-j parallel] [-sha256 hex] <url>...\n       godownloader version\n       godownloader [-web addr]   (no command: open the window)")
 }
 
 func get(args []string) int {

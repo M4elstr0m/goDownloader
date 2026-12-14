@@ -20,14 +20,14 @@ func updateArchive() []byte {
 	var buf bytes.Buffer
 	if runtime.GOOS == "windows" {
 		zw := zip.NewWriter(&buf)
-		w, _ := zw.Create("pkg/godl.exe")
+		w, _ := zw.Create("pkg/godownloader.exe")
 		w.Write([]byte("new-version"))
 		zw.Close()
 	} else {
 		gz := gzip.NewWriter(&buf)
 		tw := tar.NewWriter(gz)
 		body := "new-version"
-		tw.WriteHeader(&tar.Header{Name: "pkg/godl", Mode: 0o755, Size: int64(len(body)), Typeflag: tar.TypeReg})
+		tw.WriteHeader(&tar.Header{Name: "pkg/godownloader", Mode: 0o755, Size: int64(len(body)), Typeflag: tar.TypeReg})
 		tw.Write([]byte(body))
 		tw.Close()
 		gz.Close()
