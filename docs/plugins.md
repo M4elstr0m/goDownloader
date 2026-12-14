@@ -60,3 +60,8 @@ Nexus Mods (`plugins/nexusmods`): mod pages list their files through the officia
 Metalink (`plugins/metalink`): `.meta4` and `.metalink` files (Metalink 3 and 4) expand into their files, using the mirror with the best priority and the strongest checksum listed. The downloader verifies md5, sha1, sha256 and sha512 (`Link.Hash`, `sha256:...`); a mismatch deletes the file and fails the link.
 
 Feeds: Settings, Feeds watches RSS and Atom feeds (`feeds/`, `app/feeds.go`). The first check only remembers existing items. Seen items are kept in `<config>/feeds-seen.json`.
+
+Premium and API hosters (tested against fake APIs only, they need an account to try for real):
+- Rapidgator (`plugins/rapidgator`, upstream `RapidGatorNet`): official API v2. Add your account (host `rapidgator.net`, e-mail and password) to the Account Manager. Link check and download address come from `user/login`, `file/info` and `file/download`; the session is reused for 20 minutes and renewed once when rejected; the MD5 of the file is verified. Free downloads need a captcha and a wait and are not supported.
+- Nitroflare (`plugins/nitroflare`, upstream `NitroFlareCom`): link checks use the public `getFileInfo` API without an account (name, size, MD5). Downloads use `getDownloadLink` with your premium key (host `nitroflare.com`, user name, the key in the password field).
+- upload.ee (recipe `UploadEe`): free download without captcha.

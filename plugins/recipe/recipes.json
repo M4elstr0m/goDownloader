@@ -1573,7 +1573,7 @@
   "test": {
    "url": "https://uploads.ru/aBc12.png",
    "pages": {
-    "/aBc12.png": "<div id=\"viewing\">\u041f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 <a href=\"https://uploads.ru/i/a/B/c/aBc12.png\">x</a></div>"
+    "/aBc12.png": "<div id=\"viewing\">Просмотр <a href=\"https://uploads.ru/i/a/B/c/aBc12.png\">x</a></div>"
    },
    "file": "https://uploads.ru/i/a/B/c/aBc12.png",
    "name": "aBc12.png"
@@ -3572,7 +3572,7 @@
    },
    {
     "op": "offline",
-    "if": "body~Toto video je do\u010dasn\u011b nedostupn\u00e9"
+    "if": "body~Toto video je dočasně nedostupné"
    },
    {
     "op": "re",
@@ -4132,10 +4132,10 @@
   "test": {
    "url": "https://wallhaven.cc/w/9oe8yd",
    "pages": {
-    "/w/9oe8yd": "<meta name=\"title\" content=\"L\u00e9a Pinto, Goat (movie), digital art, artwork, illustration, digital painting, concept art, environment, ultrawide, wide screen, street, architecture, night, stars, nature, plants, trees, outdoors, stairs, traffic lights, hotel, low light, power lines, signs, railing, steps, basketball, window | 3840x1634 Wallpaper\">\n<img src=\"https://w.wallhaven.cc/full/9o/wallhaven-9oe8yd.jpg\">\n<dt>Size</dt><dd>2.7 MiB</dd>"
+    "/w/9oe8yd": "<meta name=\"title\" content=\"Léa Pinto, Goat (movie), digital art, artwork, illustration, digital painting, concept art, environment, ultrawide, wide screen, street, architecture, night, stars, nature, plants, trees, outdoors, stairs, traffic lights, hotel, low light, power lines, signs, railing, steps, basketball, window | 3840x1634 Wallpaper\">\n<img src=\"https://w.wallhaven.cc/full/9o/wallhaven-9oe8yd.jpg\">\n<dt>Size</dt><dd>2.7 MiB</dd>"
    },
    "file": "https://w.wallhaven.cc/full/9o/wallhaven-9oe8yd.jpg",
-   "name": "L\u00e9a Pinto, Goat (movie), digital art, artwork, illustration, digital painting, concept art, environment, ultrawide, wide screen, street, architecture, night, stars, nature, plants, trees, outdoor.jpg"
+   "name": "Léa Pinto, Goat (movie), digital art, artwork, illustration, digital painting, concept art, environment, ultrawide, wide screen, street, architecture, night, stars, nature, plants, trees, outdoor.jpg"
   }
  },
  {
@@ -5645,7 +5645,7 @@
    },
    {
     "op": "re",
-    "re": "\u0424\u0430\u0439\u043b:</td><td[^>]*>([^<>\\\"]+)<",
+    "re": "Файл:</td><td[^>]*>([^<>\\\"]+)<",
     "var": "title",
     "decode": "html"
    },
@@ -5658,7 +5658,7 @@
   "test": {
    "url": "https://fileskachat.com/file/12_0123456789abcdef0123456789abcdef.html",
    "pages": {
-    "/file/12_0123456789abcdef0123456789abcdef.html": "<td>\u0424\u0430\u0439\u043b:</td><td class=x>doc.pdf<"
+    "/file/12_0123456789abcdef0123456789abcdef.html": "<td>Файл:</td><td class=x>doc.pdf<"
    },
    "file": "http://fileskachat.com/getfile/12_0123456789abcdef0123456789abcdef",
    "name": "doc.pdf"
@@ -6054,7 +6054,7 @@
    },
    {
     "op": "re",
-    "re": "\u0418\u043c\u044f:</b></font>([^<>\\\"]+)<br",
+    "re": "Имя:</b></font>([^<>\\\"]+)<br",
     "var": "title",
     "decode": "html"
    },
@@ -6067,7 +6067,7 @@
   "test": {
    "url": "http://freetp.org/getfile-77",
    "pages": {
-    "/getfile-77": "<font><b>\u0418\u043c\u044f:</b></font>game.rar<br"
+    "/getfile-77": "<font><b>Имя:</b></font>game.rar<br"
    },
    "file": "http://freetp.org/engine/download.php?id=77&area=",
    "name": "game.rar"
@@ -7390,5 +7390,54 @@
    "name": "pic.jpg"
   },
   "match": "pornhost\\.com/(?:embed/)?\\d+"
+ },
+ {
+  "name": "upload.ee",
+  "class": "UploadEe",
+  "hosts": [
+   "upload.ee"
+  ],
+  "match": "upload\\.ee/files/(\\d+)/",
+  "steps": [
+   {
+    "op": "get",
+    "url": "{url}"
+   },
+   {
+    "op": "offline",
+    "if": "status=404"
+   },
+   {
+    "op": "offline",
+    "if": "body~There is no such file|UPLOAD\\.EE - File does not exist|File was deleted by user|File was deleted automatically|does not exist on disk"
+   },
+   {
+    "op": "re",
+    "re": "(?:File|Файл): <b>(.*?)</b>",
+    "alt": [
+     "<title>UPLOAD\\.EE\\s+-\\s+(?:Download|Закачать)?\\s*(.*?)\\s*-\\s*(?:Download|Закачать)\\s*</title>"
+    ],
+    "var": "name",
+    "decode": "html"
+   },
+   {
+    "op": "re",
+    "re": "\"(https?://[\\w\\-\\.]+upload\\.ee/download/\\d+/\\w+/[^\"> ]+)\"",
+    "var": "dl"
+   },
+   {
+    "op": "file",
+    "url": "{dl}",
+    "name": "{name}"
+   }
+  ],
+  "test": {
+   "url": "https://www.upload.ee/files/1234567/My_File.zip.html",
+   "pages": {
+    "/files/1234567/My_File.zip.html": "<html><b>File: <b>My_File.zip</b> Size: 1,024.00 KB<br /><a href=\"https://s1.upload.ee/download/1234567/abcdef123/My_File.zip\">download</a></html>"
+   },
+   "file": "https://s1.upload.ee/download/1234567/abcdef123/My_File.zip",
+   "name": "My_File.zip"
+  }
  }
 ]

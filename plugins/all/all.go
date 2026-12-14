@@ -18,10 +18,12 @@ import (
 	"godownloader/plugins/mega"
 	"godownloader/plugins/metalink"
 	"godownloader/plugins/nexusmods"
+	"godownloader/plugins/nitroflare"
 	"godownloader/plugins/nzb"
 	"godownloader/plugins/onefichier"
 	"godownloader/plugins/paste"
 	"godownloader/plugins/pixeldrain"
+	"godownloader/plugins/rapidgator"
 	"godownloader/plugins/recipe"
 	"godownloader/plugins/soundcloud"
 	"godownloader/plugins/vimeo"
@@ -62,6 +64,8 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r.Register(xfs.NewYeti())
 	r.Register(metalink.Hoster{})
 	r.Register(ytdlp.New())
+	r.Register(rapidgator.New())
+	r.Register(nitroflare.New())
 	r.Register(recipe.New())
 	r.SetFallback(web.Hoster{})
 	return r
