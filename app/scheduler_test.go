@@ -4,11 +4,13 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"godownloader/engine"
+	"godownloader/updater"
 )
 
 func TestSchedulerFiresOncePerMinuteOnMatchingDays(t *testing.T) {
@@ -154,5 +156,35 @@ func TestVerifyPar2RejectsOtherFiles(t *testing.T) {
 	links := svc.Grab(context.Background(), fs.URL+"/a.bin", GrabOptions{})
 	if _, err := svc.VerifyPar2(links[0].ID); err == nil {
 		t.Fatal("non par2 file accepted")
+	}
+}
+
+func TestAutoUpdateNotifiesAboutNewReleases(t *testing.T) {
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"tag_name":"v9.9.9","body":"notes","assets":[]}`))
+	}))
+	defer api.Close()
+	_, svc := newAPI(t)
+	c := updater.New("1.0.0")
+	c.API = api.URL
+	c.Repo = "owner/repo"
+	svc.SetUpdater(c)
+	got := make(chan string, 2)
+	svc.SetNotifier(func(title, body string) { got <- title + "|" + body })
+	svc.autoUpdate(context.Background())
+	select {
+	case m := <-got:
+		if !strings.Contains(m, "v9.9.9") {
+			t.Fatal(m)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no notification")
+	}
+	svc.UpdateSettings(map[string]any{"autoUpdate": false})
+	svc.autoUpdate(context.Background())
+	select {
+	case m := <-got:
+		t.Fatal("notified although switched off: " + m)
+	case <-time.After(200 * time.Millisecond):
 	}
 }

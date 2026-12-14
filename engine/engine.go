@@ -125,6 +125,8 @@ type Settings struct {
 	KeepAwake         bool             `json:"keepAwake"`
 	CloseToTray       bool             `json:"closeToTray"`
 	PromoOff          bool             `json:"promoOff"`
+	AutoUpdate        bool             `json:"autoUpdate"`
+	AutoInstall       bool             `json:"autoInstall"`
 	Schedules         []ScheduleRule   `json:"schedules"`
 	ClipboardMonitor  bool             `json:"clipboardMonitor"`
 	UsenetHost        string           `json:"usenetHost"`
