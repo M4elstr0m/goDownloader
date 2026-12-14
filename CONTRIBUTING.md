@@ -24,6 +24,10 @@ just lint      # go vet and gofmt
 - Keep code comments for the non-obvious why only. Docs go in the same commit as the change.
 - Do not commit personal data, build output, or anything from `upstream/`.
 
+## Translations
+
+The interface is translated with one JSON file per language in `app/frontend/locales/` (`fr.json` is a complete example). To add or improve a language, copy `en.json`, translate the values, keep the `{placeholders}`, run `go test ./i18nkeys` and open a pull request. A partial translation is welcome, missing strings fall back to English. Details in [docs/i18n.md](docs/i18n.md).
+
 ## What we do not accept
 
 - Copy-protection or captcha bypasses, and code that probes a service while pretending to be another client.

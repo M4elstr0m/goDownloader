@@ -128,6 +128,7 @@ function connBody() {
 }
 
 let themeList = [];
+let languageList = [];
 let themeError = "";
 let themeEditor = { id: "", css: "" };
 let customCss = "";
@@ -141,6 +142,7 @@ function uiBody() {
   return `<div class="settings-body" data-testid="settings-ui">
     <h2>${icon("settings")}User Interface</h2>
     <p class="hint">A theme is one CSS file. It can override the variables of the default theme and any other CSS rule. Themes may not load anything from the internet.</p>
+    <div class="srow"><span>Language</span><select data-testid="set-language" data-key="language"><option value="">Automatic</option>${languageList.map((l) => `<option value="${esc(l.code)}" ${s.language === l.code ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></div>
     <div class="srow"><span>Theme</span><select data-testid="set-theme" data-key="theme">${opts}</select></div>
     <table class="plain" data-testid="themes-table"><thead><tr><th>Name</th><th>Author</th><th>Description</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <h2>Add or edit a theme</h2>
@@ -185,6 +187,7 @@ export async function applyTheme(name) {
 
 async function loadThemes() {
   themeList = (await call("Themes")) || [];
+  languageList = (await call("Locales")) || [];
   customCss = (await call("CustomCSS")) || "";
 }
 
@@ -336,6 +339,7 @@ function render(root) {
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-perhost-on" data-key="maxPerHostOn" ${s.maxPerHostOn ? "checked" : ""}>Maximum of simultaneous downloads per host</span><input type="number" min="1" max="32" data-testid="set-perhost" data-key="maxPerHost" value="${s.maxPerHost}"></div>
       <div class="srow"><span>Max. Chunks per Download</span><input type="number" min="1" max="20" data-testid="set-chunks" data-key="chunks" value="${s.chunks}"></div>
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-limit-on" data-key="speedLimitOn" ${s.speedLimitOn ? "checked" : ""}>Speed Limit (KiB/s)</span><input type="number" min="0" data-testid="set-limit" data-key="speedLimit" data-scale="1024" value="${Math.round(s.speedLimit / 1024)}"></div>
+      <div class="srow"><span>Size units</span><select data-testid="set-byteunit" data-key="byteUnit">${sel(s.byteUnit || "B", [["B", "Bytes (B, KB, MB, GB)"], ["o", "Octets (o, Ko, Mo, Go)"]])}</select></div>
       <div class="srow"><span>Remove finished downloads:</span><select data-testid="set-remove" data-key="removeFinished">${sel(s.removeFinished, [["never", "never"], ["immediately", "immediately"]])}</select></div>
       <div class="srow"><span>If the file already exists:</span><select data-testid="set-exists" data-key="ifExists">${sel(s.ifExists, [["rename", "Rename new file"], ["overwrite", "Overwrite file"], ["skip", "Skip file"]])}</select></div>
     </div>`}</div>`;
@@ -535,6 +539,7 @@ export function initSettings() {
     }
     if (current === "Connection Manager" || current === "Reconnect") return render(root);
     if (key === "theme") await applyTheme(store.settings.theme);
+    if (key === "language") return location.reload();
     sync(root);
   });
   let hadPicker = false;

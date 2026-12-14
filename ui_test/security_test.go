@@ -53,3 +53,121 @@ func TestNewVersionPopupOffersTheUpgrade(t *testing.T) {
 		t.Fatalf("installed binary: %q", b)
 	}
 }
+
+func TestSortArrowIsAnIconCenteredWithTheText(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(p.fileURL("/files/b.bin") + "\n" + p.fileURL("/files/a.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 2`)
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 2`)
+	p.click("downloads-th-name")
+	p.waitJS(`document.querySelector('[data-testid=downloads-th-name] svg.sort')`)
+	var delta float64
+	p.eval(`(() => { const th = document.querySelector('[data-testid=downloads-th-name]'); const a = th.querySelector('.th-text').getBoundingClientRect(), b = th.querySelector('svg.sort').getBoundingClientRect(); return Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)); })()`, &delta)
+	if delta > 1.5 {
+		t.Fatalf("icon and text centers differ by %.1fpx", delta)
+	}
+	var glyph bool
+	p.eval(`/[▲▼]/.test(document.querySelector('[data-testid=downloads-th-name]').innerText)`, &glyph)
+	if glyph {
+		t.Fatal("the arrow must be an icon, not a character")
+	}
+}
+
+func TestSizeUnitsCanBeSwitchedToOctets(t *testing.T) {
+	p := newPage(t)
+	p.grabAndStart(p.fileURL("/files/units.bin"))
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=finished]')`)
+	p.waitJS(`document.querySelector('#panel-downloads tr.link td[data-col=size]').innerText.endsWith(' KB')`)
+	if _, err := p.svc.UpdateSettings(map[string]any{"byteUnit": "o"}); err != nil {
+		t.Fatal(err)
+	}
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('#panel-downloads tr.link td[data-col=size]')?.innerText.endsWith(' Ko')`)
+	if _, err := p.svc.UpdateSettings(map[string]any{"byteUnit": "bogus"}); err != nil || p.svc.Settings().ByteUnit != "B" {
+		t.Fatalf("unknown unit must fall back to bytes: %v %q", err, p.svc.Settings().ByteUnit)
+	}
+}
+
+func TestSpeedLimitWindowFromTheTray(t *testing.T) {
+	p := newPage(t)
+	p.run(chromedp.Navigate(p.base + "/?view=limit"))
+	p.waitJS(`document.querySelector('[data-testid=limit-form]')`)
+	if typ := p.attr("limit-value", "type"); typ != "text" {
+		t.Fatalf("the field must not be a number spinner: %q", typ)
+	}
+	p.run(chromedp.SendKeys(`[data-testid=limit-value]`, "12a345"))
+	var v string
+	p.eval(`document.querySelector('[data-testid=limit-value]').value`, &v)
+	if v != "123" {
+		t.Fatalf("digits only, at most three: %q", v)
+	}
+	p.run(chromedp.SetValue(`[data-testid=limit-unit]`, "1"))
+	p.click("limit-apply")
+	p.waitJS(`true`)
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && !p.svc.Settings().SpeedLimitOn {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if s := p.svc.Settings(); !s.SpeedLimitOn || s.SpeedLimit != 123*1024*1024 {
+		t.Fatalf("%+v", s)
+	}
+	p.run(chromedp.Navigate(p.base + "/?view=limit"))
+	p.waitJS(`document.querySelector('[data-testid=limit-value]')?.value === '123' && document.querySelector('[data-testid=limit-unit]')?.value === '1'`)
+	p.click("limit-off")
+	deadline = time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && p.svc.Settings().SpeedLimitOn {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if p.svc.Settings().SpeedLimitOn {
+		t.Fatal("limit not removed")
+	}
+}
+
+func TestNetworkGraphPanel(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(p.fileURL("/slow/graph.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=downloading]')`)
+	p.click("tb-graph")
+	p.waitJS(`document.querySelector('[data-testid=panel-graph]').classList.contains('active')`)
+	p.waitJS(`document.querySelector('[data-testid=graph-total] polyline')`)
+	p.waitJS(`document.querySelector('[data-testid=graph-each] polyline')`)
+	p.waitJS(`document.querySelector('[data-testid=graph-hosts] tr[data-host]')`)
+	p.waitJS(`!document.querySelector('[data-testid=graph-record]').innerText.startsWith('0 ')`)
+	if p.count("[data-testid=graph-legend] li") == 0 {
+		t.Fatal("legend is empty")
+	}
+	p.run(chromedp.SetValue(`[data-testid=graph-window]`, "60"))
+	p.waitJS(`document.querySelector('[data-testid=graph-window]').value === '60'`)
+	p.click("tab-graph-close")
+	p.waitJS(`!document.querySelector('[data-testid=tab-graph]')`)
+}
+
+func TestInterfaceCanBeTranslated(t *testing.T) {
+	p := newPage(t)
+	if _, err := p.svc.UpdateSettings(map[string]any{"language": "fr"}); err != nil {
+		t.Fatal(err)
+	}
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('[data-testid=menu-title-File]')?.innerText === 'Fichier'`)
+	p.waitJS(`document.querySelector('[data-testid=tab-downloads]')?.innerText.includes('Téléchargements')`)
+	p.waitJS(`document.querySelector('[data-testid=tb-start]')?.title === 'Démarrer tous les téléchargements'`)
+	p.waitJS(`document.querySelector('[data-testid=status-summary]')?.innerText.startsWith('0 en cours')`)
+	p.click("tb-settings")
+	p.waitJS(`document.querySelector('[data-testid=panel-settings]').innerText.includes('Général')`)
+	p.waitJS(`document.documentElement.lang === 'fr'`)
+
+	if _, err := p.svc.UpdateSettings(map[string]any{"language": "zz"}); err != nil {
+		t.Fatal(err)
+	}
+	if p.svc.Settings().Language != "zz" {
+		t.Fatal("an unknown but well formed code is kept and falls back to English in the page")
+	}
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('[data-testid=menu-title-File]')?.innerText === 'File' && document.documentElement.lang === 'en'`)
+	if _, err := p.svc.UpdateSettings(map[string]any{"language": "Not A Code!"}); err != nil || p.svc.Settings().Language != "" {
+		t.Fatalf("malformed codes are dropped: %q", p.svc.Settings().Language)
+	}
+}

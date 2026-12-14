@@ -1,6 +1,13 @@
+const UNITS = { B: ["B", "KB", "MB", "GB", "TB"], o: ["o", "Ko", "Mo", "Go", "To"] };
+let units = UNITS.B;
+
+export function setByteUnit(mode) {
+  units = UNITS[mode] || UNITS.B;
+}
+
 export function bytes(n) {
   if (n == null || n < 0) return "~";
-  const u = ["B", "KB", "MB", "GB", "TB"];
+  const u = units;
   let i = 0;
   while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
   return (i === 0 ? String(Math.round(n)) : n.toFixed(2)) + " " + u[i];

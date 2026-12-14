@@ -78,7 +78,10 @@ The same UI is available in a browser, no window needed:
 - Router reconnect (UPnP or your own command), proxy support
 - Close to tray, keep the machine awake while downloading, auto shutdown or sleep when the queue is done
 - Self-update from this repository's releases, with a popup that offers the upgrade whenever a newer version exists
-- Themes: Dark, Light, **Netwatch** and **Arasaka**, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
+- Themes: Dark, Light, **Netwatch** (amber CRT terminal) and **Arasaka** (red hologram), all animated and WCAG AA contrast checked by a test, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
+- Network statistics panel (speed over time, each download, records per file host) styled by the current theme
+- Translations in simple JSON files, English and French included ([docs/i18n.md](docs/i18n.md)), sizes shown in bytes or octets
+- Tray: click to show or hide the window, right-click for a speed limit field
 - Every UI feature is covered by an automated test, including a headless browser that drives the real interface
 
 ## 🛠️ Settings

@@ -59,3 +59,6 @@ clean:
 
 release tag mode="--dry-run":
     scripts/release.sh {{tag}} {{mode}}
+
+i18n:
+    go run ./tools/i18n

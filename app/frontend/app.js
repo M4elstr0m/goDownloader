@@ -1,10 +1,12 @@
 import { windowAction, call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { store, start, reload, changed, subscribe } from "./store.js";
-import { selectAllVisible, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
+import { sample, renderGraph } from "./graph.js";
+import { selectAllVisible, openGraph, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
 import { initCaptcha } from "./captcha.js";
 import { initSettings, saveSettings, renderSettingsNow, applyTheme } from "./settings.js";
 import { esc } from "./format.js";
+import { initI18n, t } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 const err = (e) => alert(e?.message || String(e));
@@ -24,6 +26,8 @@ const toolbar = [
   ["premium", "premium", "Use premium accounts (not implemented yet)", null],
   ["clear", "clear", "Remove finished downloads", () => call("ClearFinished")],
   "|",
+  ["settings", "settings", "Settings", () => openSettings()],
+  ["graph", "graph", "Network statistics", () => openGraph()],
   ["update", "update", "Check for updates", () => openUpdate()],
   ["help", "help", "About", () => openAbout()],
 ];
@@ -439,11 +443,11 @@ async function openUpdate() {
   try {
     const info = await call("CheckUpdate");
     if (info.available) {
-      $("updateStatus").textContent = `Version ${info.latest} is available (you have ${info.current}).`;
+      $("updateStatus").textContent = t("Version {latest} is available (you have {current}).", info);
       $("updateNotes").textContent = info.notes || "";
       $("updateApply").hidden = false;
     } else {
-      $("updateStatus").textContent = `You are up to date (${info.current}).`;
+      $("updateStatus").textContent = t("You are up to date ({current}).", info);
     }
   } catch (e) {
     $("updateStatus").textContent = e.message || String(e);
@@ -457,7 +461,7 @@ async function watchUpdates() {
     const info = await call("PendingUpdate");
     if (info?.available && info.latest !== updateOffered && !$("updateDialog").open) {
       updateOffered = info.latest;
-      $("updateStatus").textContent = `Version ${info.latest} is available (you have ${info.current}).`;
+      $("updateStatus").textContent = t("Version {latest} is available (you have {current}).", info);
       $("updateNotes").textContent = info.notes || "";
       $("updateApply").hidden = false;
       $("updateClose").textContent = "Later";
@@ -598,11 +602,18 @@ document.addEventListener("keydown", (e) => {
   }
 });
 selectTab("downloads");
-start().then(() => {
+const limitView = new URLSearchParams(location.search).get("view") === "limit";
+if (limitView) import("./limit.js").then((m) => m.startLimitView());
+else start().then(async () => {
   applyTheme(store.settings.theme);
+  await initI18n(store.settings.language);
   renderAll();
   renderSettingsNow();
   initTitlebar();
+  setInterval(() => {
+    sample();
+    if (currentTab() === "graph") renderGraph($("panel-graph"), false);
+  }, 1000);
   setTimeout(watchUpdates, 1500);
   startPromo().catch(() => {});
 });

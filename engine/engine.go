@@ -131,6 +131,8 @@ type Settings struct {
 	CaptchaServices   []string         `json:"captchaServices"`
 	Schedules         []ScheduleRule   `json:"schedules"`
 	ClipboardMonitor  bool             `json:"clipboardMonitor"`
+	ByteUnit          string           `json:"byteUnit"`
+	Language          string           `json:"language"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
 	UsenetTLS         bool             `json:"usenetTls"`
@@ -271,12 +273,20 @@ func (s *Settings) normalize() {
 	default:
 		s.Autostart = AutostartLastSession
 	}
+	if s.ByteUnit != "o" {
+		s.ByteUnit = "B"
+	}
+	if !languageCode.MatchString(s.Language) {
+		s.Language = ""
+	}
 	switch s.IfExists {
 	case IfExistsRename, IfExistsOverwrite, IfExistsSkip:
 	default:
 		s.IfExists = IfExistsRename
 	}
 }
+
+var languageCode = regexp.MustCompile(`^([a-z]{2,3}(-[A-Za-z0-9]{2,8})?)?$`)
 
 type FilterRule struct {
 	Enabled bool   `json:"enabled"`

@@ -354,7 +354,7 @@ func TestSortingAndKeyboard(t *testing.T) {
 	if names() != "a.bin,b.bin,c.bin" {
 		t.Fatal(names())
 	}
-	if !strings.Contains(p.text("downloads-th-name"), "▲") {
+	if p.attr("downloads-th-name", "data-sort") != "asc" {
 		t.Fatal("ascending arrow missing")
 	}
 	p.click("downloads-th-name")
@@ -363,7 +363,7 @@ func TestSortingAndKeyboard(t *testing.T) {
 		t.Fatal(names())
 	}
 	p.click("downloads-th-name")
-	p.waitJS(`document.querySelector('#panel-downloads tr.link td.name').innerText.includes('c.bin') && !document.querySelector('[data-testid=downloads-th-name]').innerText.includes('▼')`)
+	p.waitJS(`document.querySelector('#panel-downloads tr.link td.name').innerText.includes('c.bin') && !document.querySelector('[data-testid=downloads-th-name]').dataset.sort`)
 	if names() != "c.bin,a.bin,b.bin" {
 		t.Fatalf("third click must restore the original order: %s", names())
 	}
@@ -626,7 +626,7 @@ func TestSortAndCollapseSurviveReload(t *testing.T) {
 	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link').length === 0`)
 
 	p.run(chromedp.Navigate(p.base + "/"))
-	p.waitJS(`document.querySelector('[data-testid=downloads-th-name]')?.innerText.includes('▲')`)
+	p.waitJS(`document.querySelector('[data-testid=downloads-th-name]')?.dataset.sort === 'asc'`)
 	p.waitJS(`document.querySelectorAll('#panel-downloads tr.package').length === 1`)
 	if p.count("#panel-downloads tr.link") != 0 {
 		t.Fatal("collapsed package must stay collapsed after a reload")
