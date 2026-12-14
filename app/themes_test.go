@@ -54,14 +54,14 @@ func TestInstallListExportDelete(t *testing.T) {
 	if len(list) < 6 || list[0].ID != "" || !list[0].Builtin || list[5].ID != "light" {
 		t.Fatalf("built-ins: %+v", list)
 	}
-	if list[2].Name != "Classic Light" {
-		t.Fatalf("metadata not parsed: %+v", list[2])
+	if list[5].Name != "Classic Light" {
+		t.Fatalf("metadata not parsed: %+v", list[5])
 	}
 	info, err := svc.InstallTheme("ocean", "/* name: Ocean\n author: me\n description: Blue */\n:root { --color-window: #012; }")
 	if err != nil || info.Name != "Ocean" || info.Author != "me" || info.Description != "Blue" {
 		t.Fatalf("%+v %v", info, err)
 	}
-	if got := svc.Themes(); len(got) != 5 || got[4].ID != "ocean" || got[4].Builtin {
+	if got := svc.Themes(); len(got) != 9 || got[8].ID != "ocean" || got[8].Builtin {
 		t.Fatalf("%+v", got)
 	}
 	css, err := svc.ThemeCSS("ocean")
