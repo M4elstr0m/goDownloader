@@ -10,7 +10,12 @@ func attachConsole() {
 	if r, _, _ := attach.Call(^uintptr(0)); r == 0 {
 		return
 	}
-	if out, err := os.OpenFile("CONOUT$", os.O_WRONLY, 0); err == nil {
-		os.Stdout, os.Stderr = out, out
+	for _, f := range []**os.File{&os.Stdout, &os.Stderr} {
+		if _, err := (*f).Stat(); err == nil {
+			continue
+		}
+		if out, err := os.OpenFile("CONOUT$", os.O_WRONLY, 0); err == nil {
+			*f = out
+		}
 	}
 }
