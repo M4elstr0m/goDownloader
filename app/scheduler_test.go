@@ -180,6 +180,10 @@ func TestAutoUpdateNotifiesAboutNewReleases(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("no notification")
 	}
+	time.Sleep(300 * time.Millisecond)
+	for len(got) > 0 {
+		<-got
+	}
 	svc.UpdateSettings(map[string]any{"autoUpdate": false})
 	svc.autoUpdate(context.Background())
 	select {
