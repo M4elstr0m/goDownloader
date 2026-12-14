@@ -73,6 +73,8 @@ type Service struct {
 	exposeDesktopOnly    bool
 	secrets              accounts.SecretStore
 	remote               remoteState
+	hist                 historyState
+	health               struct{ last time.Time }
 
 	eng          *engine.Engine
 	accounts     *accounts.Manager
@@ -212,6 +214,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 	go s.updateLoop(ctx, 6*time.Hour)
 	go s.runVPNGuard(ctx, 2*time.Second)
 	go s.runFeeds(ctx, 30*time.Second)
+	go s.runHealth(ctx, 10*time.Minute)
 	s.RunScheduler(ctx, time.Now, 5*time.Second)
 	go func() {
 		defer unsub()

@@ -344,6 +344,7 @@ function render(root) {
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-perhost-on" data-key="maxPerHostOn" ${s.maxPerHostOn ? "checked" : ""}>Maximum of simultaneous downloads per host</span><input type="number" min="1" max="32" data-testid="set-perhost" data-key="maxPerHost" value="${s.maxPerHost}"></div>
       <div class="srow"><span>Max. Chunks per Download</span><input type="number" min="1" max="20" data-testid="set-chunks" data-key="chunks" value="${s.chunks}"></div>
       <div class="srow"><span class="with-check"><input type="checkbox" data-testid="set-limit-on" data-key="speedLimitOn" ${s.speedLimitOn ? "checked" : ""}>Speed Limit (KiB/s)</span><input type="number" min="0" data-testid="set-limit" data-key="speedLimit" data-scale="1024" value="${Math.round(s.speedLimit / 1024)}"></div>
+      <div class="srow"><span>Recheck offline and failed links</span><select data-testid="set-recheck" data-key="recheckHours" data-number="1">${sel(String(s.recheckHours || 0), [["0", "Never"], ["6", "Every 6 hours"], ["12", "Every 12 hours"], ["24", "Every day"], ["168", "Every week"]])}</select></div>
       <div class="srow"><span>Size units</span><select data-testid="set-byteunit" data-key="byteUnit">${sel(s.byteUnit || "B", [["B", "Bytes (B, KB, MB, GB)"], ["o", "Octets (o, Ko, Mo, Go)"]])}</select></div>
       <div class="srow"><span>Remove finished downloads:</span><select data-testid="set-remove" data-key="removeFinished">${sel(s.removeFinished, [["never", "never"], ["immediately", "immediately"]])}</select></div>
       <div class="srow"><span>If the file already exists:</span><select data-testid="set-exists" data-key="ifExists">${sel(s.ifExists, [["rename", "Rename new file"], ["overwrite", "Overwrite file"], ["skip", "Skip file"]])}</select></div>
@@ -549,7 +550,7 @@ export function initSettings() {
     if (current === "Automation" && (await automationToggle(el, root, render))) return;
     const key = el.dataset.key;
     if (!key) return;
-    let v = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value;
+    let v = el.type === "checkbox" ? el.checked : (el.type === "number" || el.dataset.number) ? Number(el.value) : el.value;
     if (el.dataset.scale) v = Math.max(0, v) * Number(el.dataset.scale);
     if (el.dataset.invert) v = !v;
     try {

@@ -143,6 +143,7 @@ type Settings struct {
 	RemoteAPI         bool             `json:"remoteApi"`
 	RemotePort        int              `json:"remotePort"`
 	RemoteLAN         bool             `json:"remoteLan"`
+	RecheckHours      int              `json:"recheckHours"`
 	Language          string           `json:"language"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
@@ -299,6 +300,9 @@ func (s *Settings) normalize() {
 	case AutostartNever, AutostartAlways, AutostartLastSession:
 	default:
 		s.Autostart = AutostartLastSession
+	}
+	if s.RecheckHours < 0 || s.RecheckHours > 168 {
+		s.RecheckHours = 0
 	}
 	if s.RemotePort < 0 || s.RemotePort > 65535 {
 		s.RemotePort = 0

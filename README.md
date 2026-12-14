@@ -80,7 +80,7 @@ The same UI is available in a browser, no window needed:
 - Close to tray, keep the machine awake while downloading, auto shutdown or sleep when the queue is done
 - Self-update from this repository's releases, with a popup that offers the upgrade whenever a newer version exists
 - Themes: Dark, Light, **Netwatch** (amber CRT terminal) and **Arasaka** (red hologram), all animated and WCAG AA contrast checked by a test, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
-- Network statistics panel (speed over time, each download, records per file host) styled by the current theme
+- Network statistics panel (speed over time, each download, records per file host, bandwidth left on your line, 30 day history) styled by the current theme
 - Translations in simple JSON files, English and French included ([docs/i18n.md](docs/i18n.md)), sizes shown in bytes or octets
 - Automation: run a program or send a Discord, Telegram, ntfy or webhook message when downloads finish ([docs/automation.md](docs/automation.md), desktop only, no shell, pinned binary), remote access with a token and a phone-friendly UI plus a small REST API ([docs/remote.md](docs/remote.md))
 - Tray: click to show or hide the window, right-click for a speed limit field

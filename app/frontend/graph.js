@@ -17,6 +17,28 @@ let peakRecent = [];
 let dropArmed = true;
 let sessionPeak = 0;
 let prevNet = null;
+let history = null;
+let historyAt = 0;
+
+export async function refreshHistory(force = false) {
+  if (!force && Date.now() - historyAt < 30000) return;
+  historyAt = Date.now();
+  try {
+    history = await call("History", 30);
+  } catch {}
+}
+
+function historySection() {
+  if (!history?.days?.length) return "";
+  const W = 640, H = 150, L = 58, B = 20, T = 8;
+  const max = niceMax(Math.max(0, ...history.days.map((d) => d.total)));
+  const bw = (W - L - 8) / history.days.length;
+  const bars = history.days.map((d, i) => { const h = (d.total / max) * (H - B - T); return `<rect class="g-bar-rect" x="${(L + i * bw + 1).toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}"><title>${esc(d.date)}: ${esc(bytes(d.total))}</title></rect>`; }).join("");
+  const ticks = [0, 0.5, 1].map((f) => `<line class="g-grid" x1="${L}" x2="${W - 8}" y1="${(H - B - f * (H - B - T)).toFixed(1)}" y2="${(H - B - f * (H - B - T)).toFixed(1)}"/><text class="g-axis" x="${L - 6}" y="${(H - B - f * (H - B - T) + 4).toFixed(1)}" text-anchor="end">${esc(bytes(max * f))}</text>`).join("");
+  const first = history.days[0].date, last = history.days[history.days.length - 1].date;
+  const rows = Object.entries(history.hosts).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([h, n]) => `<tr><td>${hostIcon(h)}${esc(h)}</td><td class="num">${bytes(n)}</td></tr>`).join("");
+  return `<section class="g-box" data-testid="graph-history"><h3>Last 30 days</h3><svg class="g-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Downloaded data per day">${ticks}${bars}<text class="g-axis" x="${L}" y="${H - 5}">${esc(first)}</text><text class="g-axis" x="${W - 8}" y="${H - 5}" text-anchor="end">${esc(last)}</text></svg><p class="hint" style="padding:0 var(--space-3)">Total: <b data-testid="history-total">${esc(bytes(history.total))}</b></p><table class="plain g-hosts"><thead><tr><th>Host</th><th>Downloaded</th></tr></thead><tbody>${rows || '<tr><td colspan="2" class="empty">Nothing downloaded yet.</td></tr>'}</tbody></table></section>`;
+}
 let net = { supported: null, iface: "", rx: 0, tx: 0, peakRx: 0 };
 
 try {
@@ -132,6 +154,7 @@ function perDownload(list) {
 }
 
 export function renderGraph(root, force = true) {
+  refreshHistory(force).then(() => {});
   if (!force && root.querySelector(".graph") && root.contains(document.activeElement)) return;
   const list = visible();
   const xs = list.map((s) => s.t);
@@ -179,6 +202,7 @@ export function renderGraph(root, force = true) {
     ${bandwidth}
     <section class="g-box"><h3>Network speed</h3>${chart([{ key: "total", area: true, points: list.map((s) => s.total) }], xs, "Network speed", "graph-total")}</section>
     <section class="g-box"><h3>Speed of each download</h3>${chart(top.map(([id, e]) => ({ key: e.name, points: list.map((s) => s.per[id]?.v || 0) })), xs, "Speed of each download", "graph-each")}<ul class="g-legend" data-testid="graph-legend">${legend || '<li class="empty">No download is running.</li>'}</ul></section>
+    ${historySection()}
     <section class="g-box"><h3>File hosts</h3><table class="plain g-hosts" data-testid="graph-hosts"><thead><tr><th>Host</th><th>Now</th><th>Average</th><th>Maximum reached</th><th>Loaded</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">Nothing measured yet.</td></tr>'}</tbody></table></section>
   </div>`;
   root.querySelector("#graphWindow").addEventListener("change", (e) => { windowSecs = Number(e.target.value); renderGraph(root); });

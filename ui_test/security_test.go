@@ -322,3 +322,27 @@ func TestRemoteAccessPageAndPhoneLayout(t *testing.T) {
 	p.waitJS(`(() => { const e = document.querySelector('[data-testid=downloads-th-host]'); return e && getComputedStyle(e).display === 'none'; })()`)
 	p.run(chromedp.EmulateViewport(1024, 700))
 }
+
+func TestHistoryAndLinkHealthSettings(t *testing.T) {
+	p := newPage(t)
+	p.grabAndStart(p.fileURL("/files/history.bin"))
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=finished]')`)
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && p.svc.History(1).Total == 0 {
+		time.Sleep(50 * time.Millisecond)
+	}
+	p.click("tb-graph")
+	p.waitJS(`document.querySelector('[data-testid=graph-history]')`)
+	p.waitJS(`!document.querySelector('[data-testid=history-total]').innerText.startsWith('0 ')`)
+	p.waitJS(`document.querySelectorAll('[data-testid=graph-history] rect.g-bar-rect').length === 30`)
+	p.click("tb-settings")
+	p.waitJS(`document.querySelector('[data-testid=set-recheck]')`)
+	p.run(chromedp.SetValue(`[data-testid=set-recheck]`, "12"))
+	deadline = time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && p.svc.Settings().RecheckHours != 12 {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if p.svc.Settings().RecheckHours != 12 {
+		t.Fatal("the recheck interval was not saved")
+	}
+}

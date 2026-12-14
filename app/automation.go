@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"godownloader/automation"
 	"godownloader/engine"
@@ -282,6 +283,7 @@ func (s *Service) automate(ev engine.Event) {
 	s.auto.mu.Unlock()
 
 	if finished {
+		s.recordHistory(l.Host, l.Size, time.Now())
 		s.runHooks(automation.EventFinish, automation.Values{File: l.Dest, Dir: filepath.Dir(l.Dest), Name: l.Name, Package: l.Package, Host: l.Host, Size: l.Size, Count: 1})
 		s.emitNotify("finish", automation.Message{Name: l.Name, Package: l.Package, Host: l.Host, Size: l.Size, Text: fmt.Sprintf("Finished: %s (%s)", l.Name, l.Host)})
 	}
