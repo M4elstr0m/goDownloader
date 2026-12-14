@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	"godownloader/plugin"
 	"godownloader/transfer"
@@ -163,8 +164,9 @@ func (e *Engine) Recheck(ctx context.Context, ids []int) int {
 		}
 	}
 	e.mu.Unlock()
-	online := 0
-	for _, t := range targets {
+	var online atomic.Int32
+	forEachLimited(len(targets), resolveWorkers, func(i int) {
+		t := targets[i]
 		o := e.resolveOne(ctx, t.url, 0)
 		var found *grabItem
 		var firstErr error
@@ -191,7 +193,7 @@ func (e *Engine) Recheck(ctx context.Context, ids []int) int {
 				if found.res.Size > 0 {
 					l.Size = found.res.Size
 				}
-				online++
+				online.Add(1)
 			} else {
 				l.Online = false
 				if firstErr != nil {
@@ -201,11 +203,11 @@ func (e *Engine) Recheck(ctx context.Context, ids []int) int {
 			e.emitLocked(EventState, l)
 		}
 		e.mu.Unlock()
-	}
+	})
 	e.mu.Lock()
 	e.saveLocked()
 	e.mu.Unlock()
-	return online
+	return int(online.Load())
 }
 
 func (e *Engine) SetComment(ids []int, comment string) {

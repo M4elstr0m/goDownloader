@@ -48,3 +48,11 @@ State lives in the engine; the UI is a pure view fed by `reload()` plus events. 
 
 ## Theming
 `app/frontend/theme.css` defines every colour, spacing, radius, font and size as CSS variables (default look matches the upstream light theme). `style.css` only uses those variables. A user theme is any `<config dir>/themes/<name>.css` that overrides some variables; Settings, User Interface selects it (stored as `theme` in `settings.json`) and the UI injects it as `<style id="userTheme">`. To replace the whole look, replace `theme.css` or ship a theme file.
+
+## Concurrency
+Goroutines are used where work is independent and waits on the network or disk, always with a bound:
+- download chunks (one goroutine per chunk, `transfer`)
+- link checks in Grab and Recheck (`forEachLimited`, 8 workers)
+- archive extraction (3 workers; archives in one folder stay in order because they may be parts of one set)
+- background loops (scheduler, folder watch, clipboard, keep-awake, auto update)
+Everything else stays sequential on purpose: captcha service fallback (to avoid paying twice), reconnect, settings writes.

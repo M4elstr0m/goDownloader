@@ -671,18 +671,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 	}
 	urls = fresh
 	results := make([]grabOutcome, len(urls))
-	var wg sync.WaitGroup
-	sem := make(chan struct{}, 8)
-	for i, raw := range urls {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			results[i] = e.resolveOne(ctx, raw, 0)
-		}()
-	}
-	wg.Wait()
+	forEachLimited(len(urls), resolveWorkers, func(i int) { results[i] = e.resolveOne(ctx, urls[i], 0) })
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -1525,12 +1514,37 @@ func (e *Engine) extractOne(ctx context.Context, id int, password string) Extrac
 }
 
 func (e *Engine) Extract(ctx context.Context, ids []int, password string) []ExtractResult {
-	var out []ExtractResult
-	for _, id := range ids {
-		out = append(out, e.extractOne(ctx, id, password))
+	out := make([]ExtractResult, len(ids))
+	// Archives that share a folder may be parts of one set, so they stay in order within their group.
+	var groups [][]int
+	byDir := map[string]int{}
+	e.mu.Lock()
+	for i, id := range ids {
+		dir := ""
+		if l := e.find(id); l != nil {
+			dir = filepath.Dir(l.Dest)
+		}
+		g, ok := byDir[dir]
+		if !ok || dir == "." || dir == "" {
+			g = len(groups)
+			groups = append(groups, nil)
+			byDir[dir] = g
+		}
+		groups[g] = append(groups[g], i)
 	}
+	e.mu.Unlock()
+	forEachLimited(len(groups), extractWorkers, func(g int) {
+		for _, i := range groups[g] {
+			out[i] = e.extractOne(ctx, ids[i], password)
+		}
+	})
 	return out
 }
+
+const (
+	resolveWorkers = 8
+	extractWorkers = 3
+)
 
 type Reconnector interface {
 	Reconnect(ctx context.Context, cfg reconnect.Config) (reconnect.Result, error)
