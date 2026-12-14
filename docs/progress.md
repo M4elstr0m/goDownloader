@@ -51,6 +51,8 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 - Instagram and Facebook need a login.
 - Contribute tab and ad banner are omitted on purpose.
 
+- Security pass (see `security.md`): web mode access token, API deny list, cross-site and header checks, UPnP address limits, updater host and key rules, program files not opened, dependency CVEs fixed, two data races fixed.
+
 ## Next
 1. Maintainer: review `upstream-map.md` port order and ADRs 0008 to 0011.
 2. Engine: packagizer and link filters, proxies, log view, tray, autostart on launch, folder picker.

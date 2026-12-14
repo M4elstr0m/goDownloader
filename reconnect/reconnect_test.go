@@ -170,3 +170,16 @@ func TestSplitCommandAndNotConfigured(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestRouterAddressMustBeOnTheLocalNetwork(t *testing.T) {
+	for _, bad := range []string{"http://example.com/desc.xml", "http://8.8.8.8/desc.xml", "file:///etc/passwd", "ftp://192.168.1.1/x", "http://[2001:db8::1]/d"} {
+		if _, err := checkLANLocation(bad); err == nil {
+			t.Errorf("%s was accepted", bad)
+		}
+	}
+	for _, ok := range []string{"http://192.168.1.1:5000/desc.xml", "http://10.0.0.1/d", "http://127.0.0.1:1234/d", "http://[fe80::1]/d"} {
+		if _, err := checkLANLocation(ok); err != nil {
+			t.Errorf("%s was refused: %v", ok, err)
+		}
+	}
+}

@@ -392,9 +392,15 @@ func (s *Service) SetNotifier(f func(title, body string)) {
 
 func (s *Service) SetFolderPicker(p FolderPicker) { s.picker = p }
 
-func (s *Service) SetFrameless(v bool) { s.frameless = v }
+func (s *Service) SetFrameless(v bool) {
+	s.cfgMu.Lock()
+	s.frameless = v
+	s.cfgMu.Unlock()
+}
 
 func (s *Service) Capabilities() Capabilities {
+	s.cfgMu.Lock()
+	defer s.cfgMu.Unlock()
 	return Capabilities{PickFolder: s.picker != nil, Frameless: s.frameless}
 }
 
@@ -422,15 +428,20 @@ func (s *Service) CheckUpdate(ctx context.Context) (updater.Info, error) {
 	if err != nil {
 		return info, err
 	}
+	s.cfgMu.Lock()
 	s.updRel = rel
+	s.cfgMu.Unlock()
 	return info, nil
 }
 
 func (s *Service) ApplyUpdate(ctx context.Context) ([]string, error) {
-	if s.updRel == nil {
+	s.cfgMu.Lock()
+	rel := s.updRel
+	s.cfgMu.Unlock()
+	if rel == nil {
 		return nil, errors.New("check for updates first")
 	}
-	return s.updater().Apply(ctx, s.updRel)
+	return s.updater().Apply(ctx, rel)
 }
 
 func (s *Service) Log() []string { return s.eng.Log() }

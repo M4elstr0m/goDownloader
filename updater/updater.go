@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -63,11 +64,13 @@ type Client struct {
 	Arch    string
 	Dir     string
 	PubKey  string
+
+	AllowUnsigned bool
 }
 
 func New(version string) *Client {
 	exe, _ := os.Executable()
-	return &Client{HTTP: http.DefaultClient, Repo: Repo, API: defaultAPI, Version: version, OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: filepath.Dir(exe), PubKey: PublicKey}
+	return &Client{HTTP: &http.Client{CheckRedirect: httpsOnly}, Repo: Repo, API: defaultAPI, Version: version, OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: filepath.Dir(exe), PubKey: PublicKey}
 }
 
 func parseVersion(v string) ([3]int, bool) {
@@ -109,7 +112,39 @@ func (c *Client) enabled() error {
 	return nil
 }
 
+func httpsOnly(req *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return errors.New("too many redirects")
+	}
+	if req.URL.Scheme != "https" && req.URL.Hostname() != via[0].URL.Hostname() {
+		return errors.New("refusing a redirect to a non-https address")
+	}
+	return nil
+}
+
+func trustedHost(h string) bool {
+	h = strings.ToLower(h)
+	return h == "github.com" || h == "api.github.com" || strings.HasSuffix(h, ".github.com") || strings.HasSuffix(h, ".githubusercontent.com")
+}
+
+func (c *Client) allowedURL(raw string) error {
+	u, err := neturl.Parse(raw)
+	if err != nil {
+		return err
+	}
+	if api, err := neturl.Parse(c.API); err == nil && api.Host == u.Host && (c.API != defaultAPI || u.Scheme == "https") {
+		return nil
+	}
+	if u.Scheme != "https" || !trustedHost(u.Hostname()) {
+		return fmt.Errorf("refusing to download from %q: updates only come from GitHub over https", u.Host)
+	}
+	return nil
+}
+
 func (c *Client) get(ctx context.Context, url string) (*http.Response, error) {
+	if err := c.allowedURL(url); err != nil {
+		return nil, err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -223,6 +258,9 @@ func expectedSum(sums io.Reader, name string) (string, error) {
 func (c *Client) Apply(ctx context.Context, rel *Release) ([]string, error) {
 	if err := c.enabled(); err != nil {
 		return nil, err
+	}
+	if c.PubKey == "" && !c.AllowUnsigned {
+		return nil, fmt.Errorf("%w (this build has no update signing key)", ErrDisabled)
 	}
 	pkg, sums, err := c.pick(rel)
 	if err != nil {

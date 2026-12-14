@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 func systemOpen(path string) error {
@@ -61,6 +62,19 @@ func (s *Service) OpenFolder(id int) error {
 	return s.open(dir)
 }
 
+var runnableExt = map[string]bool{
+	".exe": true, ".msi": true, ".bat": true, ".cmd": true, ".com": true, ".scr": true, ".ps1": true, ".vbs": true, ".vbe": true,
+	".js": true, ".jse": true, ".wsf": true, ".lnk": true, ".reg": true, ".jar": true, ".sh": true, ".run": true, ".desktop": true,
+	".appimage": true, ".command": true, ".app": true, ".pif": true, ".hta": true, ".cpl": true, ".msc": true, ".dll": true,
+}
+
+func checkOpenable(dest string) error {
+	if runnableExt[strings.ToLower(filepath.Ext(dest))] {
+		return errors.New("this kind of file can run programs, open the folder and start it yourself if you trust it")
+	}
+	return nil
+}
+
 func (s *Service) OpenFile(id int) error {
 	dest, err := s.linkByID(id)
 	if err != nil {
@@ -68,6 +82,9 @@ func (s *Service) OpenFile(id int) error {
 	}
 	if _, err := os.Stat(dest); err != nil {
 		return errors.New("the file does not exist (yet)")
+	}
+	if err := checkOpenable(dest); err != nil {
+		return err
 	}
 	return s.open(dest)
 }

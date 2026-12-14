@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/http"
@@ -111,12 +112,28 @@ func (r *Reconnector) discoverLocation(ctx context.Context) (string, error) {
 	}
 }
 
+func checkLANLocation(raw string) (*url.URL, error) {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return nil, errors.New("the router address is not an http address")
+	}
+	ip := net.ParseIP(u.Hostname())
+	if ip == nil || !(ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast()) {
+		return nil, fmt.Errorf("refusing router address %q: it is not on the local network", u.Host)
+	}
+	return u, nil
+}
+
 func (r *Reconnector) gateway(ctx context.Context, location string) (*gateway, error) {
 	var err error
 	if location == "" {
 		if location, err = r.discoverLocation(ctx); err != nil {
 			return nil, err
 		}
+	}
+	locURL, err := checkLANLocation(location)
+	if err != nil {
+		return nil, err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, location, nil)
 	if err != nil {
@@ -133,7 +150,7 @@ func (r *Reconnector) gateway(ctx context.Context, location string) (*gateway, e
 	}
 	var all []service
 	collect(desc.Device, &all)
-	base, _ := url.Parse(location)
+	base := locURL
 	if desc.URLBase != "" {
 		if b, err := url.Parse(desc.URLBase); err == nil {
 			base = b
@@ -142,7 +159,7 @@ func (r *Reconnector) gateway(ctx context.Context, location string) (*gateway, e
 	for _, s := range all {
 		if wanService.MatchString(s.Type) {
 			ctl, err := base.Parse(s.ControlURL)
-			if err != nil {
+			if err != nil || ctl.Host != locURL.Host {
 				continue
 			}
 			return &gateway{control: ctl.String(), service: s.Type}, nil
@@ -152,7 +169,7 @@ func (r *Reconnector) gateway(ctx context.Context, location string) (*gateway, e
 }
 
 func (r *Reconnector) soap(ctx context.Context, g *gateway, action, args string) (string, error) {
-	body := fmt.Sprintf(`<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:%s xmlns:u="%s">%s</u:%s></s:Body></s:Envelope>`, action, g.service, args, action)
+	body := fmt.Sprintf(`<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:%s xmlns:u="%s">%s</u:%s></s:Body></s:Envelope>`, action, html.EscapeString(g.service), args, action)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.control, bytes.NewReader([]byte(body)))
 	if err != nil {
 		return "", err
