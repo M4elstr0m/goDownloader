@@ -74,6 +74,7 @@ type Link struct {
 	Size        int64       `json:"size"`
 	Done        int64       `json:"done"`
 	SHA256      string      `json:"sha256,omitempty"`
+	Hash        string      `json:"hash,omitempty"`
 	State       State       `json:"state"`
 	Error       string      `json:"error,omitempty"`
 	Extracted   string      `json:"extracted,omitempty"`
@@ -138,6 +139,7 @@ type Settings struct {
 	DohURL            string           `json:"dohUrl"`
 	ProxyRules        []ProxyRule      `json:"proxyRules"`
 	UARules           []UARule         `json:"uaRules"`
+	Feeds             []Feed           `json:"feeds"`
 	Language          string           `json:"language"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
@@ -527,6 +529,8 @@ func (e *Engine) Plugins() []plugin.Info { return e.cfg.Registry.List() }
 
 func (e *Engine) Captcha() *captcha.Broker { return e.cfg.Captcha }
 
+func (e *Engine) Client() *http.Client { return e.cfg.Client }
+
 func (e *Engine) Settings() Settings {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -766,6 +770,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 					name = "download"
 				}
 				l.Plugin = r.h.Name()
+				l.Hash = r.res.Hash
 				l.Direct = r.res.URL
 				l.Header = r.res.Header
 				l.Name = name
@@ -1055,6 +1060,7 @@ func (e *Engine) download(ctx context.Context, snapshot Link, chunks int, onProg
 		Dest:       snapshot.Dest,
 		Chunks:     chunks,
 		SHA256:     snapshot.SHA256,
+		Hash:       snapshot.Hash,
 		Limiter:    e.limiter,
 		OnProgress: onProgress,
 	})

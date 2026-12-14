@@ -2,11 +2,15 @@ package transfer
 
 import (
 	"context"
+	"crypto/md5"
+	"crypto/sha1"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"net/http"
 	"os"
@@ -52,6 +56,7 @@ type Request struct {
 	Dest       string
 	Chunks     int
 	SHA256     string
+	Hash       string
 	Limiter    *Limiter
 	OnProgress func(done, total int64)
 }
@@ -221,14 +226,19 @@ func finish(r Request, expected int64) error {
 		removeParts(r.Dest)
 		return ErrSize
 	}
-	if r.SHA256 != "" {
-		sum, err := fileSHA256(part)
+	spec := r.Hash
+	if spec == "" && r.SHA256 != "" {
+		spec = "sha256:" + r.SHA256
+	}
+	if spec != "" {
+		algo, want, _ := strings.Cut(spec, ":")
+		sum, err := fileHash(part, algo)
 		if err != nil {
 			return err
 		}
-		if !strings.EqualFold(sum, r.SHA256) {
+		if !strings.EqualFold(sum, want) {
 			removeParts(r.Dest)
-			return fmt.Errorf("%w: got %s", ErrChecksum, sum)
+			return fmt.Errorf("%w: expected %s, got %s", ErrChecksum, want, sum)
 		}
 	}
 	if err := os.Rename(part, r.Dest); err != nil {
@@ -236,6 +246,49 @@ func finish(r Request, expected int64) error {
 	}
 	os.Remove(statePath(r.Dest))
 	return nil
+}
+
+func newHash(algo string) hash.Hash {
+	switch algo {
+	case "md5":
+		return md5.New()
+	case "sha1":
+		return sha1.New()
+	case "sha256":
+		return sha256.New()
+	case "sha512":
+		return sha512.New()
+	}
+	return nil
+}
+
+// NormalizeHash turns "sha-256" and a hex digest into "sha256:hex", ok is false for algorithms that cannot be checked.
+func NormalizeHash(algo, hexSum string) (string, bool) {
+	a := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(algo)), "-", "")
+	h := strings.ToLower(strings.TrimSpace(hexSum))
+	if newHash(a) == nil || h == "" || len(h) != newHash(a).Size()*2 {
+		return "", false
+	}
+	if _, err := hex.DecodeString(h); err != nil {
+		return "", false
+	}
+	return a + ":" + h, true
+}
+
+func fileHash(path, algo string) (string, error) {
+	h := newHash(algo)
+	if h == nil {
+		return "", fmt.Errorf("unsupported checksum type %q", algo)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func fileSHA256(path string) (string, error) {

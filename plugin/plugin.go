@@ -24,6 +24,7 @@ type Resolved struct {
 	Size   int64
 	URL    string
 	Header http.Header
+	Hash   string
 }
 
 type Expansion struct {

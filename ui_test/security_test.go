@@ -3,6 +3,7 @@ package uitest
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -228,4 +229,31 @@ func TestPrivacySettingsPage(t *testing.T) {
 	p.run(chromedp.SendKeys(`[data-testid=ua-value]`, "MyClient/1.0"))
 	p.click("ua-add")
 	p.waitJS(`document.querySelector('[data-testid=ua-row-0]')`)
+}
+
+func TestFeedsSettingsPage(t *testing.T) {
+	p := newPage(t)
+	feed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`<rss version="2.0"><channel><item><title>One</title><guid>1</guid><enclosure url="http://files.example/one.bin"/></item></channel></rss>`))
+	}))
+	defer feed.Close()
+	p.click("tb-settings")
+	p.click("cat-Feeds")
+	p.waitJS(`document.querySelector('[data-testid=feed-empty]')`)
+	p.run(chromedp.SendKeys(`[data-testid=feed-url]`, feed.URL+"/f.xml"))
+	p.run(chromedp.SendKeys(`[data-testid=feed-package]`, "Pack"))
+	p.eval(`document.querySelector('[data-testid=feed-existing]').click(); true`, nil)
+	p.click("feed-add")
+	p.waitJS(`document.querySelector('[data-testid=feed-row-0]')`)
+	p.click("feed-check-0")
+	p.waitJS(`document.querySelector('[data-testid=feed-message]').innerText.includes('1 new, 1 added')`)
+	if n := len(p.svc.Links()); n != 1 {
+		t.Fatalf("links: %d", n)
+	}
+	p.run(chromedp.SetValue(`[data-testid=feed-every]`, "1"))
+	p.run(chromedp.SendKeys(`[data-testid=feed-url]`, feed.URL+"/other.xml"))
+	p.click("feed-add")
+	p.waitJS(`document.querySelector('[data-testid=feed-error]').innerText.includes('5 to 1440')`)
+	p.click("feed-del-0")
+	p.waitJS(`document.querySelector('[data-testid=feed-empty]')`)
 }

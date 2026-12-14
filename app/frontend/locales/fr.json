@@ -314,5 +314,17 @@
   "The first rule that matches the host of a link decides. Write a host (files.example.com), or .example.com for all its subdomains. The proxy is scheme://host:port, or the word direct to skip the proxy.": "La première règle qui correspond à l'hôte d'un lien l'emporte. Écrivez un hôte (files.exemple.com), ou .exemple.com pour tous ses sous-domaines. Le proxy est schéma://hôte:port, ou le mot direct pour ne pas utiliser de proxy.",
   "User agent": "Agent utilisateur",
   "User agent per host": "Agent utilisateur par hôte",
-  "socks5://127.0.0.1:1080 or direct": "socks5://127.0.0.1:1080 ou direct"
+  "socks5://127.0.0.1:1080 or direct": "socks5://127.0.0.1:1080 ou direct",
+  "Add feed": "Ajouter un flux",
+  "Also take the items that are already in the feed": "Prendre aussi les éléments déjà présents dans le flux",
+  "Check every (minutes)": "Vérifier toutes les (minutes)",
+  "Check now": "Vérifier maintenant",
+  "Feed": "Flux",
+  "Feed address": "Adresse du flux",
+  "Feeds": "Flux",
+  "Minutes": "Minutes",
+  "No feeds yet.": "Aucun flux pour le moment.",
+  "Only items matching": "Seulement les éléments correspondant à",
+  "Only items matching (regular expression, optional)": "Seulement les éléments correspondant à (expression régulière, facultatif)",
+  "goDownloader checks RSS and Atom feeds and adds the links of new items to the LinkGrabber. The first check only remembers what is already in the feed, unless you tick the box below.": "goDownloader surveille des flux RSS et Atom et ajoute les liens des nouveaux éléments au LinkGrabber. La première vérification se contente de mémoriser ce qui est déjà dans le flux, sauf si vous cochez la case ci-dessous."
 }
