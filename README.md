@@ -8,7 +8,7 @@
 <div align="center">
 
 ![Stars Badge](https://img.shields.io/github/stars/M4elstr0m/goDownloader?style=flat&color=yellow&label=Stars)
-![License Badge](https://img.shields.io/badge/License-GPLv3-lightgrey)
+![License Badge](https://img.shields.io/badge/License-AGPLv3-lightgrey)
 ![Go Badge](https://img.shields.io/badge/Go-1.27-blue)
 ![Platform Badge](https://img.shields.io/badge/Platform-Linux_first-red)
 
@@ -77,7 +77,7 @@ The same UI is available in a browser, no window needed:
 - Archive extraction (zip, tar, 7z, rar) with a password list, PAR2 verification
 - Router reconnect (UPnP or your own command), proxy support
 - Close to tray, keep the machine awake while downloading, auto shutdown or sleep when the queue is done
-- Self-update from this repository's releases
+- Self-update from this repository's releases, with a popup that offers the upgrade whenever a newer version exists
 - Themes: Dark, Light, **Netwatch** and **Arasaka**, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
 - Every UI feature is covered by an automated test, including a headless browser that drives the real interface
 
@@ -139,6 +139,6 @@ Go gopher artwork by Renee French, CC BY 3.0<br>
 <br>
 Third-party details are in [docs/licenses.md](docs/licenses.md) and [NOTICE.md](NOTICE.md).
 
-License: GPLv3 (see [LICENSE](LICENSE)), plus the supplement in [DISCLAIMER.md](DISCLAIMER.md).
+License: AGPLv3 (see [LICENSE](LICENSE)). Anyone who reuses or modifies this code, including as a network service, must publish their version under the same license, plus the supplement in [DISCLAIMER.md](DISCLAIMER.md).
 
 <div align="center"><b>By the power of Go.</b></div>

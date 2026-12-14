@@ -4,4 +4,4 @@ goDownloader is a new implementation written in Go. Its behavior, window layout 
 
 goDownloader is unofficial and not affiliated with AppWork GmbH.
 
-License: GPLv3, see `LICENSE`, with the supplement in `DISCLAIMER.md`.
+License: AGPLv3, see `LICENSE`, with the supplement in `DISCLAIMER.md`.

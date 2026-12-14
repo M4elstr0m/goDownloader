@@ -1,6 +1,6 @@
 # Disclaimer
 
-Supplement to the GNU GPL v3, as permitted by section 7.
+Supplement to the GNU AGPL v3, as permitted by section 7.
 
 goDownloader is provided "as is", without warranty of any kind, express or implied. The authors are not liable for any damage arising from its use.
 

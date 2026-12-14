@@ -1,6 +1,6 @@
 # Licenses
 
-Project license: GPLv3 (upstream JDownloader2 is GPLv3, see its `license.txt`). Upstream copyright notices are kept in any ported file, changes are marked with dates.
+Project license: AGPLv3 (see ADR 0018; upstream JDownloader2 is GPLv3, see its `license.txt`). Upstream copyright notices are kept in any ported file, changes are marked with dates.
 
 | Component | License | Use | Notes |
 |---|---|---|---|
@@ -12,8 +12,8 @@ Project license: GPLv3 (upstream JDownloader2 is GPLv3, see its `license.txt`). 
 | github.com/nwaples/rardecode/v2 | BSD-2-Clause | RAR extraction (`extract`) | |
 | github.com/bodgit/sevenzip | BSD-3-Clause | 7z extraction (`extract`) | Pulls ulikunitz/xz, ppmd, others (BSD/MIT). |
 | github.com/zalando/go-keyring | MIT | OS keychain access (`accounts`) | |
-| `LICENSE` (GPLv3 text) | GPLv3 text, verbatim from the FSF | yes | Fetched from gnu.org. |
-| `assets/godownloader.svg` | original work, GPLv3 | yes | Placeholder icon drawn for this project. |
+| `LICENSE` (AGPLv3 text) | AGPLv3 text, verbatim from the FSF | yes | From the SPDX license list. |
+| `assets/godownloader.svg` | original work, AGPLv3 | yes | Placeholder icon drawn for this project. |
 | Icons8, Synthetica, JxBrowser | commercial | not used | See `excluded.md`. |
 
 Rule: every new dependency, icon, font or asset gets a row here in the same commit that adds it. Current direct dependencies: Wails v3, chromedp (tests), go-keyring. Fonts: system fonts only, none bundled.
