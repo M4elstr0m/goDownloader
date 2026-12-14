@@ -43,7 +43,7 @@ State lives in the engine; the UI is a pure view fed by `reload()` plus events. 
 
 ## UI shell
 - `app/service.go`: `Service` is the only object bound to the frontend. It owns the engine, forwards engine events as the Wails event `link` (payload `{Kind, Link}`), and exposes `Add(text)`, `Links()`, `Pause`, `Resume`, `Remove`, `About()`. State file: `<user config dir>/godownloader/queue.json`. Download dir: `~/Downloads`, override with env `GODL_DIR`.
-- `app/frontend/`: see ADR 0007. Tabs: Downloads, LinkGrabber and a closable Settings tab (General, Account Manager). The layout was matched to screenshots of the real app (ADR 0010). Theme: replace `theme.css` only.
+- `app/frontend/`: see ADR 0007. Tabs: Downloads, Links (the LinkGrabber of the original) and a closable Settings tab (General, Account Manager). The layout was matched to screenshots of the real app (ADR 0010). Theme: replace `theme.css` only.
 - Root package `godownloader` (`about.go`) embeds `DISCLAIMER.md` for the About dialog.
 - Everything is built with `CGO_ENABLED=0 -tags purego`: Wails 3.1 loads GTK 4 and WebKitGTK 6 at run time on Linux (and uses purego on macOS, plain Windows APIs on Windows), so no C compiler or development packages are needed and every OS and architecture cross-compiles from one machine. The Linux binary needs glibc and the two libraries installed; `get` and `-web` work without them.
 
