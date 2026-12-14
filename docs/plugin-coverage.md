@@ -5,9 +5,9 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 462 | 674 |
+| hoster | 1136 | 463 | 673 |
 | decrypter | 660 | 140 | 520 |
-| **total** | **1796** | **602** | **1194** |
+| **total** | **1796** | **603** | **1193** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
@@ -972,7 +972,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | Upload42Com | upload42.com | xfilesharing |  |
 | hoster | UploadCity | upload.city |  |  |
 | hoster | UploadCloudPro | uploadcloud.pro | xfilesharing |  |
-| hoster | UploadEe | upload.ee |  |  |
+| hoster | UploadEe | upload.ee | recipes |  |
 | hoster | UploadTn | upload.tn | xfilesharing |  |
 | hoster | UploadaoCom | uploadao.com | xfilesharing |  |
 | hoster | UploadcafeCom | uploadcafe.com |  |  |

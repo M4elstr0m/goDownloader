@@ -56,6 +56,7 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 - Automation page (hooks with strict rules, webhook, Discord, ntfy and Telegram notifications), remote access with token and REST API, phone layout (`automation.md`, `remote.md`).
 - Network tab: 30 day history of downloaded data per day and host (`history.json`), periodic recheck of offline and failed links (General settings).
 - Media streams: choose video, audio, thumbnails, subtitles (`plugin/media.go`, Vimeo, optional yt-dlp plugin), `media.md`.
+- Hosters: Rapidgator and Nitroflare API plugins, upload.ee recipe (`plugins.md`).
 - New version popup (Upgrade or Later, back at the next start) and 6-hourly update check; license changed to AGPLv3 (ADR 0018).
 - Dependencies upgraded to latest (Wails 3.1.0, all modules); no npm packages exist, the frontend is plain JS.
 - Security pass (see `security.md`): web mode access token, API deny list, cross-site and header checks, UPnP address limits, updater host and key rules, program files not opened, dependency CVEs fixed, two data races fixed.
