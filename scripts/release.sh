@@ -57,7 +57,15 @@ fi
 {
   echo "# **goDownloader by M4elstr0m - $version**"
   echo
-  if [ -f "docs/release-notes/$version.md" ]; then
+  echo "**Downloads at Go's speed!**"
+  echo
+  echo "_Unofficial, free and open source (AGPLv3) download manager written in Go, inspired by JDownloader 2. Not affiliated with AppWork or JDownloader._"
+  echo
+  if [[ "$version" == *-test* ]]; then
+    echo "## TEST RELEASE"
+    echo
+    echo "This release only exists to test the in-app updater. It will be deleted within minutes. Do not use it."
+  elif [ -f "docs/release-notes/$version.md" ]; then
     cat "docs/release-notes/$version.md"
   else
     echo "Unofficial download manager, not affiliated with AppWork or JDownloader."
@@ -87,6 +95,8 @@ echo "artifacts in $dist"
 command -v gh >/dev/null || { echo "gh required" >&2; exit 1; }
 git diff --quiet || { echo "working tree is dirty" >&2; exit 1; }
 git rev-parse "$version" >/dev/null 2>&1 || git tag -a "$version" -m "$version"
-flags=(--title "goDownloader $version" --notes-file "$dist/RELEASE_NOTES.md")
+title="goDownloader $version"
+[[ "$version" == *-test* ]] && title="TEST RELEASE (will be deleted) goDownloader $version"
+flags=(--title "$title" --notes-file "$dist/RELEASE_NOTES.md")
 [ "$mode" = "--draft" ] && flags+=(--draft)
 gh release create "$version" "${flags[@]}" "$dist"/*.tar.gz "$dist"/*.zip "$dist/checksums.txt" $([ "$signed" = 1 ] && echo "$dist/checksums.txt.sig")
