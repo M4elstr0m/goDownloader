@@ -64,6 +64,7 @@ type Service struct {
 	NotifyDelay          time.Duration
 	captchaScript        string
 	updRel               *updater.Release
+	pendingUpdate        *updater.Info
 
 	eng          *engine.Engine
 	accounts     *accounts.Manager
@@ -197,7 +198,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 		s.eng.Logf("Click'n'Load could not start: %v", err)
 	}
 	s.runWatchFolder(ctx, 2*time.Second)
-	go s.autoUpdate(ctx)
+	go s.updateLoop(ctx, 6*time.Hour)
 	s.RunScheduler(ctx, time.Now, 5*time.Second)
 	go func() {
 		defer unsub()

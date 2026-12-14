@@ -50,6 +50,7 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 - Instagram and Facebook need a login.
 - Contribute tab and ad banner are omitted on purpose.
 
+- New version popup (Upgrade or Later, back at the next start) and 6-hourly update check; license changed to AGPLv3 (ADR 0018).
 - Dependencies upgraded to latest (Wails 3.1.0, all modules); no npm packages exist, the frontend is plain JS.
 - Security pass (see `security.md`): web mode access token, API deny list, cross-site and header checks, UPnP address limits, updater host and key rules, program files not opened, dependency CVEs fixed, two data races fixed.
 

@@ -34,7 +34,7 @@ just lint      # go vet and gofmt
 
 By submitting a pull request, or otherwise contributing code, documentation or any other material to this repository ("Contribution"), you agree to the following, without needing to sign anything separately:
 
-1. **License.** Your Contribution is licensed under the same terms as the project (GPLv3 with the supplement in `DISCLAIMER.md`).
+1. **License.** Your Contribution is licensed under the same terms as the project (AGPLv3 with the supplement in `DISCLAIMER.md`).
 2. **Originality.** You confirm the Contribution is your own original work, or that you otherwise have the right to submit it under these terms.
 3. **No obligation.** The maintainer is not obligated to use, merge or maintain your Contribution.
 

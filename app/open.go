@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"godownloader/engine"
+	"godownloader/updater"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 )
 
 func systemOpen(path string) error {
@@ -157,6 +159,39 @@ func systemPower(mode string) error {
 	return cmd.Start()
 }
 
+func (s *Service) RefreshUpdate(ctx context.Context) { s.autoUpdate(ctx) }
+
+func (s *Service) PendingUpdate() updater.Info {
+	s.cfgMu.Lock()
+	defer s.cfgMu.Unlock()
+	if s.pendingUpdate == nil {
+		return updater.Info{}
+	}
+	return *s.pendingUpdate
+}
+
+func (s *Service) setPendingUpdate(info *updater.Info) (isNew bool) {
+	s.cfgMu.Lock()
+	defer s.cfgMu.Unlock()
+	isNew = info != nil && (s.pendingUpdate == nil || s.pendingUpdate.Latest != info.Latest)
+	s.pendingUpdate = info
+	return isNew
+}
+
+func (s *Service) updateLoop(ctx context.Context, every time.Duration) {
+	s.autoUpdate(ctx)
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			s.autoUpdate(ctx)
+		}
+	}
+}
+
 func (s *Service) autoUpdate(ctx context.Context) {
 	st := s.eng.Settings()
 	if !st.AutoUpdate || s.updater() == nil {
@@ -164,17 +199,22 @@ func (s *Service) autoUpdate(ctx context.Context) {
 	}
 	info, err := s.CheckUpdate(ctx)
 	if err != nil || !info.Available {
+		s.setPendingUpdate(nil)
 		return
 	}
 	if st.AutoInstall {
 		if _, err := s.ApplyUpdate(ctx); err != nil {
 			s.eng.Logf("auto update failed: %v", err)
+			s.setPendingUpdate(&info)
 			return
 		}
+		s.setPendingUpdate(nil)
 		s.notifyUpdate("Update installed", "goDownloader "+info.Latest+" will be used at the next start.")
 		return
 	}
-	s.notifyUpdate("Update available", "goDownloader "+info.Latest+" is available (Help, Find Updates).")
+	if s.setPendingUpdate(&info) {
+		s.notifyUpdate("Update available", "goDownloader "+info.Latest+" is available.")
+	}
 }
 
 func (s *Service) notifyUpdate(title, body string) {

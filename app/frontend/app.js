@@ -431,6 +431,7 @@ async function openLog() {
 }
 
 async function openUpdate() {
+  $("updateClose").textContent = "Close";
   $("updateApply").hidden = true;
   $("updateNotes").textContent = "";
   $("updateStatus").textContent = "Checking for updates...";
@@ -447,6 +448,23 @@ async function openUpdate() {
   } catch (e) {
     $("updateStatus").textContent = e.message || String(e);
   }
+}
+
+let updateOffered = "";
+
+async function watchUpdates() {
+  try {
+    const info = await call("PendingUpdate");
+    if (info?.available && info.latest !== updateOffered && !$("updateDialog").open) {
+      updateOffered = info.latest;
+      $("updateStatus").textContent = `Version ${info.latest} is available (you have ${info.current}).`;
+      $("updateNotes").textContent = info.notes || "";
+      $("updateApply").hidden = false;
+      $("updateClose").textContent = "Later";
+      $("updateDialog").showModal();
+    }
+  } catch {}
+  setTimeout(watchUpdates, updateOffered ? 300000 : 15000);
 }
 
 async function applyUpdate() {
@@ -585,6 +603,7 @@ start().then(() => {
   renderAll();
   renderSettingsNow();
   initTitlebar();
+  setTimeout(watchUpdates, 1500);
   startPromo().catch(() => {});
 });
 window.__godl = { store, currentTab };
