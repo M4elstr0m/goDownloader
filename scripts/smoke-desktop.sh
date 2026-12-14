@@ -23,13 +23,17 @@ head -c 400000 /dev/urandom > "$work/srv/smoke.bin"
 (cd "$work/srv" && exec python3 -m http.server 18991 --bind 127.0.0.1 >/dev/null 2>&1) &
 pids+=($!)
 
-(cd "$root" && go build -o "$work/godownloader" ./cmd/godownloader)
+if [ -n "${GODL_BIN:-}" ]; then
+  cp "$GODL_BIN" "$work/godownloader"
+else
+  (cd "$root" && CGO_ENABLED=0 go build -tags purego -o "$work/godownloader" ./cmd/godownloader)
+fi
 GDK_BACKEND=x11 WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 \
   GODL_CONFIG="$work/cfg" GODL_DIR="$work/dl" \
-  xvfb-run -n "${display#:}" -s "-screen 0 1100x800x24" "$work/godownloader" >"$work/app.log" 2>&1 &
+  xvfb-run -f "$work/xauth" -n "${display#:}" -s "-screen 0 1100x800x24" "$work/godownloader" >"$work/app.log" 2>&1 &
 pids+=($!)
 
-export DISPLAY="$display"
+export DISPLAY="$display" XAUTHORITY="$work/xauth"
 for _ in $(seq 1 40); do
   xdotool search --name goDownloader >/dev/null 2>&1 && break
   sleep 0.5

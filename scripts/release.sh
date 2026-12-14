@@ -27,28 +27,10 @@ for t in "${targets[@]}"; do
   name="godownloader_${version}_${os}_${arch}"
   stage="$dist/stage/$name"
   mkdir -p "$stage"
-  bin=godl; [ "$os" = windows ] && bin=godl.exe
-  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
-    -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo -X godownloader/updater.PublicKey=$pubkey" -o "$stage/$bin" ./cmd/godl
-  if [ "$os" = linux ] && [ "$arch" = "$(go env GOHOSTARCH)" ] && [ "$(go env GOHOSTOS)" = linux ]; then
-    if CGO_ENABLED=1 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo -X godownloader/updater.PublicKey=$pubkey" -o "$stage/godownloader" ./cmd/godownloader 2>/dev/null; then
-      echo "  with desktop UI ($name)"
-    else
-      echo "  desktop UI not built for $name (needs GTK and WebKitGTK dev packages)"
-    fi
-  fi
-  if [ "$os" = windows ]; then
-    if CGO_ENABLED=0 GOOS=windows GOARCH="$arch" go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=$version -X godownloader/updater.Repo=$repo -X godownloader/updater.PublicKey=$pubkey" -o "$stage/godownloader.exe" ./cmd/godownloader 2>/dev/null; then
-      echo "  with desktop UI ($name)"
-    else
-      echo "  desktop UI not built for $name"
-    fi
-  fi
-  if [ "$os" = darwin ] && [ "$(go env GOHOSTOS)" = darwin ] && [ "$arch" = "$(go env GOHOSTARCH)" ]; then
-    if CGO_ENABLED=1 GOOS=darwin GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=$version -X godownloader/updater.Repo=$repo -X godownloader/updater.PublicKey=$pubkey" -o "$stage/godownloader" ./cmd/godownloader 2>/dev/null; then
-      echo "  with desktop UI ($name)"
-    fi
-  fi
+  bin=godownloader; flags="-s -w"
+  if [ "$os" = windows ]; then bin=godownloader.exe; flags="-s -w -H windowsgui"; fi
+  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -tags purego \
+    -ldflags "$flags -X main.version=$version -X godownloader/updater.Repo=$repo -X godownloader/updater.PublicKey=$pubkey" -o "$stage/$bin" ./cmd/godownloader
   cp README.md DISCLAIMER.md LICENSE "$stage/"
   cp assets/godownloader.svg "$stage/"
   if [ "$os" = windows ]; then
@@ -75,7 +57,7 @@ fi
 {
   echo "# goDownloader $version"
   echo
-  echo "Unofficial, not affiliated with AppWork or JDownloader. The Linux amd64 package includes the desktop UI; other platforms ship the command line tool until native UI builds are set up."
+  echo "Unofficial, not affiliated with AppWork or JDownloader. One program, \`godownloader\`: the window, \`godownloader get <url>\` on the command line and \`godownloader -web <addr>\` for the browser UI. Linux needs GTK 4 and WebKitGTK 6 installed, Windows needs the WebView2 runtime (included in Windows 11), macOS needs nothing extra."
   echo
   echo "## Highlights"
   echo

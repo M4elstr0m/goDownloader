@@ -317,7 +317,7 @@ func (c *Client) download(ctx context.Context, url, dest, wantSum string) error 
 
 func (c *Client) binaryNames() map[string]bool {
 	names := map[string]bool{}
-	for _, n := range []string{"godl", "godownloader"} {
+	for _, n := range []string{"godownloader"} {
 		if c.OS == "windows" {
 			n += ".exe"
 		}
@@ -428,7 +428,7 @@ func CleanupOld() {
 		return
 	}
 	dir := filepath.Dir(exe)
-	for _, n := range []string{"godl", "godownloader", "godl.exe", "godownloader.exe"} {
+	for _, n := range []string{"godownloader", "godownloader.exe"} {
 		os.Remove(filepath.Join(dir, n+".old"))
 	}
 }

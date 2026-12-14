@@ -1,6 +1,6 @@
 # goDownloader
 
-Go + Wails v3 port of JDownloader2 (unofficial, AGPLv3). Engine is a headless library with a CLI (`cmd/godl`), UI comes later. Linux first.
+Go + Wails v3 port of JDownloader2 (unofficial, AGPLv3). Engine is a headless library with one program, `godownloader`: the Wails window, `get <url>` on the command line and `-web <addr>`. Built without CGO (`-tags purego`).
 
 ## Rules
 - `docs/PROMPT.md` is the FROZEN original brief. Never edit it (git does not keep the read-only bit, run `just freeze` after cloning). Direction changes go in a new ADR.

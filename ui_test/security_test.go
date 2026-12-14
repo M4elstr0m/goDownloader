@@ -2,6 +2,7 @@ package uitest
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 
 	"context"
@@ -32,7 +33,7 @@ func TestHostileFileNamesAreShownAsText(t *testing.T) {
 func TestNewVersionPopupOffersTheUpgrade(t *testing.T) {
 	p := newPage(t)
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "godl"), []byte("old"), 0o755)
+	os.WriteFile(filepath.Join(dir, "godownloader"), []byte("old"), 0o755)
 	gh := newFakeRelease(t, updateArchive())
 	p.svc.SetUpdater(&updater.Client{HTTP: http.DefaultClient, Repo: "owner/name", API: gh.URL, Version: "v0.1.0", OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: dir})
 	p.svc.RefreshUpdate(context.Background())
@@ -56,7 +57,7 @@ func TestNewVersionPopupOffersTheUpgrade(t *testing.T) {
 	p.waitJS(`document.querySelector('[data-testid=update-dialog]').open`)
 	p.click("update-apply")
 	p.waitJS(`document.querySelector('[data-testid=update-status]').innerText.includes('Restart')`)
-	if b, _ := os.ReadFile(filepath.Join(dir, "godl")); string(b) != "new-version" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "godownloader")); string(b) != "new-version" {
 		t.Fatalf("installed binary: %q", b)
 	}
 }
@@ -386,5 +387,22 @@ func TestMediaFormatsAreOfferedAndShownWithKindIcons(t *testing.T) {
 	p.eval(`document.querySelectorAll('#panel-grabber tr.link[data-disabled="1"]').length`, &disabled)
 	if disabled != 2 {
 		t.Fatalf("everything but the best file starts switched off: %d", disabled)
+	}
+}
+
+func TestEveryShippedLanguageIsApplied(t *testing.T) {
+	p := newPage(t)
+	for code, want := range map[string][2]string{
+		"es": {"Archivo", "Ajustes"},
+		"pt": {"Arquivo", "Configurações"},
+		"zh": {"文件", "设置"},
+		"ru": {"Файл", "Настройки"},
+		"de": {"Datei", "Einstellungen"},
+	} {
+		if _, err := p.svc.UpdateSettings(map[string]any{"language": code}); err != nil {
+			t.Fatal(err)
+		}
+		p.run(chromedp.Navigate(p.base + "/"))
+		p.waitJS(fmt.Sprintf(`document.documentElement.lang === '%s' && document.querySelector('[data-testid=menu-title-File]')?.innerText === '%s' && document.querySelector('[data-testid=menu-title-Settings]')?.innerText === '%s'`, code, want[0], want[1]))
 	}
 }

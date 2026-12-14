@@ -37,10 +37,10 @@ Download the [latest release](https://github.com/M4elstr0m/goDownloader/releases
 
 Unpack it, then either run `godownloader` directly or run `./install.sh` (Linux, macOS) to put it in `~/.local/bin` with a launcher entry. Windows has `install.ps1`.
 
-To build it yourself (needs Go, `just`, and GTK and WebKitGTK development packages on Linux):
+Linux needs GTK 4 and WebKitGTK 6 installed (Windows 11 and macOS need nothing extra; Windows 10 needs the WebView2 runtime). To build it yourself you only need Go and `just`, no C compiler and no development packages:
 
 ```
-just build            # bin/godl (CLI) and bin/godownloader (desktop UI)
+just build            # bin/godownloader (window, command line and web UI in one program)
 just dev              # run the desktop UI
 ```
 
@@ -54,7 +54,7 @@ The same UI is available in a browser, no window needed:
 
 ```
 ./bin/godownloader -web 127.0.0.1:8080     # prints a link with an access token
-./bin/godl get <url>                       # command line
+./bin/godownloader get <url>               # command line
 ```
 
 <div align="center">

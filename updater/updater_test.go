@@ -117,7 +117,7 @@ func TestDevBuildsAndMissingRepoAreDisabled(t *testing.T) {
 }
 
 func TestCheckReportsAvailability(t *testing.T) {
-	g := newFakeGitHub(t, "linux", "amd64", "v0.2.0", tarGz(map[string]string{"x/godl": "new"}))
+	g := newFakeGitHub(t, "linux", "amd64", "v0.2.0", tarGz(map[string]string{"x/godownloader": "new"}))
 	info, _, err := client(g, "v0.1.0", "linux", "amd64", t.TempDir()).Check(context.Background())
 	if err != nil || !info.Available || info.Latest != "v0.2.0" || info.Notes != "Fixes things" {
 		t.Fatalf("%+v %v", info, err)
@@ -130,11 +130,11 @@ func TestCheckReportsAvailability(t *testing.T) {
 
 func TestApplyReplacesInstalledBinariesOnly(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "godl"), []byte("old-cli"), 0o755)
+	os.WriteFile(filepath.Join(dir, "godownloader"), []byte("old-cli"), 0o755)
 	os.WriteFile(filepath.Join(dir, "unrelated.txt"), []byte("keep"), 0o644)
 	arch := tarGz(map[string]string{
-		"godownloader_v0.2.0_linux_amd64/godl":         "new-cli",
-		"godownloader_v0.2.0_linux_amd64/godownloader": "new-ui",
+		"godownloader_v0.2.0_linux_amd64/godownloader": "new-cli",
+		"godownloader_v0.2.0_linux_amd64/godl":         "stray",
 		"godownloader_v0.2.0_linux_amd64/../../evil":   "attack",
 		"godownloader_v0.2.0_linux_amd64/README.md":    "docs",
 	})
@@ -145,22 +145,22 @@ func TestApplyReplacesInstalledBinariesOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	replaced, err := c.Apply(context.Background(), rel)
-	if err != nil || len(replaced) != 1 || replaced[0] != "godl" {
+	if err != nil || len(replaced) != 1 || replaced[0] != "godownloader" {
 		t.Fatalf("%v %v", replaced, err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "godl")); string(b) != "new-cli" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "godownloader")); string(b) != "new-cli" {
 		t.Fatalf("binary not replaced: %s", b)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "godl.old")); string(b) != "old-cli" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "godownloader.old")); string(b) != "old-cli" {
 		t.Fatal("the previous binary must be kept as .old for rollback")
 	}
-	if _, err := os.Stat(filepath.Join(dir, "godownloader")); err == nil {
+	if _, err := os.Stat(filepath.Join(dir, "godl")); err == nil {
 		t.Fatal("a program that was not installed must not be created")
 	}
 	if b, _ := os.ReadFile(filepath.Join(dir, "unrelated.txt")); string(b) != "keep" {
 		t.Fatal("other files must stay")
 	}
-	if fi, _ := os.Stat(filepath.Join(dir, "godl")); runtime.GOOS != "windows" && fi.Mode()&0o111 == 0 {
+	if fi, _ := os.Stat(filepath.Join(dir, "godownloader")); runtime.GOOS != "windows" && fi.Mode()&0o111 == 0 {
 		t.Fatal("new binary must be executable")
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), "evil")); err == nil {
@@ -170,15 +170,15 @@ func TestApplyReplacesInstalledBinariesOnly(t *testing.T) {
 
 func TestApplyRefusesBadChecksumAndMissingChecksums(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "godl"), []byte("old"), 0o755)
-	g := newFakeGitHub(t, "linux", "amd64", "v0.2.0", tarGz(map[string]string{"godl": "new"}))
+	os.WriteFile(filepath.Join(dir, "godownloader"), []byte("old"), 0o755)
+	g := newFakeGitHub(t, "linux", "amd64", "v0.2.0", tarGz(map[string]string{"godownloader": "new"}))
 	g.badSum = true
 	c := client(g, "v0.1.0", "linux", "amd64", dir)
 	_, rel, _ := c.Check(context.Background())
 	if _, err := c.Apply(context.Background(), rel); err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
 		t.Fatalf("%v", err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "godl")); string(b) != "old" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "godownloader")); string(b) != "old" {
 		t.Fatal("a failed update must not touch the installation")
 	}
 	g.badSum, g.noSums = false, true
@@ -190,14 +190,14 @@ func TestApplyRefusesBadChecksumAndMissingChecksums(t *testing.T) {
 
 func TestWindowsZipAndMissingPlatform(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "godl.exe"), []byte("old"), 0o755)
-	g := newFakeGitHub(t, "windows", "amd64", "v0.3.0", zipFile(map[string]string{"pkg/godl.exe": "new-win"}))
+	os.WriteFile(filepath.Join(dir, "godownloader.exe"), []byte("old"), 0o755)
+	g := newFakeGitHub(t, "windows", "amd64", "v0.3.0", zipFile(map[string]string{"pkg/godownloader.exe": "new-win"}))
 	c := client(g, "v0.1.0", "windows", "amd64", dir)
 	_, rel, _ := c.Check(context.Background())
 	if r, err := c.Apply(context.Background(), rel); err != nil || len(r) != 1 {
 		t.Fatalf("%v %v", r, err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "godl.exe")); string(b) != "new-win" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "godownloader.exe")); string(b) != "new-win" {
 		t.Fatal("zip update failed")
 	}
 	other := client(g, "v0.1.0", "plan9", "mips", dir)
@@ -209,8 +209,8 @@ func TestWindowsZipAndMissingPlatform(t *testing.T) {
 func signedRelease(t *testing.T, tamper bool, omitSig bool) (*fakeGitHub, *Client, string) {
 	pub, priv, _ := ed25519.GenerateKey(nil)
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "godl"), []byte("old"), 0o755)
-	archive := tarGz(map[string]string{"godl": "new"})
+	os.WriteFile(filepath.Join(dir, "godownloader"), []byte("old"), 0o755)
+	archive := tarGz(map[string]string{"godownloader": "new"})
 	g := &fakeGitHub{tag: "v0.2.0", archive: archive}
 	g.name = fmt.Sprintf("godownloader_v0.2.0_linux_amd64.tar.gz")
 	sum := sha256.Sum256(archive)
@@ -243,7 +243,7 @@ func TestSignedReleaseIsInstalled(t *testing.T) {
 	if _, err := c.Apply(context.Background(), rel); err != nil {
 		t.Fatal(err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "godl")); string(b) != "new" {
+	if b, _ := os.ReadFile(filepath.Join(dir, "godownloader")); string(b) != "new" {
 		t.Fatal("not installed")
 	}
 }
@@ -255,7 +255,7 @@ func TestUnsignedOrTamperedReleaseIsRefused(t *testing.T) {
 		if _, err := c.Apply(context.Background(), rel); err == nil || !strings.Contains(err.Error(), "signature") && !strings.Contains(err.Error(), "not signed") {
 			t.Errorf("%s: %v", name, err)
 		}
-		if b, _ := os.ReadFile(filepath.Join(dir, "godl")); string(b) != "old" {
+		if b, _ := os.ReadFile(filepath.Join(dir, "godownloader")); string(b) != "old" {
 			t.Errorf("%s: installation was touched", name)
 		}
 	}
