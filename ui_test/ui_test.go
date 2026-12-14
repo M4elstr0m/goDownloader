@@ -1100,3 +1100,17 @@ func TestCreditsSponsorBannerAndProjectPopup(t *testing.T) {
 		t.Fatal("github link not opened")
 	}
 }
+
+func TestAutoShutdownFromTheRightClickMenu(t *testing.T) {
+	p := newPage(t)
+	open := func() {
+		p.eval(`document.querySelector('#panel-downloads').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: 150, clientY: 150})); true`, nil)
+	}
+	open()
+	p.click("ctx-after-shutdown")
+	p.waitJS(`window.__godl.store.settings.afterDownloads === 'shutdown'`)
+	open()
+	p.waitJS(`document.querySelector('[data-testid=ctx-after-shutdown]').innerText.includes('✓')`)
+	p.click("ctx-after-shutdown")
+	p.waitJS(`!window.__godl.store.settings.afterDownloads`)
+}

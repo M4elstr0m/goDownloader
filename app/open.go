@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"godownloader/engine"
 	"os"
@@ -137,4 +138,30 @@ func systemPower(mode string) error {
 		return errors.New("not supported on this system")
 	}
 	return cmd.Start()
+}
+
+func (s *Service) autoUpdate(ctx context.Context) {
+	st := s.eng.Settings()
+	if !st.AutoUpdate || s.upd == nil {
+		return
+	}
+	info, err := s.CheckUpdate(ctx)
+	if err != nil || !info.Available {
+		return
+	}
+	if st.AutoInstall {
+		if _, err := s.ApplyUpdate(ctx); err != nil {
+			s.eng.Logf("auto update failed: %v", err)
+			return
+		}
+		s.notifyUpdate("Update installed", "goDownloader "+info.Latest+" will be used at the next start.")
+		return
+	}
+	s.notifyUpdate("Update available", "goDownloader "+info.Latest+" is available (Help, Find Updates).")
+}
+
+func (s *Service) notifyUpdate(title, body string) {
+	if s.notify != nil {
+		s.notify(title, body)
+	}
 }

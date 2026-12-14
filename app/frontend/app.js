@@ -218,7 +218,18 @@ function initMenubar() {
   });
 }
 
-const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-par2": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-stopall": "stop" };
+function afterItems() {
+  const cur = store.settings.afterDownloads || "";
+  const mark = (v, label) => (cur === v ? "\u2713 " : "") + label;
+  const set = (v) => () => saveSettings({ afterDownloads: v });
+  return [
+    [mark("shutdown", "Shut down the computer after all downloads"), set(cur === "shutdown" ? "" : "shutdown"), "ctx-after-shutdown"],
+    [mark("suspend", "Put the computer to sleep after all downloads"), set(cur === "suspend" ? "" : "suspend"), "ctx-after-suspend"],
+    [mark("quit", "Close the app after all downloads"), set(cur === "quit" ? "" : "quit"), "ctx-after-quit"],
+  ];
+}
+
+const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-par2": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-after-shutdown": "stop", "ctx-after-suspend": "pause", "ctx-after-quit": "remove", "ctx-stopall": "stop" };
 
 function showContext(tab, x, y) {
   const ids = getSelected();
@@ -228,6 +239,7 @@ function showContext(tab, x, y) {
           ["Add New Links...", () => openAdd(), "ctx-addlinks"],
           ["Start all Downloads", () => call("Start"), "ctx-startall"],
           ["Stop all Downloads", () => call("Stop"), "ctx-stopall"],
+          ...afterItems(),
         ]
       : tab === "downloads"
       ? [

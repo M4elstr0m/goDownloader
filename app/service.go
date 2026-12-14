@@ -146,7 +146,7 @@ func NewService(version string, p Paths) (*Service, error) {
 }
 
 func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, error) {
-	settings := engine.Settings{DownloadDir: p.Downloads, MaxParallel: 3, Chunks: 1, CloseToTray: true}
+	settings := engine.Settings{DownloadDir: p.Downloads, MaxParallel: 3, Chunks: 1, CloseToTray: true, AutoUpdate: true, KeepAwake: true}
 	settingsPath := filepath.Join(p.Config, "settings.json")
 	if b, err := os.ReadFile(settingsPath); err == nil {
 		json.Unmarshal(b, &settings)
@@ -194,6 +194,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 		s.eng.Logf("Click'n'Load could not start: %v", err)
 	}
 	s.runWatchFolder(ctx, 2*time.Second)
+	go s.autoUpdate(ctx)
 	s.RunScheduler(ctx, time.Now, 5*time.Second)
 	go func() {
 		defer unsub()
