@@ -29,6 +29,7 @@ type Stream struct {
 	URL       string
 	Header    http.Header
 	Lang      string
+	Codec     string
 }
 
 type optionKey struct{ name string }
@@ -54,10 +55,14 @@ func (s Stream) Label() string {
 	case KindSubtitle:
 		return "subtitles " + s.Lang
 	case KindAudio:
+		label := "audio"
 		if s.Bitrate > 0 {
-			return fmt.Sprintf("audio %dk", s.Bitrate/1000)
+			label = fmt.Sprintf("audio %dk", s.Bitrate/1000)
 		}
-		return "audio"
+		if s.Codec != "" {
+			label += " " + s.Codec
+		}
+		return label
 	}
 	label := ""
 	if s.Height > 0 {
@@ -67,6 +72,9 @@ func (s Stream) Label() string {
 	}
 	if s.Kind == KindVideo {
 		label += " video only"
+	}
+	if s.Codec != "" {
+		label += " " + s.Codec
 	}
 	return label
 }
@@ -112,7 +120,10 @@ func BuildExpansion(title string, streams []Stream) *Expansion {
 			best[s.Kind] = i
 		}
 	}
-	_, hasMuxed := best[KindMuxed]
+	mi, hasMuxed := best[KindMuxed]
+	if vi, ok := best[KindVideo]; hasMuxed && ok && streams[vi].Height > streams[mi].Height {
+		hasMuxed = false
+	}
 	on := map[int]bool{}
 	if hasMuxed {
 		on[best[KindMuxed]] = true

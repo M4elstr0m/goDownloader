@@ -31,6 +31,7 @@ import (
 	"godownloader/plugins/vimeo"
 	"godownloader/plugins/web"
 	"godownloader/plugins/xfs"
+	"godownloader/plugins/youtube"
 	"godownloader/plugins/ytdlp"
 )
 
@@ -65,6 +66,7 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r.Register(xfs.New())
 	r.Register(xfs.NewYeti())
 	r.Register(metalink.Hoster{})
+	r.Register(&youtube.Hoster{Base: "https://www.youtube.com", ImageCDN: "https://i.ytimg.com", Fallback: ytdlp.New()})
 	r.Register(ytdlp.New())
 	r.Register(rapidgator.New())
 	r.Register(nitroflare.New())

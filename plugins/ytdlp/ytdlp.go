@@ -233,10 +233,12 @@ func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plug
 		return nil, err
 	}
 	exp := plugin.BuildExpansion(title, streams)
-	for _, it := range exp.Items {
-		if !it.Disabled && (it.Kind == plugin.KindMuxed || it.Kind == plugin.KindVideo) {
-			it.Disabled = false
-			return it, nil
+	for _, kind := range []string{plugin.KindMuxed, plugin.KindVideo} {
+		for _, it := range exp.Items {
+			if it.Kind == kind {
+				it.Disabled = false
+				return it, nil
+			}
 		}
 	}
 	return nil, errors.New("no video found")

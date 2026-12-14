@@ -66,7 +66,7 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 ## Next
 1. Engine: packagizer and link filters, proxies, log view, tray, autostart on launch, folder picker.
 2. More plugins by fame (list above). Each one: read `upstream/trunk/src/jd/plugins/hoster/<Name>.java`, port the URL patterns and API flow, offline `httptest` test, row in `plugins.md`.
-3. reCAPTCHA in the captcha window (embedded page), then YouTube with HLS/DASH and ffmpeg.
+3. Browser window captcha (Turnstile, reCAPTCHA, hCaptcha on the real page), YouTube playlists and DASH muxing with ffmpeg.
 
 ## Resume here
 Read `CLAUDE.md`, `blocked.md`, then item 1 or 2 above. Everything is merged to `main` except what `git status` and `gh pr list` show. Before UI work run `just test-ui` to see that the harness works on this machine (needs chromium).
