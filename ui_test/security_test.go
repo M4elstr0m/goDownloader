@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -256,4 +257,68 @@ func TestFeedsSettingsPage(t *testing.T) {
 	p.waitJS(`document.querySelector('[data-testid=feed-error]').innerText.includes('5 to 1440')`)
 	p.click("feed-del-0")
 	p.waitJS(`document.querySelector('[data-testid=feed-empty]')`)
+}
+
+func TestAutomationPageIsReadOnlyOutsideTheDesktopApp(t *testing.T) {
+	p := newPage(t)
+	p.click("tb-settings")
+	p.click("cat-Automation")
+	p.waitJS(`document.querySelector('[data-testid=auto-desktop-only]')`)
+	if p.exists("[data-testid=hook-add]") || p.exists("[data-testid=nt-add]") {
+		t.Fatal("the editing forms must not exist outside the desktop application")
+	}
+}
+
+func TestAutomationPageInTheDesktopApp(t *testing.T) {
+	p := newPage(t)
+	p.svc.SetDesktop(true)
+	p.svc.ExposeDesktopOnlyForTests()
+	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer hook.Close()
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`window.__godl.store.caps.hooks === true`)
+	p.click("tb-settings")
+	p.click("cat-Automation")
+	p.waitJS(`document.querySelector('[data-testid=hook-add]')`)
+	p.eval(`window.confirm = () => true; true`, nil)
+	p.run(chromedp.SendKeys(`[data-testid=hook-program]`, "relative.sh"))
+	p.click("hook-add")
+	p.waitJS(`document.querySelector('[data-testid=auto-error]').innerText.includes('absolute path')`)
+	p.run(chromedp.SendKeys(`[data-testid=nt-url]`, hook.URL+"/secret-token"))
+	p.click("nt-add")
+	p.waitJS(`document.querySelector('[data-testid=nt-row-0]')`)
+	if txt := p.text("nt-row-0"); strings.Contains(txt, "secret-token") {
+		t.Fatalf("the secret is displayed: %q", txt)
+	}
+	p.click("nt-test-0")
+	p.waitJS(`document.querySelector('[data-testid=auto-message]').innerText.includes('Test message sent')`)
+	p.click("nt-del-0")
+	p.waitJS(`document.querySelector('[data-testid=nt-empty]')`)
+}
+
+func TestRemoteAccessPageAndPhoneLayout(t *testing.T) {
+	p := newPage(t)
+	p.click("tb-settings")
+	p.click("cat-Remote")
+	p.waitJS(`document.querySelector('[data-testid=settings-remote]')`)
+	p.eval(`document.querySelector('[data-testid=rm-enabled]').click(); true`, nil)
+	p.waitJS(`document.querySelector('[data-testid=rm-error]').innerText.includes('access token first')`)
+	p.click("rm-token")
+	p.waitJS(`document.querySelector('[data-testid=rm-token-value]')?.value.length >= 40`)
+	var token string
+	p.eval(`document.querySelector('[data-testid=rm-token-value]').value`, &token)
+	if token == "" || !p.svc.RemoteStatus().HasToken {
+		t.Fatal("no token created")
+	}
+
+	p.run(chromedp.EmulateViewport(390, 800))
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('[data-testid=tb-start]')`)
+	var overflow bool
+	p.eval(`document.documentElement.scrollWidth > window.innerWidth + 1`, &overflow)
+	if overflow {
+		t.Fatal("the page scrolls sideways on a phone")
+	}
+	p.waitJS(`(() => { const e = document.querySelector('[data-testid=downloads-th-host]'); return e && getComputedStyle(e).display === 'none'; })()`)
+	p.run(chromedp.EmulateViewport(1024, 700))
 }

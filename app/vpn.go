@@ -6,6 +6,7 @@ import (
 	"sort"
 	"time"
 
+	"godownloader/automation"
 	"godownloader/engine"
 )
 
@@ -68,6 +69,7 @@ func (s *Service) vpnGuardTick() {
 		s.eng.StopAll()
 		s.eng.Logf("VPN guard: %v, downloads stopped", err)
 		s.notifyUpdate("VPN connection lost", "Downloads were stopped because "+st.BindInterface+" is not available.")
+		s.emitNotify("vpn", automation.Message{Text: "VPN interface " + st.BindInterface + " is not available, downloads were stopped"})
 	case err == nil && paused:
 		s.setVPNPaused(false)
 		s.eng.StartAll()

@@ -140,6 +140,9 @@ type Settings struct {
 	ProxyRules        []ProxyRule      `json:"proxyRules"`
 	UARules           []UARule         `json:"uaRules"`
 	Feeds             []Feed           `json:"feeds"`
+	RemoteAPI         bool             `json:"remoteApi"`
+	RemotePort        int              `json:"remotePort"`
+	RemoteLAN         bool             `json:"remoteLan"`
 	Language          string           `json:"language"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
@@ -296,6 +299,9 @@ func (s *Settings) normalize() {
 	case AutostartNever, AutostartAlways, AutostartLastSession:
 	default:
 		s.Autostart = AutostartLastSession
+	}
+	if s.RemotePort < 0 || s.RemotePort > 65535 {
+		s.RemotePort = 0
 	}
 	if s.LineSpeedMbit < 0 {
 		s.LineSpeedMbit = 0

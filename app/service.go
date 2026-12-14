@@ -50,6 +50,7 @@ type FolderPicker func(current string) (string, error)
 type Capabilities struct {
 	PickFolder bool `json:"pickFolder"`
 	Frameless  bool `json:"frameless"`
+	Hooks      bool `json:"hooks"`
 }
 
 type Service struct {
@@ -68,6 +69,10 @@ type Service struct {
 	pendingUpdate        *updater.Info
 	vpnPaused            bool
 	feedSt               feedState
+	auto                 autoState
+	exposeDesktopOnly    bool
+	secrets              accounts.SecretStore
+	remote               remoteState
 
 	eng          *engine.Engine
 	accounts     *accounts.Manager
@@ -184,7 +189,7 @@ func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, er
 	if err := e.Load(); err != nil {
 		return nil, err
 	}
-	return &Service{Version: version, upd: updater.New(version), themeDir: filepath.Join(p.Config, "themes"), eng: e, accounts: acc, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
+	return &Service{Version: version, upd: updater.New(version), themeDir: filepath.Join(p.Config, "themes"), eng: e, accounts: acc, secrets: secrets, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
 }
 
 func (s *Service) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
@@ -199,6 +204,9 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 	s.eng.Autostart()
 	if err := s.ApplyClickNLoad(); err != nil {
 		s.eng.Logf("Click'n'Load could not start: %v", err)
+	}
+	if err := s.ApplyRemote(); err != nil {
+		s.eng.Logf("remote access could not start: %v", err)
 	}
 	s.runWatchFolder(ctx, 2*time.Second)
 	go s.updateLoop(ctx, 6*time.Hour)
@@ -219,6 +227,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 					s.emit(ev)
 				}
 				s.trackCompletions(ev)
+				s.automate(ev)
 				s.checkAfterDownloads(ev)
 				s.updateKeepAwake()
 				s.broadcast(ev)
@@ -373,6 +382,9 @@ func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) 
 	if err := engine.ValidateSchedules(next.Schedules); err != nil {
 		return engine.Settings{}, err
 	}
+	if next.RemoteAPI && !s.hasRemoteToken() {
+		return engine.Settings{}, errors.New("create an access token first")
+	}
 	if err := engine.ValidateFeeds(next.Feeds); err != nil {
 		return engine.Settings{}, err
 	}
@@ -392,6 +404,9 @@ func (s *Service) SetSettings(in engine.Settings) engine.Settings {
 	out := s.eng.SetSettings(in)
 	if err := s.ApplyClickNLoad(); err != nil {
 		s.eng.Logf("Click'n'Load could not start: %v", err)
+	}
+	if err := s.ApplyRemote(); err != nil {
+		s.eng.Logf("remote access could not start: %v", err)
 	}
 	return out
 }
@@ -413,7 +428,7 @@ func (s *Service) SetFrameless(v bool) {
 func (s *Service) Capabilities() Capabilities {
 	s.cfgMu.Lock()
 	defer s.cfgMu.Unlock()
-	return Capabilities{PickFolder: s.picker != nil, Frameless: s.frameless}
+	return Capabilities{PickFolder: s.picker != nil, Frameless: s.frameless, Hooks: s.isDesktop()}
 }
 
 func (s *Service) PickFolder(current string) (string, error) {
