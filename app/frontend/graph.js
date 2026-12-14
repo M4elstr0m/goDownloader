@@ -1,4 +1,5 @@
-import { store } from "./store.js";
+import { call } from "./bridge.js";
+import { store, applySettings } from "./store.js";
 import { speed, bytes, esc } from "./format.js";
 import { hostIcon } from "./hosts.js";
 
@@ -9,22 +10,45 @@ const DASH = ["", "6 3", "2 3", "8 3 2 3", "", "6 3", "2 3", "8 3 2 3"];
 
 const samples = [];
 const hostSum = new Map();
-let record = { total: 0, hosts: {} };
+let record = { total: 0, hosts: {}, line: 0 };
 let windowSecs = 300;
 let drops = 0;
 let peakRecent = [];
 let dropArmed = true;
 let sessionPeak = 0;
+let prevNet = null;
+let net = { supported: null, iface: "", rx: 0, tx: 0, peakRx: 0 };
 
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-  if (saved) record = { total: saved.total || 0, hosts: saved.hosts || {} };
+  if (saved) record = { total: saved.total || 0, hosts: saved.hosts || {}, line: saved.line || 0 };
 } catch {}
 
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify(record));
   } catch {}
+}
+
+export function recordNet(c) {
+  const now = Date.now();
+  if (!c?.supported) {
+    net.supported = false;
+    return;
+  }
+  net.supported = true;
+  net.iface = c.iface;
+  if (prevNet) {
+    const dt = (now - prevNet.t) / 1000;
+    const diff = (a, b) => (a >= b ? a - b : b < 2 ** 32 ? a + 2 ** 32 - b : 0);
+    if (dt > 0) {
+      net.rx = diff(c.rx, prevNet.rx) / dt;
+      net.tx = diff(c.tx, prevNet.tx) / dt;
+      net.peakRx = Math.max(net.peakRx, net.rx);
+      if (net.rx > (record.line || 0)) { record.line = net.rx; persist(); }
+    }
+  }
+  prevNet = { t: now, rx: c.rx, tx: c.tx };
 }
 
 export function sample() {
@@ -38,7 +62,7 @@ export function sample() {
     total += l.speed || 0;
   }
   const running = Object.keys(per).length;
-  samples.push({ t: Date.now(), total, per, running });
+  samples.push({ t: Date.now(), total, per, running, sysRx: net.supported ? net.rx : null, sysTx: net.tx });
   if (samples.length > MAX_SAMPLES) samples.shift();
 
   sessionPeak = Math.max(sessionPeak, total);
@@ -124,6 +148,21 @@ export function renderGraph(root, force = true) {
     ["Network drops", String(drops), "drops"],
     ["Active downloads", String(running), "active"],
   ];
+  const sysNow = net.supported ? net.rx : 0;
+  const capacity = store.settings.lineSpeedMbit > 0 ? store.settings.lineSpeedMbit * 125000 : Math.max(record.line || 0, sysNow);
+  const ours = Math.min(cur, sysNow || cur);
+  const others = Math.max(0, sysNow - ours);
+  const free = Math.max(0, capacity - Math.max(sysNow, ours));
+  const pct = (v) => (capacity > 0 ? Math.min(100, (v / capacity) * 100).toFixed(1) : 0);
+  const bandwidth = net.supported === false
+    ? `<section class="g-box" data-testid="graph-bandwidth"><h3>Bandwidth on this computer</h3><p class="empty">The system does not give network counters here, so other applications cannot be measured.</p></section>`
+    : `<section class="g-box" data-testid="graph-bandwidth"><h3>Bandwidth on this computer</h3>
+      <div class="g-share" role="img" aria-label="${esc(`goDownloader ${speed(ours)}, other applications ${speed(others)}, free ${speed(free)}`)}"><span class="s-ours" style="width:${pct(ours)}%"></span><span class="s-others" style="width:${pct(others)}%"></span><span class="s-free" style="width:${pct(free)}%"></span></div>
+      <ul class="g-legend"><li><i class="sw s-ours"></i><span>goDownloader: <b data-testid="bw-ours">${esc(speed(ours))}</b></span></li><li><i class="sw s-others"></i><span>Other applications and system: <b data-testid="bw-others">${esc(speed(others))}</b></span></li><li><i class="sw s-free"></i><span>Free: <b data-testid="bw-free">${esc(speed(free))}</b></span></li><li><span>System upload: <b data-testid="bw-up">${esc(speed(net.supported ? net.tx : 0))}</b></span></li></ul>
+      <div class="g-bar"><label for="lineSpeed">Connection speed (Mbit/s)</label><input id="lineSpeed" data-testid="graph-line-speed" type="text" inputmode="numeric" maxlength="5" placeholder="0" value="${store.settings.lineSpeedMbit || ""}"><span class="hint">0 or empty: the fastest speed seen so far (${esc(speed(record.line || 0))}) is used.</span></div>
+      ${chart([{ key: "system", area: true, points: list.map((s) => s.sysRx ?? 0) }, { key: "ours", points: list.map((s) => Math.min(s.total, s.sysRx ?? s.total)) }, { key: "others", points: list.map((s) => Math.max(0, (s.sysRx ?? 0) - s.total)) }], xs, "Bandwidth of the computer", "graph-system")}
+      <p class="hint" style="padding:0 var(--space-3) var(--space-3)">Measured on ${esc(net.iface || "all network interfaces")}. The traffic of other applications is the rest of the system traffic, the operating system does not report it per program without extra privileges.</p>
+    </section>`;
   const hostRows = new Set([...hostSum.keys(), ...Object.keys(record.hosts)]);
   const bytesBy = {};
   for (const l of store.links.values()) bytesBy[l.host] = (bytesBy[l.host] || 0) + (l.done || 0);
@@ -137,10 +176,16 @@ export function renderGraph(root, force = true) {
   root.innerHTML = `<div class="graph" data-testid="graph-view">
     <div class="g-cards">${cards.map(([k, v, id]) => `<div class="g-card"><span class="k">${k}</span><b data-testid="graph-${id}">${esc(v)}</b></div>`).join("")}</div>
     <div class="g-bar"><label for="graphWindow">Time range</label><select id="graphWindow" data-testid="graph-window"><option value="60" ${windowSecs === 60 ? "selected" : ""}>1 minute</option><option value="300" ${windowSecs === 300 ? "selected" : ""}>5 minutes</option><option value="900" ${windowSecs === 900 ? "selected" : ""}>15 minutes</option></select><button id="graphReset" data-testid="graph-reset">Reset records</button></div>
+    ${bandwidth}
     <section class="g-box"><h3>Network speed</h3>${chart([{ key: "total", area: true, points: list.map((s) => s.total) }], xs, "Network speed", "graph-total")}</section>
     <section class="g-box"><h3>Speed of each download</h3>${chart(top.map(([id, e]) => ({ key: e.name, points: list.map((s) => s.per[id]?.v || 0) })), xs, "Speed of each download", "graph-each")}<ul class="g-legend" data-testid="graph-legend">${legend || '<li class="empty">No download is running.</li>'}</ul></section>
     <section class="g-box"><h3>File hosts</h3><table class="plain g-hosts" data-testid="graph-hosts"><thead><tr><th>Host</th><th>Now</th><th>Average</th><th>Maximum reached</th><th>Loaded</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">Nothing measured yet.</td></tr>'}</tbody></table></section>
   </div>`;
   root.querySelector("#graphWindow").addEventListener("change", (e) => { windowSecs = Number(e.target.value); renderGraph(root); });
-  root.querySelector("#graphReset").addEventListener("click", () => { record = { total: 0, hosts: {} }; hostSum.clear(); drops = 0; sessionPeak = 0; persist(); renderGraph(root); });
+  root.querySelector("#lineSpeed")?.addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 5); });
+  root.querySelector("#lineSpeed")?.addEventListener("change", async (e) => {
+    applySettings(await call("UpdateSettings", { lineSpeedMbit: Number(e.target.value || 0) }));
+    renderGraph(root);
+  });
+  root.querySelector("#graphReset").addEventListener("click", () => { record = { total: 0, hosts: {}, line: 0 }; hostSum.clear(); drops = 0; sessionPeak = 0; persist(); renderGraph(root); });
 }

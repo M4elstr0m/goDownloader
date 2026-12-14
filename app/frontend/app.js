@@ -1,7 +1,7 @@
 import { windowAction, call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { store, start, reload, changed, subscribe } from "./store.js";
-import { sample, renderGraph } from "./graph.js";
+import { sample, recordNet, renderGraph } from "./graph.js";
 import { selectAllVisible, openGraph, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
 import { initCaptcha } from "./captcha.js";
 import { initSettings, saveSettings, renderSettingsNow, applyTheme } from "./settings.js";
@@ -610,7 +610,10 @@ else start().then(async () => {
   renderAll();
   renderSettingsNow();
   initTitlebar();
-  setInterval(() => {
+  setInterval(async () => {
+    try {
+      recordNet(await call("NetStats"));
+    } catch {}
     sample();
     if (currentTab() === "graph") renderGraph($("panel-graph"), false);
   }, 1000);

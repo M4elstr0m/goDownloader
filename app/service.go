@@ -20,6 +20,7 @@ import (
 	"godownloader/accounts"
 	"godownloader/captcha"
 	"godownloader/engine"
+	"godownloader/netstats"
 	"godownloader/par2"
 	"godownloader/plugin"
 	"godownloader/plugins/all"
@@ -484,6 +485,21 @@ func (s *Service) SetFolder(ids []int, dir string) error { return s.eng.SetFolde
 func (s *Service) Recheck(ctx context.Context, ids []int) int { return s.eng.Recheck(ctx, ids) }
 
 func (s *Service) SetComment(ids []int, comment string) { s.eng.SetComment(ids, comment) }
+
+type NetSample struct {
+	Supported bool   `json:"supported"`
+	Rx        uint64 `json:"rx"`
+	Tx        uint64 `json:"tx"`
+	Iface     string `json:"iface"`
+}
+
+func (s *Service) NetStats() NetSample {
+	c, err := netstats.Read()
+	if err != nil {
+		return NetSample{}
+	}
+	return NetSample{Supported: true, Rx: c.Rx, Tx: c.Tx, Iface: c.Iface}
+}
 
 func (s *Service) Backup() (string, error) {
 	st := s.eng.Settings()

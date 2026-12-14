@@ -283,5 +283,11 @@
   "Save to": "Enregistrer dans",
   "Size": "Taille",
   "Speed": "Vitesse",
-  "Status": "État"
+  "Status": "État",
+  "Bandwidth on this computer": "Bande passante de cet ordinateur",
+  "Connection speed (Mbit/s)": "Débit de la connexion (Mbit/s)",
+  "Free:": "Libre :",
+  "Other applications and system:": "Autres applications et système :",
+  "System upload:": "Envoi du système :",
+  "The system does not give network counters here, so other applications cannot be measured.": "Le système ne fournit pas de compteurs réseau ici, les autres applications ne peuvent donc pas être mesurées."
 }

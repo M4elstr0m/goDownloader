@@ -132,6 +132,7 @@ type Settings struct {
 	Schedules         []ScheduleRule   `json:"schedules"`
 	ClipboardMonitor  bool             `json:"clipboardMonitor"`
 	ByteUnit          string           `json:"byteUnit"`
+	LineSpeedMbit     int              `json:"lineSpeedMbit"`
 	Language          string           `json:"language"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
@@ -272,6 +273,9 @@ func (s *Settings) normalize() {
 	case AutostartNever, AutostartAlways, AutostartLastSession:
 	default:
 		s.Autostart = AutostartLastSession
+	}
+	if s.LineSpeedMbit < 0 {
+		s.LineSpeedMbit = 0
 	}
 	if s.ByteUnit != "o" {
 		s.ByteUnit = "B"
