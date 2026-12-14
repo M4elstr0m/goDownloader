@@ -42,7 +42,7 @@ var desktopOnly = map[string]bool{"SetHooks": true, "TestHook": true, "AddNotify
 var internalMethods = map[string]bool{
 	"Run": true, "Handler": true, "Engine": true, "ServiceStartup": true, "CNLHandler": true, "WidgetHandler": true,
 	"AssetHandler": true, "RunScheduler": true, "RunSchedulerOnce": true, "RunClipboard": true, "ClipboardTick": true,
-	"ScanWatchFolder": true, "SetPromoConfig": true, "SetRandom": true, "SetFrameless": true, "SetDesktop": true, "ExposeDesktopOnlyForTests": true,
+	"ScanWatchFolder": true, "SetPromoConfig": true, "SetRandom": true, "SetFrameless": true, "SetDesktop": true, "ExposeDesktopOnlyForTests": true, "SetSpeedtestRunner": true,
 }
 
 const maxAPIBody = 16 << 20

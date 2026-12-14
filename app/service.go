@@ -65,6 +65,7 @@ type Service struct {
 	notifyTimer          *time.Timer
 	NotifyDelay          time.Duration
 	captchaScript        string
+	speed                speedtestState
 	updRel               *updater.Release
 	pendingUpdate        *updater.Info
 	vpnPaused            bool
