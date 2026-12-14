@@ -67,12 +67,18 @@ type creds struct{}
 func (creds) Credentials(host string) (string, string, bool) { return "pu", "pp", true }
 
 func run(t *testing.T, s engine.Settings, accounts bool, rawURL string) (engine.Link, []byte) {
-	dir := t.TempDir()
-	s.DownloadDir = dir
-	cfg := engine.Config{Settings: s, Registry: directRegistry(), RetryDelays: []time.Duration{time.Millisecond}}
+	cfg := engine.Config{Settings: s}
 	if accounts {
 		cfg.Accounts = creds{}
 	}
+	return runWith(t, cfg, rawURL)
+}
+
+func runWith(t *testing.T, cfg engine.Config, rawURL string) (engine.Link, []byte) {
+	dir := t.TempDir()
+	cfg.Settings.DownloadDir = dir
+	cfg.Registry = directRegistry()
+	cfg.RetryDelays = []time.Duration{time.Millisecond}
 	e := engine.New(cfg)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

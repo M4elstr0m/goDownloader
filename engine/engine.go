@@ -133,6 +133,11 @@ type Settings struct {
 	ClipboardMonitor  bool             `json:"clipboardMonitor"`
 	ByteUnit          string           `json:"byteUnit"`
 	LineSpeedMbit     int              `json:"lineSpeedMbit"`
+	BindInterface     string           `json:"bindInterface"`
+	VPNGuard          bool             `json:"vpnGuard"`
+	DohURL            string           `json:"dohUrl"`
+	ProxyRules        []ProxyRule      `json:"proxyRules"`
+	UARules           []UARule         `json:"uaRules"`
 	Language          string           `json:"language"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
@@ -192,6 +197,22 @@ func (e *Engine) proxyFor(req *http.Request) (*url.URL, error) {
 	e.mu.Lock()
 	s := e.settings
 	e.mu.Unlock()
+	for _, r := range s.ProxyRules {
+		if !hostMatches(req.URL.Hostname(), r.Host) {
+			continue
+		}
+		if strings.EqualFold(strings.TrimSpace(r.Proxy), "direct") {
+			return nil, nil
+		}
+		if u, err := url.Parse(strings.TrimSpace(r.Proxy)); err == nil && u.Host != "" {
+			if e.cfg.Accounts != nil && u.User == nil {
+				if user, pass, ok := e.cfg.Accounts.Credentials(u.Hostname()); ok {
+					u.User = url.UserPassword(user, pass)
+				}
+			}
+			return u, nil
+		}
+	}
 	switch s.ProxyMode {
 	case ProxyNone:
 		return nil, nil
@@ -277,6 +298,8 @@ func (s *Settings) normalize() {
 	if s.LineSpeedMbit < 0 {
 		s.LineSpeedMbit = 0
 	}
+	s.BindInterface = strings.TrimSpace(s.BindInterface)
+	s.DohURL = strings.TrimSpace(s.DohURL)
 	if s.ByteUnit != "o" {
 		s.ByteUnit = "B"
 	}
@@ -289,6 +312,8 @@ func (s *Settings) normalize() {
 		s.IfExists = IfExistsRename
 	}
 }
+
+var interfaceName = regexp.MustCompile(`^[A-Za-z0-9_.:@-]{1,32}$`)
 
 var languageCode = regexp.MustCompile(`^([a-z]{2,3}(-[A-Za-z0-9]{2,8})?)?$`)
 
@@ -404,6 +429,7 @@ type Config struct {
 	OnSettings        func(Settings)
 	ReconnectCooldown time.Duration
 	RetryDelays       []time.Duration
+	DoHClient         *http.Client
 }
 
 type Options struct {
@@ -433,20 +459,24 @@ type Engine struct {
 	cancels       map[int]context.CancelFunc
 	paused        map[int]bool
 	subs          map[int]chan Event
+	dohMu         sync.Mutex
+	dohc          *dohHolder
 	nextSub       int
 }
 
 func New(cfg Config) *Engine {
 	cfg.Settings.normalize()
 	var e *Engine
+	var ua *uaTransport
 	if cfg.Client == nil {
 		jar, _ := cookiejar.New(nil)
 		tr := http.DefaultTransport.(*http.Transport).Clone()
 		tr.Proxy = func(r *http.Request) (*url.URL, error) { return e.proxyFor(r) }
 		tr.ResponseHeaderTimeout = 45 * time.Second
 		tr.TLSHandshakeTimeout = 15 * time.Second
-		tr.DialContext = (&net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}).DialContext
-		cfg.Client = &http.Client{Jar: jar, Transport: tr}
+		tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) { return e.dial(ctx, network, addr) }
+		ua = &uaTransport{base: tr}
+		cfg.Client = &http.Client{Jar: jar, Transport: ua}
 	}
 	if cfg.Registry == nil {
 		cfg.Registry = &plugin.Registry{}
@@ -467,6 +497,9 @@ func New(cfg Config) *Engine {
 		retries:   map[int]int{},
 		notBefore: map[int]time.Time{},
 		subs:      map[int]chan Event{},
+	}
+	if ua != nil {
+		ua.e = e
 	}
 	e.cond = sync.NewCond(&e.mu)
 	e.cfg.Registry.SetDisabled(cfg.Settings.DisabledPlugins)

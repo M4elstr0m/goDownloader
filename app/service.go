@@ -66,6 +66,7 @@ type Service struct {
 	captchaScript        string
 	updRel               *updater.Release
 	pendingUpdate        *updater.Info
+	vpnPaused            bool
 
 	eng          *engine.Engine
 	accounts     *accounts.Manager
@@ -200,6 +201,7 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 	}
 	s.runWatchFolder(ctx, 2*time.Second)
 	go s.updateLoop(ctx, 6*time.Hour)
+	go s.runVPNGuard(ctx, 2*time.Second)
 	s.RunScheduler(ctx, time.Now, 5*time.Second)
 	go func() {
 		defer unsub()
@@ -367,6 +369,9 @@ func (s *Service) UpdateSettings(patch map[string]any) (engine.Settings, error) 
 		return engine.Settings{}, err
 	}
 	if err := engine.ValidateSchedules(next.Schedules); err != nil {
+		return engine.Settings{}, err
+	}
+	if err := engine.ValidatePrivacy(next); err != nil {
 		return engine.Settings{}, err
 	}
 	if err := engine.ValidateProxy(next); err != nil {

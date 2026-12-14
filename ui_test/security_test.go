@@ -193,3 +193,39 @@ func TestBandwidthLeftForTheDownloaderIsShown(t *testing.T) {
 	}
 	p.waitJS(`document.querySelector('[data-testid=bw-free]').innerText.includes('MB/s')`)
 }
+
+func TestPrivacySettingsPage(t *testing.T) {
+	p := newPage(t)
+	p.click("tb-settings")
+	p.click("cat-Privacy")
+	p.waitJS(`document.querySelector('[data-testid=settings-privacy]')`)
+	p.waitJS(`document.querySelector('[data-testid=pv-iface]').options.length >= 2`)
+	var iface string
+	p.eval(`[...document.querySelector('[data-testid=pv-iface]').options].map(o => o.value).find(v => v && v !== 'lo') || ''`, &iface)
+	if iface == "" {
+		t.Skip("no non-loopback interface")
+	}
+	p.run(chromedp.SetValue(`[data-testid=pv-iface]`, iface))
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && p.svc.Settings().BindInterface != iface {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if p.svc.Settings().BindInterface != iface {
+		t.Fatal("interface not saved")
+	}
+	p.run(chromedp.SetValue(`[data-testid=pv-iface]`, ""))
+	p.run(chromedp.SendKeys(`[data-testid=pr-host]`, ".vpnonly.example"))
+	p.run(chromedp.SendKeys(`[data-testid=pr-proxy]`, "socks5://127.0.0.1:1080"))
+	p.click("pr-add")
+	p.waitJS(`document.querySelector('[data-testid=pr-row-0]')`)
+	p.run(chromedp.SendKeys(`[data-testid=pr-host]`, "a.com"))
+	p.run(chromedp.SendKeys(`[data-testid=pr-proxy]`, "ftp://bad"))
+	p.click("pr-add")
+	p.waitJS(`document.querySelector('[data-testid=pv-error]').innerText.includes('scheme must be')`)
+	p.click("pr-del-0")
+	p.waitJS(`document.querySelector('[data-testid=pr-empty]')`)
+	p.run(chromedp.SendKeys(`[data-testid=ua-host]`, ".example.org"))
+	p.run(chromedp.SendKeys(`[data-testid=ua-value]`, "MyClient/1.0"))
+	p.click("ua-add")
+	p.waitJS(`document.querySelector('[data-testid=ua-row-0]')`)
+}

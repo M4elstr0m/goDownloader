@@ -51,6 +51,7 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 - Contribute tab and ad banner are omitted on purpose.
 
 - Round 2 UX: animations in every theme (disabled by `prefers-reduced-motion`), Netwatch and Arasaka redesigned (distinct shapes, fonts, motion) and checked for WCAG AA contrast by `TestBuiltInThemesMeetWCAGContrast`, sort arrows as icons, size units setting (bytes or octets), tray left click toggles the window and a tray speed limit window, Network graph panel (`graph.js`), translations (`docs/i18n.md`).
+- Network tab shows system bandwidth (ours, other apps, free). Privacy page: interface binding with VPN guard, DoH, proxy and user agent rules, reconnect presets (`privacy.md`).
 - New version popup (Upgrade or Later, back at the next start) and 6-hourly update check; license changed to AGPLv3 (ADR 0018).
 - Dependencies upgraded to latest (Wails 3.1.0, all modules); no npm packages exist, the frontend is plain JS.
 - Security pass (see `security.md`): web mode access token, API deny list, cross-site and header checks, UPnP address limits, updater host and key rules, program files not opened, dependency CVEs fixed, two data races fixed.
