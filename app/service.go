@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -19,6 +20,7 @@ import (
 	"godownloader/accounts"
 	"godownloader/captcha"
 	"godownloader/engine"
+	"godownloader/par2"
 	"godownloader/plugin"
 	"godownloader/plugins/all"
 	"godownloader/plugins/nzb"
@@ -452,4 +454,28 @@ func (s *Service) Backup() (string, error) {
 	st.Rev = 0
 	b, err := json.MarshalIndent(map[string]any{"settings": st, "links": s.eng.Links()}, "", "  ")
 	return string(b), err
+}
+
+func (s *Service) VerifyPar2(id int) (string, error) {
+	dest, err := s.linkByID(id)
+	if err != nil {
+		return "", err
+	}
+	if !strings.HasSuffix(strings.ToLower(dest), ".par2") {
+		return "", errors.New("select a .par2 file")
+	}
+	r, err := par2.Verify(dest)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	for _, f := range r.Files {
+		fmt.Fprintf(&b, "%s: %s", f.Name, f.Status)
+		if f.Status == "damaged" {
+			fmt.Fprintf(&b, " (%d of %d blocks bad)", f.Damaged, f.Total)
+		}
+		b.WriteString("\n")
+	}
+	fmt.Fprintf(&b, "Recovery blocks available: %d", r.Recovery)
+	return b.String(), nil
 }

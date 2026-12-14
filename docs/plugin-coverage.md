@@ -5,15 +5,15 @@ A class counts as covered when at least one of its domains is handled by one of 
 
 | Kind | Upstream classes | Covered | Not covered |
 |---|---|---|---|
-| hoster | 1136 | 460 | 676 |
-| decrypter | 660 | 138 | 522 |
-| **total** | **1796** | **598** | **1198** |
+| hoster | 1136 | 462 | 674 |
+| decrypter | 660 | 140 | 520 |
+| **total** | **1796** | **602** | **1194** |
 
 Not covered means: no plugin of ours routes any of its domains. Many are small single-site classes with login, token or JavaScript requirements; the full list follows.
 
 | Kind | Class | Domains | Our plugin | Note |
 |---|---|---|---|---|
-| hoster | ARDMediathek | ardmediathek.de, daserste.de, eurovision.de, mdr.de ... |  |  |
+| hoster | ARDMediathek | ardmediathek.de, daserste.de, eurovision.de, mdr.de ... | ardmediathek (live-tested) |  |
 | hoster | AbbyWintersCom | abbywinters.com |  |  |
 | hoster | AbstractPastebinHoster |  |  |  |
 | hoster | AbstreamTo | abstream.to | xfilesharing |  |
@@ -631,7 +631,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | NewsGroupDirectCom | newsgroupdirect.com | nzb (generic Usenet provider) |  |
 | hoster | NewsHostingCom | newshosting.com | nzb (generic Usenet provider) |  |
 | hoster | NewsTweaknewsEu | tweaknews.eu | nzb (generic Usenet provider) |  |
-| hoster | NexusmodsCom | nexusmods.com |  |  |
+| hoster | NexusmodsCom | nexusmods.com | nexusmods (fake API only) |  |
 | hoster | NhentaiNet |  |  |  |
 | hoster | NicoVideoJp | nicovideo.jp |  |  |
 | hoster | NinecloudUs | 9cloud.us |  |  |
@@ -1149,7 +1149,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | hoster | ZincdriveCom | zdrive.to, zincdrive.com |  |  |
 | hoster | ZoomUs | zoom.com, zoom.us |  |  |
 | hoster | ZopharNet | zophar.net |  |  |
-| decrypter | ARDMediathekCrawler | ardmediathek.de, daserste.de, eurovision.de, mdr.de ... |  |  |
+| decrypter | ARDMediathekCrawler | ardmediathek.de, daserste.de, eurovision.de, mdr.de ... | ardmediathek (live-tested) |  |
 | decrypter | AbbyWintersComGallery |  |  |  |
 | decrypter | AbcNtAu | abc.net.au |  |  |
 | decrypter | AbdlSt | abdl.st |  |  |
@@ -1533,7 +1533,7 @@ Not covered means: no plugin of ours routes any of its domains. Many are small s
 | decrypter | NaughtyamericaComCrawler | naughtyamerica.com |  |  |
 | decrypter | NewgroundsComDecrypter | newgrounds.com |  |  |
 | decrypter | NewlunarrepublicFr | newlunarrepublic.fr |  |  |
-| decrypter | NexusmodsComCrawler | nexusmods.com |  |  |
+| decrypter | NexusmodsComCrawler | nexusmods.com | nexusmods (fake API only) |  |
 | decrypter | NfScRlCm | scene-rls.com, scene-rls.net |  |  |
 | decrypter | NfileCc | nfile.cc | recipes |  |
 | decrypter | NhentaiNetCrawler | nhentai.net, nhentai.to, nhentai.xxx |  |  |

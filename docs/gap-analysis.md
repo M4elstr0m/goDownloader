@@ -23,9 +23,9 @@ Already present: link grabber, downloads table, packages, resume and chunks, spe
 |---|---|
 | Containers: DLC, CCF, RSDF | DLC excluded (ADR 0016). CCF and RSDF not written; the format is documented in the upstream classes and can be ported. |
 | Event scripter (JavaScript hooks) | Not started. Needs a JS engine decision. |
-| After downloads: shutdown, standby, hibernate | Not offered on purpose, needs your go-ahead. "Close the application" is offered. |
-| Anti-standby (keep the computer awake while downloading) | Linux (`systemd-inhibit`) and macOS (`caffeinate`), setting in General, off by default. Windows not written. |
-| PAR2 repair | Not started. |
+| After downloads: shutdown, standby | Done (General settings: close the app, sleep, shut down). Hibernate not separate. |
+| Anti-standby (keep the computer awake while downloading) | Linux (`systemd-inhibit`), macOS (`caffeinate`) and Windows (`SetThreadExecutionState`, compiled but not run), off by default. |
+| PAR2 | Verification done (menu "Verify PAR2", checks whole-file and per-block MD5). Repair with recovery blocks not written. |
 | Link context menu | Done: add, start, stop, reset, remove, delete from disk, extract, open folder and file, priority, enable or disable, download password, rename, copy URLs. Also move to package (renames or merges) and set download folder. Check online status is in the menu. Properties dialog and Backup export are done. |
 | Link crawler rules, deep decrypt | The web plugin follows links of known hosters; user-defined crawler rules are not written. |
 | Translations | English only. The upstream translation files exist under `upstream/trunk/translations`. |

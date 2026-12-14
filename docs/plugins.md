@@ -54,3 +54,5 @@ Flow: the registry returns the first registered hoster whose `Matches` is true, 
 | twitter | `TwitterCom` | not done on purpose (blocked.md B9) |
 | vimeo | `VimeoCom` | public player config: largest progressive file, else the default CDN HLS stream, privacy hash support. Fake tests, config shape checked live on one public video (metadata only) |
 | (rest) | see `upstream-map.md` | not started |
+
+Nexus Mods (`plugins/nexusmods`): mod pages list their files through the official API, `nxm://` links work for free accounts. Needs the API key in the Account Manager (host `nexusmods.com`, key in the password field). Tested against a fake API only.
