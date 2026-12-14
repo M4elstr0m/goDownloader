@@ -217,7 +217,7 @@ function initMenubar() {
   });
 }
 
-const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-stopall": "stop" };
+const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-par2": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-stopall": "stop" };
 
 function showContext(tab, x, y) {
   const ids = getSelected();
@@ -242,6 +242,10 @@ function showContext(tab, x, y) {
             const c = await promptDialog("Properties", info, l.comment || "", { rows: 3 });
             if (c !== null) await call("SetComment", ids, c);
           }, "ctx-properties"],
+          ["Verify PAR2", async () => {
+            const text = await call("VerifyPar2", ids[0]);
+            await promptDialog("PAR2 check", "Result", text, { rows: 8, readonly: true, okText: "Close" });
+          }, "ctx-par2"],
           ["Open Folder", () => call("OpenFolder", ids[0]), "ctx-open-folder"],
           ["Open File", () => call("OpenFile", ids[0]), "ctx-open-file"],
           ["Priority: Highest", () => call("SetPriority", ids, 3), "ctx-prio-3"],

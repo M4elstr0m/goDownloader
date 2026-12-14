@@ -147,3 +147,12 @@ func TestComputerPowerActionsRunOnlyWhenChosen(t *testing.T) {
 		}
 	}
 }
+
+func TestVerifyPar2RejectsOtherFiles(t *testing.T) {
+	_, svc := newAPI(t)
+	fs := fileServer(t)
+	links := svc.Grab(context.Background(), fs.URL+"/a.bin", GrabOptions{})
+	if _, err := svc.VerifyPar2(links[0].ID); err == nil {
+		t.Fatal("non par2 file accepted")
+	}
+}
