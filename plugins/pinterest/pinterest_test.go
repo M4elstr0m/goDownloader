@@ -161,3 +161,29 @@ func TestEngineKeepsBothTheMediaAndTheMetadataLink(t *testing.T) {
 		t.Fatalf("%+v", links)
 	}
 }
+
+const structuredPage = `<html><head>
+<script data-test-id="leaf-snippet" type="application/ld+json">{"@type":"SocialMediaPosting","author":{"@type":"Person","name":"Blume Animation Studio","alternateName":"codeanimationstudio","url":"https://fr.pinterest.com/codeanimationstudio"},"headline":"After Effects Pixel","articleBody":"17 янв. 2026 г. — Watch Dogs 2 Style Dither Effect | After Effects\n#watchdogs2","image":"https://i.pinimg.com/originals/3c/c0/f1/3cc0f1a80261ad43879d2cd29d6a4b87.jpg","datePublished":"2026-01-17T08:12:39.000Z","sharedContent":{"@type":"WebPage","url":"https://www.instagram.com/reel/DTlgzuDCBJt/"},"interactionStatistic":[{"@type":"InteractionCounter","interactionType":{"@type":"https://schema.org/LikeAction"},"userInteractionCount":608}]}</script>
+<script data-test-id="video-snippet" type="application/ld+json">{"@type":"VideoObject","commentCount":4,"duration":"PT9S","width":"720 px","height":"1280 px","contentUrl":"https://v1.pinimg.com/videos/iht/expMp4/05/eb/x_720w.mp4","interactionStatistic":[{"@type":"InteractionCounter","interactionType":{"@type":"https://schema.org/WatchAction"},"userInteractionCount":42876},{"@type":"InteractionCounter","interactionType":{"@type":"https://schema.org/ShareAction"},"userInteractionCount":317}],"creator":{"@type":"Person","name":"Blume Animation Studio","alternateName":"codeanimationstudio","interactionStatistic":[{"@type":"InteractionCounter","interactionType":{"@type":"https://schema.org/FollowAction"},"userInteractionCount":107}]},"keywords":"Watch Dogs Gif, Pixel"}</script>
+</head><body><script>var u=["https://v1.pinimg.com/videos/iht/hevcMp4V3/05/eb/x_720w.mp4","https://v1.pinimg.com/videos/iht/expMp4/05/eb/x_240w.mp4","https://v1.pinimg.com/videos/iht/expMp4/05/eb/x_720w.mp4"]</script></body></html>`
+
+func TestNewerPagesAreReadFromTheStructuredData(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/pin/922463936189028126/", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, structuredPage) })
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL + "/pin/922463936189028126/")
+	exp, err := New().Expand(context.Background(), http.DefaultClient, u)
+	if err != nil || len(exp.Items) != 2 {
+		t.Fatalf("%+v %v", exp, err)
+	}
+	if exp.Items[0].URL != "https://v1.pinimg.com/videos/iht/expMp4/05/eb/x_720w.mp4" || exp.Items[0].Kind != plugin.KindVideo || exp.Package != "Pinterest codeanimationstudio" {
+		t.Fatalf("%+v", exp.Items[0])
+	}
+	raw, _ := base64.StdEncoding.DecodeString(strings.TrimPrefix(exp.Items[1].URL, "data:text/plain;charset=utf-8;base64,"))
+	for _, want := range []string{"Description: Watch Dogs 2 Style Dither Effect | After Effects\n#watchdogs2", "Author: Blume Animation Studio", "Author followers: 107", "Created: 2026-01-17", "Saves: 608", "Comments: 4", "Views: 42876", "Shares: 317", "Duration: PT9S", "Keywords: Watch Dogs Gif, Pixel", "Link on the pin: https://www.instagram.com/reel/DTlgzuDCBJt/", "Media size: 720x1280"} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("metadata misses %q:\n%s", want, raw)
+		}
+	}
+}

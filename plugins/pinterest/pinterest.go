@@ -129,6 +129,9 @@ func (h *Hoster) fetch(ctx context.Context, c *http.Client, u *url.URL) (*pin, e
 	page := string(body)
 	start := strings.Index(page, scriptTag)
 	if start < 0 {
+		if p := fromStructuredData(page, id); p != nil {
+			return p, nil
+		}
 		return nil, errors.New("the page holds no pin data (the site may have changed)")
 	}
 	start += len(scriptTag)
@@ -143,6 +146,9 @@ func (h *Hoster) fetch(ctx context.Context, c *http.Client, u *url.URL) (*pin, e
 	pins := dict(dict(root, "initialReduxState"), "pins")
 	raw := dict(pins, id)
 	if raw == nil || (raw["images"] == nil && raw["videos"] == nil) {
+		if p := fromStructuredData(page, id); p != nil {
+			return p, nil
+		}
 		return nil, errors.New("Pinterest does not put this pin's data in the page (idea pins and some new pins need the site's private API, which goDownloader does not use)")
 	}
 	p := &pin{ID: id, Raw: raw, Author: dict(raw, "pinner"), Credit: dict(raw, "closeup_attribution"), Board: dict(raw, "board")}
@@ -271,6 +277,11 @@ func (p *pin) metadata(source string) string {
 		}
 		line("Reactions", strings.Join(parts, ", "))
 	}
+	if extra := dict(p.Raw, "_extra"); extra != nil {
+		for _, k := range []string{"Views", "Likes", "Shares", "Duration", "Keywords"} {
+			line(k, str(extra, k))
+		}
+	}
 	if n := str(p.Raw, "comment_count"); n != "" && n != "0" {
 		b.WriteString("\nThe text of the comments is not downloaded: Pinterest only serves it through its private web API.\n")
 	}
@@ -347,4 +358,124 @@ func (h *Hoster) Download(ctx context.Context, c *http.Client, r *plugin.Resolve
 		return hls.Hoster{}.Download(ctx, c, r, dest, limiter, progress)
 	}
 	return transfer.Download(ctx, c, transfer.Request{URL: r.URL, Header: r.Header, Dest: dest, Chunks: 4, Limiter: limiter, OnProgress: progress})
+}
+
+var (
+	ldJSON      = regexp.MustCompile(`(?s)<script data-test-id="(leaf-snippet|video-snippet)" type="application/ld\+json">(.*?)</script>`)
+	mp4Variant  = regexp.MustCompile(`https://v1\.pinimg\.com/videos/[A-Za-z0-9_/.-]+?_(\d+)w\.mp4`)
+	datePrefix  = regexp.MustCompile(`^[^\n—]{4,40} — `)
+	uploadStats = map[string]string{"WatchAction": "Views", "LikeAction": "Likes", "ShareAction": "Shares"}
+)
+
+func counters(v any) map[string]int {
+	out := map[string]int{}
+	list, _ := v.([]any)
+	for _, e := range list {
+		m, _ := e.(map[string]any)
+		t := str(dict(m, "interactionType"), "@type")
+		t = t[strings.LastIndex(t, "/")+1:]
+		out[t] = intOf(m["userInteractionCount"])
+	}
+	return out
+}
+
+// Newer pin pages no longer carry the old data blob; the schema.org snippets meant for search engines still do.
+func fromStructuredData(page, id string) *pin {
+	var leaf, video map[string]any
+	for _, m := range ldJSON.FindAllStringSubmatch(page, -1) {
+		var d map[string]any
+		if json.Unmarshal([]byte(m[2]), &d) != nil {
+			continue
+		}
+		if m[1] == "leaf-snippet" {
+			leaf = d
+		} else {
+			video = d
+		}
+	}
+	if leaf == nil && video == nil {
+		return nil
+	}
+	raw := map[string]any{}
+	author := dict(leaf, "author")
+	if author == nil {
+		author = dict(video, "creator")
+	}
+	raw["pinner"] = map[string]any{"username": str(author, "alternateName"), "full_name": str(author, "name"), "profile_url": str(author, "url")}
+	if followers := counters(dict(video, "creator")["interactionStatistic"])["FollowAction"]; followers > 0 {
+		raw["pinner"].(map[string]any)["follower_count"] = float64(followers)
+	}
+	raw["title"] = str(leaf, "headline")
+	desc := str(leaf, "articleBody")
+	if desc == "" {
+		desc = str(video, "description")
+	}
+	raw["description"] = datePrefix.ReplaceAllString(desc, "")
+	raw["link"] = str(dict(leaf, "sharedContent"), "url")
+	raw["created_at"] = str(leaf, "datePublished")
+	if raw["created_at"] == "" {
+		raw["created_at"] = str(video, "uploadDate")
+	}
+	saves := counters(leaf["interactionStatistic"])["LikeAction"]
+	raw["aggregated_pin_data"] = map[string]any{"aggregated_stats": map[string]any{"saves": float64(saves)}}
+	if n, ok := video["commentCount"]; ok {
+		raw["comment_count"] = n
+	}
+	extra := map[string]any{}
+	for k, v := range counters(video["interactionStatistic"]) {
+		if label := uploadStats[k]; label != "" {
+			extra[label] = float64(v)
+		}
+	}
+	if d := str(video, "duration"); d != "" {
+		extra["Duration"] = d
+	}
+	if k := str(video, "keywords"); k != "" {
+		extra["Keywords"] = k
+	}
+	raw["_extra"] = extra
+	if img := str(leaf, "image"); img != "" {
+		raw["images"] = map[string]any{"orig": map[string]any{"url": img}}
+	}
+	if video != nil {
+		list := map[string]any{}
+		best := 0
+		bestURL := ""
+		prefer := func(u string, w int) bool { return w > best || w == best && strings.Contains(u, "/expMp4/") }
+		for _, m := range mp4Variant.FindAllStringSubmatch(page, -1) {
+			if strings.Contains(m[0], "/hevcMp4") {
+				continue
+			}
+			w := 0
+			fmt.Sscan(m[1], &w)
+			if prefer(m[0], w) {
+				best, bestURL = w, m[0]
+			}
+		}
+		if bestURL == "" {
+			bestURL = str(video, "contentUrl")
+		}
+		if bestURL != "" {
+			list["V_BEST"] = map[string]any{"url": bestURL, "width": float64(best), "height": float64(best) * 16 / 9}
+			raw["videos"] = map[string]any{"video_list": list}
+		}
+		if w, h := strings.TrimSuffix(str(video, "width"), " px"), strings.TrimSuffix(str(video, "height"), " px"); w != "" {
+			var wi, hi int
+			fmt.Sscan(w, &wi)
+			fmt.Sscan(h, &hi)
+			if e, ok := list["V_BEST"].(map[string]any); ok && wi > 0 {
+				e["width"], e["height"] = float64(wi), float64(hi)
+			}
+		}
+	}
+	p := &pin{ID: id, Raw: raw, Author: dict(raw, "pinner")}
+	p.Title = str(raw, "title")
+	p.Description = str(raw, "description")
+	p.Link = str(raw, "link")
+	p.Created = str(raw, "created_at")
+	p.pickMedia()
+	if p.Media == "" {
+		return nil
+	}
+	return p
 }

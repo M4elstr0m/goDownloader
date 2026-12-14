@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -90,4 +91,26 @@ func TestPinterestVideoFileDownloadsThroughThePlugin(t *testing.T) {
 		t.Fatalf("not an mp4: %q, %d bytes", head, fi.Size())
 	}
 	t.Logf("video %d bytes, progress %d", fi.Size(), done)
+}
+
+func TestPinterestVideoPinResolvesAndServesAnMP4(t *testing.T) {
+	u, _ := url.Parse("https://fr.pinterest.com/pin/922463936189028126/")
+	exp, err := pinterest.New().Expand(context.Background(), http.DefaultClient, u)
+	if err != nil {
+		t.Skipf("Pinterest changed or the pin is gone: %v", err)
+	}
+	if len(exp.Items) != 2 || exp.Items[0].Kind != plugin.KindVideo || !strings.HasSuffix(exp.Items[0].Name, ".mp4") {
+		t.Fatalf("%+v", exp.Items)
+	}
+	req, _ := http.NewRequest("GET", exp.Items[0].URL, nil)
+	req.Header.Set("Range", "bytes=0-65535")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	head, _ := io.ReadAll(resp.Body)
+	if (resp.StatusCode != 206 && resp.StatusCode != 200) || !bytes.Contains(head[:min(64, len(head))], []byte("ftyp")) {
+		t.Fatalf("not an mp4: %d %q", resp.StatusCode, head[:min(40, len(head))])
+	}
 }
