@@ -75,7 +75,8 @@ The same UI is available in a browser, no window needed:
 - In-app captcha window, plus optional solving services (2Captcha, RuCaptcha, Anti-Captcha, CapMonster, Tesseract)
 - Click'n'Load, clipboard monitor, watch folder
 - Archive extraction (zip, tar, 7z, rar) with a password list, PAR2 verification
-- Router reconnect (UPnP or your own command), proxy support
+- Router reconnect (UPnP or your own command), proxy support with per-host rules
+- Privacy: bind all downloads to your VPN interface with a kill switch, DNS over HTTPS, user agent per host ([docs/privacy.md](docs/privacy.md))
 - Close to tray, keep the machine awake while downloading, auto shutdown or sleep when the queue is done
 - Self-update from this repository's releases, with a popup that offers the upgrade whenever a newer version exists
 - Themes: Dark, Light, **Netwatch** (amber CRT terminal) and **Arasaka** (red hologram), all animated and WCAG AA contrast checked by a test, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme

@@ -1,11 +1,12 @@
 import { call } from "./bridge.js";
 import { icon } from "./icons.js";
+import { privacyBody, privacyClick, loadPrivacy, RECONNECT_PRESETS } from "./privacy.js";
 import { esc } from "./format.js";
 import { store, subscribe, applySettings } from "./store.js";
 
 const cats = [
   ["General", "home", true], ["Reconnect", "reconnect", true], ["Connection Manager", "download", true], ["Account Manager", "premium", true],
-  ["Basic Authentication", "premium", true], ["Usenet", "download", true], ["Plugins", "settings", true], ["Captchas", "grabber", true], ["User Interface", "settings", true], ["Notifications", "help", true], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true], ["Scheduler", "download", true],
+  ["Basic Authentication", "premium", true], ["Usenet", "download", true], ["Plugins", "settings", true], ["Captchas", "grabber", true], ["User Interface", "settings", true], ["Notifications", "help", true], ["Linkgrabber Filter", "grabber", true], ["Packagizer", "package", true], ["Scheduler", "download", true], ["Privacy", "premium", true],
 ];
 
 export async function saveSettings(patch) {
@@ -104,6 +105,7 @@ function reconnectBody() {
     <p class="hint">Get a new IP address from your provider when a site limits the current one. UPnP asks the router directly (UPnP must be enabled on it). A command runs a program you choose, without a shell.</p>
     <div class="srow"><span>Method</span><select data-testid="rc-mode" data-key="reconnectMode">${mode("off", "Off")}${mode("upnp", "UPnP router")}${mode("command", "Custom command")}</select></div>
     <div class="srow"><span>Command (for example: /usr/local/bin/reconnect-router)</span><input type="text" data-testid="rc-command" data-key="reconnectCommand" value="${esc(s.reconnectCommand || "")}" ${s.reconnectMode === "command" ? "" : "disabled"}></div>
+    <div class="srow"><span>New VPN server (fills the command above)</span><select data-testid="rc-preset" data-preset><option value="">Presets...</option>${RECONNECT_PRESETS.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join("")}</select></div>
     <div class="srow"><span>Router description URL (optional, found automatically)</span><input type="text" data-testid="rc-device" data-key="reconnectDevice" value="${esc(s.reconnectDevice || "")}" ${s.reconnectMode === "upnp" ? "" : "disabled"}></div>
     <div class="srow"><span>Address check URL (optional, returns your IP as text)</span><input type="text" data-testid="rc-ipcheck" data-key="reconnectIpCheck" value="${esc(s.reconnectIpCheck || "")}" ${s.reconnectMode === "off" ? "disabled" : ""}></div>
     <div class="srow"><span class="with-check"><input type="checkbox" data-testid="rc-auto" data-key="autoReconnect" ${s.autoReconnect ? "checked" : ""}>Reconnect automatically when a site blocks the IP address</span><span></span></div>
@@ -311,7 +313,7 @@ function render(root) {
   const sel = (v, opts) => opts.map(([val, t]) => `<option value="${val}" ${v === val ? "selected" : ""}>${t}</option>`).join("");
   root.innerHTML = `<div class="settings">
     <div class="settings-nav" data-testid="settings-nav">${cats.map(([n, ic, on]) => `<div class="cat ${n === current ? "active" : on ? "" : "unavailable"}" data-cat="${on ? n : ""}" data-testid="cat-${esc(n)}" title="${on ? "" : "Not implemented yet"}">${icon(ic)}<span>${n}</span></div>`).join("")}</div>
-    ${current === "Account Manager" || current === "Basic Authentication" ? accountsBody() : current === "Usenet" ? usenetBody() : current === "Plugins" ? pluginsBody() : current === "Captchas" ? captchasBody() : current === "Notifications" ? notificationsBody() : current === "Connection Manager" ? connBody() : current === "Reconnect" ? reconnectBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : current === "Scheduler" ? schedulerBody() : `<div class="settings-body" data-testid="settings-general">
+    ${current === "Account Manager" || current === "Basic Authentication" ? accountsBody() : current === "Usenet" ? usenetBody() : current === "Plugins" ? pluginsBody() : current === "Captchas" ? captchasBody() : current === "Notifications" ? notificationsBody() : current === "Connection Manager" ? connBody() : current === "Reconnect" ? reconnectBody() : current === "Linkgrabber Filter" ? filtersBody() : current === "User Interface" ? uiBody() : current === "Packagizer" ? packagizerBody() : current === "Scheduler" ? schedulerBody() : current === "Privacy" ? privacyBody() : `<div class="settings-body" data-testid="settings-general">
       <h2>${icon("folder")}Download Folder</h2>
       <p class="hint">Set the default download path here. Changing default path here, affects only new downloads.</p>
       <div class="srow full"><span class="with-browse"><input type="text" data-testid="set-dir" data-key="downloadDir" value="${esc(s.downloadDir)}">${store.caps.pickFolder ? '<button data-testid="set-browse" data-browse>Browse</button>' : ""}</span></div>
@@ -371,9 +373,11 @@ export function initSettings() {
       current = cat.dataset.cat;
       accountError = "";
       if (current === "User Interface") await loadThemes();
+      if (current === "Privacy") await loadPrivacy();
       if (current === "Plugins") pluginList = (await call("Plugins")) || [];
       return current === "Account Manager" || current === "Basic Authentication" ? refreshAccounts(root) : render(root);
     }
+    if (current === "Privacy" && (await privacyClick(e, root, saveSettings, render))) return;
     if (current === "User Interface") {
       const q = (id) => root.querySelector(`[data-testid=${id}]`);
       const t = e.target.closest("[data-testid]")?.dataset.testid || "";
@@ -524,6 +528,15 @@ export function initSettings() {
   });
   root.addEventListener("change", async (e) => {
     const el = e.target;
+    if (el.dataset.preset !== undefined && el.value) {
+      try {
+        await saveSettings({ reconnectMode: "command", reconnectCommand: el.value });
+        connError = "";
+      } catch (err) {
+        connError = err.message || String(err);
+      }
+      return render(root);
+    }
     const key = el.dataset.key;
     if (!key) return;
     let v = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value;

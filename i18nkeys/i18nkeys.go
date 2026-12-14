@@ -17,6 +17,7 @@ var patterns = []*regexp.Regexp{
 	regexp.MustCompile(`\["[A-Za-z0-9-]+", "([^"]+)"\]`),
 	regexp.MustCompile(`\["[a-z0-9-]+", "[a-z0-9-]+", "([^"]+)"\]`),
 	regexp.MustCompile(`\["[a-z0-9-]+", "([^"]+)", \d+\]`),
+	regexp.MustCompile(`\$\{icon\([^)]*\)\}([^<>{}$]+)<`),
 	regexp.MustCompile(`\bt\("([^"]+)"`),
 	regexp.MustCompile(`return "([A-Z][^"]+)";`),
 	regexp.MustCompile(`\["([A-Z][^"]*)", (?:\(\)|async|\(|set\(|call)`),
@@ -30,7 +31,7 @@ var wordy = regexp.MustCompile(`[A-Za-z]{2}`)
 
 func keep(s string) (string, bool) {
 	s = strings.TrimSpace(s)
-	if len(s) < 2 || !wordy.MatchString(s) || strings.ContainsAny(s, "=;") || strings.HasPrefix(s, "/") {
+	if len(s) < 2 || !wordy.MatchString(s) || strings.ContainsAny(s, "=;`\"") || strings.HasPrefix(s, "/") {
 		return "", false
 	}
 	if !strings.Contains(s, " ") && s[0] >= 'a' && s[0] <= 'z' {
