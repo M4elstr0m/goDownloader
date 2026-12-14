@@ -9,6 +9,14 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <header id="titlebar" hidden data-testid="titlebar">
+    <img src="logo.png" width="16" height="16" alt="">
+    <span class="title">goDownloader</span>
+    <span class="grow"></span>
+    <button data-win="Minimise" data-testid="win-min" aria-label="Minimise"></button>
+    <button data-win="ToggleMaximise" data-testid="win-max" aria-label="Maximise"></button>
+    <button data-win="Close" data-testid="win-close" class="close" aria-label="Close"></button>
+  </header>
   <div id="menubar" role="menubar" data-testid="menubar"></div>
   <div id="toolbar" data-testid="toolbar"></div>
   <nav id="tabs" role="tablist" data-testid="tabs"></nav>

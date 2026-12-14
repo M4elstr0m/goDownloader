@@ -48,6 +48,7 @@ type FolderPicker func(current string) (string, error)
 
 type Capabilities struct {
 	PickFolder bool `json:"pickFolder"`
+	Frameless  bool `json:"frameless"`
 }
 
 type Service struct {
@@ -77,6 +78,7 @@ type Service struct {
 	schedLast map[int]string
 	opener    func(string) error
 	quitter   func()
+	frameless bool
 	cfgMu     sync.Mutex
 	rnd       func(int) int
 	promoCfg  *PromoConfig
@@ -390,7 +392,11 @@ func (s *Service) SetNotifier(f func(title, body string)) {
 
 func (s *Service) SetFolderPicker(p FolderPicker) { s.picker = p }
 
-func (s *Service) Capabilities() Capabilities { return Capabilities{PickFolder: s.picker != nil} }
+func (s *Service) SetFrameless(v bool) { s.frameless = v }
+
+func (s *Service) Capabilities() Capabilities {
+	return Capabilities{PickFolder: s.picker != nil, Frameless: s.frameless}
+}
 
 func (s *Service) PickFolder(current string) (string, error) {
 	if s.picker == nil {

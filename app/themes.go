@@ -29,7 +29,7 @@ type ThemeInfo struct {
 	Builtin     bool   `json:"builtin"`
 }
 
-var builtinThemes = map[string]string{"light": "themes/light.css"}
+var builtinThemes = map[string]string{"light": "themes/light.css", "netwatch": "themes/netwatch.css", "arasaka": "themes/arasaka.css"}
 
 func ValidateThemeCSS(css string) error {
 	switch {

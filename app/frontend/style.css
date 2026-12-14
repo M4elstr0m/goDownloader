@@ -144,3 +144,14 @@ table.plain td { border-bottom: 1px solid var(--color-border); }
 :root { --default-contextmenu: hide; }
 .menu-item .mi svg { width: 16px; height: 16px; }
 .host-icon { vertical-align: middle; margin-right: var(--space-2); }
+
+#titlebar { display: flex; align-items: center; gap: var(--space-3); height: var(--titlebar-height, 30px); padding: 0 0 0 var(--space-3); background: var(--color-header); color: var(--color-header-text); --wails-draggable: drag; flex: none; }
+#titlebar[hidden] { display: none; }
+#titlebar .title { font-weight: bold; letter-spacing: .04em; }
+#titlebar .grow { flex: 1; }
+#titlebar button { --wails-draggable: no-drag; width: 46px; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; display: grid; place-items: center; }
+#titlebar button::before { content: ""; width: 10px; height: 10px; border: 1.5px solid currentColor; }
+#titlebar button[data-win=Minimise]::before { height: 0; border-width: 0 0 1.5px; }
+#titlebar button[data-win=Close]::before { border: 0; width: 12px; height: 12px; background: linear-gradient(45deg, transparent 45%, currentColor 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, currentColor 45% 55%, transparent 55%); }
+#titlebar button:hover:not(:disabled) { background: var(--color-button-hover); }
+#titlebar button.close:hover:not(:disabled) { background: var(--color-danger); color: #fff; }

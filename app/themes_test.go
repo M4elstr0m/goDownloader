@@ -139,7 +139,7 @@ func TestBrokenUserThemeFilesAreIgnored(t *testing.T) {
 	for _, th := range svc.Themes() {
 		ids = append(ids, th.ID)
 	}
-	if got := strings.Join(ids, ","); got != ",light,good,tainted" {
+	if got := strings.Join(ids, ","); got != ",arasaka,light,netwatch,good,tainted" {
 		t.Fatalf("%s", got)
 	}
 	if _, err := svc.ThemeCSS("tainted"); err == nil {

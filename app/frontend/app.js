@@ -1,4 +1,4 @@
-import { call } from "./bridge.js";
+import { windowAction, call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { store, start, reload, changed, subscribe } from "./store.js";
 import { selectAllVisible, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
@@ -192,6 +192,15 @@ async function loadContainer(file) {
 document.addEventListener("contextmenu", (e) => {
   if (!e.target.closest("input, textarea, [contenteditable]")) e.preventDefault();
 });
+
+function initTitlebar() {
+  const bar = $("titlebar");
+  bar.hidden = !store.caps.frameless;
+  bar.onclick = (e) => {
+    const b = e.target.closest("[data-win]");
+    if (b) windowAction(b.dataset.win);
+  };
+}
 
 function initMenubar() {
   $("loadFile").addEventListener("change", (e) => {
@@ -575,6 +584,7 @@ start().then(() => {
   applyTheme(store.settings.theme);
   renderAll();
   renderSettingsNow();
+  initTitlebar();
   startPromo().catch(() => {});
 });
 window.__godl = { store, currentTab };
