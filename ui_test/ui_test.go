@@ -1032,3 +1032,31 @@ func TestCheckOnlineStatusFromTheGrabberMenu(t *testing.T) {
 	p.waitJS(`!document.querySelector('[data-testid=ctx-recheck]') || document.querySelector('#contextmenu').hidden`)
 	p.waitJS(`[...window.__godl.store.links.values()].every(l => l.online) && document.querySelectorAll('#panel-grabber tr.link').length === 1`)
 }
+
+func TestRightClickOnEmptyAreaShowsOurMenu(t *testing.T) {
+	p := newPage(t)
+	var prevented bool
+	p.eval(`(() => { const ev = new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: 200, clientY: 200}); document.querySelector('#panel-downloads').dispatchEvent(ev); return ev.defaultPrevented })()`, &prevented)
+	if !prevented {
+		t.Fatal("the native menu would show")
+	}
+	p.waitJS(`!document.querySelector('#contextmenu').hidden`)
+	p.click("ctx-addlinks")
+	p.waitJS(`document.querySelector('[data-testid=add-dialog]').open`)
+}
+
+func TestPropertiesCommentAndBackup(t *testing.T) {
+	p := newPage(t)
+	p.grabAndStart(p.fileURL("/files/keep.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=finished]').length === 1`)
+	p.eval(`(() => { const r = document.querySelector('#panel-downloads tr.link'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 70, clientY: 70})); return true })()`, nil)
+	p.click("ctx-properties")
+	p.waitJS(`document.querySelector('[data-testid=prompt-dialog]').open`)
+	p.setValue("prompt-input", "my note")
+	p.click("prompt-ok")
+	p.waitJS(`[...window.__godl.store.links.values()][0].comment === 'my note'`)
+	out, err := p.svc.Backup()
+	if err != nil || !strings.Contains(out, "my note") || !strings.Contains(out, "downloadDir") {
+		t.Fatalf("%v %s", err, out)
+	}
+}

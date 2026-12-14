@@ -92,7 +92,14 @@ function menus() {
     File: [
       { icon: "add", label: "Analyse Text with Links", shortcut: "Ctrl+L", action: openAdd },
       { icon: "package", label: "Load Linkcontainer", shortcut: "Ctrl+O", action: () => $("loadFile").click() },
-      { icon: "folder", label: "Backup", disabled: true },
+      { icon: "folder", label: "Backup", action: async () => {
+        const text = await call("Backup");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+        a.download = "godownloader-backup.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      } },
       { icon: "reconnect", label: "Restart", shortcut: "Ctrl+Shift+R", disabled: true },
       { icon: "stop", label: "Exit", shortcut: "Ctrl+Q", action: () => call("Quit").catch(err) },
     ],
@@ -181,6 +188,10 @@ async function loadContainer(file) {
   }
 }
 
+document.addEventListener("contextmenu", (e) => {
+  if (!e.target.closest("input, textarea, [contenteditable]")) e.preventDefault();
+});
+
 function initMenubar() {
   $("loadFile").addEventListener("change", (e) => {
     loadContainer(e.target.files[0]);
@@ -209,13 +220,26 @@ function initMenubar() {
 function showContext(tab, x, y) {
   const ids = getSelected();
   const items =
-    tab === "downloads"
+    ids.length === 0
+      ? [
+          ["Add New Links...", () => openAdd(), "ctx-addlinks"],
+          ["Start all Downloads", () => call("Start"), "ctx-startall"],
+          ["Stop all Downloads", () => call("Stop"), "ctx-stopall"],
+        ]
+      : tab === "downloads"
       ? [
           ["Start", () => Promise.all(ids.map((id) => call("Resume", id))), "ctx-start"],
           ["Stop", () => Promise.all(ids.map((id) => call("Pause", id))), "ctx-stop"],
           ["Reset", () => Promise.all(ids.map((id) => call("Reset", id))), "ctx-reset"],
           ["Extract", async () => { await openExtract(); }, "ctx-extract"],
           ["Check Online Status", () => call("Recheck", ids), "ctx-recheck"],
+          ["Properties...", async () => {
+            const l = [...store.links.values()].find((x) => x.id === ids[0]);
+            if (!l) return;
+            const info = `URL: ${l.url}\nHoster: ${l.host}\nPlugin: ${l.plugin}\nSize: ${l.size}\nFile: ${l.dest}\nPriority: ${l.priority || 0}\n\nComment (edit and press OK):`;
+            const c = await promptDialog("Properties", info, l.comment || "", { rows: 3 });
+            if (c !== null) await call("SetComment", ids, c);
+          }, "ctx-properties"],
           ["Open Folder", () => call("OpenFolder", ids[0]), "ctx-open-folder"],
           ["Open File", () => call("OpenFile", ids[0]), "ctx-open-file"],
           ["Priority: Highest", () => call("SetPriority", ids, 3), "ctx-prio-3"],

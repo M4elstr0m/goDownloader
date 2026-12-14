@@ -443,3 +443,12 @@ func (s *Service) SetPackage(ids []int, name string) error { return s.eng.SetPac
 func (s *Service) SetFolder(ids []int, dir string) error { return s.eng.SetFolder(ids, dir) }
 
 func (s *Service) Recheck(ctx context.Context, ids []int) int { return s.eng.Recheck(ctx, ids) }
+
+func (s *Service) SetComment(ids []int, comment string) { s.eng.SetComment(ids, comment) }
+
+func (s *Service) Backup() (string, error) {
+	st := s.eng.Settings()
+	st.Rev = 0
+	b, err := json.MarshalIndent(map[string]any{"settings": st, "links": s.eng.Links()}, "", "  ")
+	return string(b), err
+}

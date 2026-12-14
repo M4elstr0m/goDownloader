@@ -314,8 +314,11 @@ export function initTables(handlers) {
     });
     panel.addEventListener("contextmenu", (e) => {
       const row = e.target.closest("tr.row");
-      if (!row) return;
       e.preventDefault();
+      if (!row) {
+        clearSelection();
+        return handlers.contextMenu(tab, e.clientX, e.clientY);
+      }
       if (!rowSelected(row)) selectRow(tab, row, {});
       handlers.contextMenu(tab, e.clientX, e.clientY);
     });
