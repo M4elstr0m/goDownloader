@@ -9,7 +9,7 @@ Last full pass: three iterations (surface mapping, fixes, re-audit). Run `govuln
 | Web mode (`-web`) | loopback only unless `GODL_ALLOW_REMOTE=1` | per-run access token (cookie or bearer), Host check, Origin and `Sec-Fetch-Site` check, JSON content type, 16 MiB body cap, security headers |
 | Click'n'Load | `127.0.0.1:9666`, off by default | loopback Host check, 4 MiB body cap, links are only queued, never started |
 | UPnP reconnect | LAN | router and control address must be private or loopback IPs on the same host |
-| Updater | GitHub over https | host allow-list, https-only redirects, SHA-256 plus Ed25519 signature, builds without a signing key refuse to install |
+| Updater | GitHub over https | host allow-list, https-only redirects, SHA-256 plus Ed25519 signature, signatures are checked whenever the build embeds a signing key |
 
 ## Web mode token
 `-web` prints `http://host:port/?token=...`. Opening it sets an HttpOnly, SameSite=Strict cookie and redirects to a clean URL. Scripts use `Authorization: Bearer <token>`. `GODL_WEB_TOKEN` pins the value (tests, services). A tokenless request gets 401, so other local users and browser tabs cannot call the API.

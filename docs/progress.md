@@ -12,7 +12,6 @@ Last updated: 2026-12-13, end of the second autonomous session (about one hour o
 ## Session summary (end of session 2, 2026-12-13)
 - Done: everything under "Done" below. Roughly 100 commits-worth of work in ~1 hour: UI rebuilt to match the original, grabber flow, 7 plugins, captcha, accounts, hardening, 100+ automated tests including a headless browser suite and a desktop smoke test.
 - Skipped on purpose: Imgur and other plugins that need keys (B8), encrypted HLS, reCAPTCHA, tray, My.JDownloader, updater, ad banner and Contribute tab.
-- Needed from the maintainer: review of ADRs 0008 to 0012; decision on B7 (GoFile via official API with a user token?); a macOS and a Windows machine or runner for UI builds (B6); say which plugins matter most next; supply the theme file when ready (`app/frontend/theme.css` or a file in `<config>/themes/`).
 
 ## Session 5 additions
 - Proxies, reCAPTCHA/hCaptcha window, tray and notifications, Windows UI package, upstream pattern comparison, archive extraction (zip, tar, rar, 7z), plugins: Mega, Dailymotion, Vimeo, SoundCloud, XFileSharing (484 domains), YetiShare (66), paste sites, Imgur albums. Sites that need a login or web-client token scraping are in `blocked.md` B7 and B9.
@@ -55,13 +54,12 @@ Of 1,796 upstream plugin classes 598 are covered (see `docs/plugin-coverage.md` 
 - Security pass (see `security.md`): web mode access token, API deny list, cross-site and header checks, UPnP address limits, updater host and key rules, program files not opened, dependency CVEs fixed, two data races fixed.
 
 ## Next
-1. Maintainer: review `upstream-map.md` port order and ADRs 0008 to 0011.
-2. Engine: packagizer and link filters, proxies, log view, tray, autostart on launch, folder picker.
-3. More plugins by fame (list above). Each one: read `upstream/trunk/src/jd/plugins/hoster/<Name>.java`, port the URL patterns and API flow, offline `httptest` test, row in `plugins.md`.
-4. reCAPTCHA in the captcha window (embedded page), then YouTube with HLS/DASH and ffmpeg.
+1. Engine: packagizer and link filters, proxies, log view, tray, autostart on launch, folder picker.
+2. More plugins by fame (list above). Each one: read `upstream/trunk/src/jd/plugins/hoster/<Name>.java`, port the URL patterns and API flow, offline `httptest` test, row in `plugins.md`.
+3. reCAPTCHA in the captcha window (embedded page), then YouTube with HLS/DASH and ffmpeg.
 
 ## Resume here
-Read `CLAUDE.md`, `blocked.md`, then item 2 or 3 above. Everything is merged to `main` except what `git status` and `gh pr list` show. Before UI work run `just test-ui` to see that the harness works on this machine (needs chromium).
+Read `CLAUDE.md`, `blocked.md`, then item 1 or 2 above. Everything is merged to `main` except what `git status` and `gh pr list` show. Before UI work run `just test-ui` to see that the harness works on this machine (needs chromium).
 
 ## Git state
 Work is done on feature branches and merged by PR (rebase merge keeps Conventional Commit history). Old local branches from session 1 are stale and can be deleted.
