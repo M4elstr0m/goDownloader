@@ -1168,3 +1168,22 @@ func TestMoreBuiltInThemesApplyTheirOwnLook(t *testing.T) {
 		p.waitJS(js)
 	}
 }
+
+func TestUpdateNotesRenderGitHubMarkdownSafely(t *testing.T) {
+	old := fakeReleaseNotes
+	defer func() { fakeReleaseNotes = old }()
+	fakeReleaseNotes = "# **goDownloader by M4elstr0m - v9.9.9**\n\n**Downloads at Go's speed!**\n\n_Unofficial and free._\n\n## New features\n\n- First `thing` with a [link](https://github.com/M4elstr0m/goDownloader)\n- Second <img src=x onerror=alert(1)> thing\n- [bad](javascript:alert(1))\n\n##\n\n<script>window.pwned=1</script>\n\n**Full Changelog**: https://github.com/M4elstr0m/goDownloader/compare/v1...v2\n"
+	p := newPage(t)
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "godownloader"), []byte("old"), 0o755)
+	gh := newFakeRelease(t, updateArchive())
+	p.svc.SetUpdater(&updater.Client{HTTP: http.DefaultClient, Repo: "owner/name", API: gh.URL, Version: "v0.1.0", OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: dir})
+	p.click("menu-title-Help")
+	p.click("menu-Help-Find-Updates")
+	p.waitJS(`document.querySelector('[data-testid=update-notes] h3')?.innerText.includes('goDownloader by M4elstr0m')`)
+	p.waitJS(`document.querySelectorAll('[data-testid=update-notes] strong').length === 3 && document.querySelectorAll('[data-testid=update-notes] em').length === 1`)
+	p.waitJS(`document.querySelectorAll('[data-testid=update-notes] li').length === 3 && document.querySelector('[data-testid=update-notes] li code').innerText === 'thing'`)
+	p.waitJS(`document.querySelectorAll('[data-testid=update-notes] hr').length === 1`)
+	p.waitJS(`[...document.querySelectorAll('[data-testid=update-notes] a')].map(a => a.getAttribute('href')).join('|') === 'https://github.com/M4elstr0m/goDownloader|https://github.com/M4elstr0m/goDownloader/compare/v1...v2'`)
+	p.waitJS(`!document.querySelector('[data-testid=update-notes] img, [data-testid=update-notes] script') && !window.pwned && document.querySelector('[data-testid=update-notes]').innerText.includes('<img src=x')`)
+}
