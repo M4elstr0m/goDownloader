@@ -1040,7 +1040,7 @@ func TestRightClickOnEmptyAreaShowsOurMenu(t *testing.T) {
 	if !prevented {
 		t.Fatal("the native menu would show")
 	}
-	p.waitJS(`!document.querySelector('#contextmenu').hidden`)
+	p.waitJS(`!document.querySelector('#contextmenu').hidden && [...document.querySelectorAll('#contextmenu .menu-item')].every(i => i.querySelector('svg'))`)
 	p.click("ctx-addlinks")
 	p.waitJS(`document.querySelector('[data-testid=add-dialog]').open`)
 }

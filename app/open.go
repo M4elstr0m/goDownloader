@@ -80,12 +80,24 @@ func (s *Service) checkAfterDownloads(ev engine.Event) {
 	if ev.Link.State != engine.Finished && ev.Link.State != engine.Failed {
 		return
 	}
-	if s.eng.Settings().AfterDownloads != "quit" || !s.eng.Running() || !s.eng.Idle() {
+	mode := s.eng.Settings().AfterDownloads
+	if mode == "" || !s.eng.Running() || !s.eng.Idle() {
 		return
 	}
 	s.quitOnce.Do(func() {
 		s.flushNotification()
-		s.quitter()
+		switch mode {
+		case "quit":
+			s.quitter()
+		case "shutdown", "suspend":
+			f := s.power
+			if f == nil {
+				f = systemPower
+			}
+			if err := f(mode); err != nil {
+				s.eng.Logf("after downloads: %v", err)
+			}
+		}
 	})
 }
 
@@ -96,4 +108,33 @@ func (s *Service) Quit() error {
 	s.flushNotification()
 	s.quitter()
 	return nil
+}
+
+func (s *Service) SetPower(f func(mode string) error) { s.power = f }
+
+func systemPower(mode string) error {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "linux":
+		if mode == "shutdown" {
+			cmd = exec.Command("systemctl", "poweroff")
+		} else {
+			cmd = exec.Command("systemctl", "suspend")
+		}
+	case "darwin":
+		if mode == "shutdown" {
+			cmd = exec.Command("osascript", "-e", `tell app "System Events" to shut down`)
+		} else {
+			cmd = exec.Command("pmset", "sleepnow")
+		}
+	case "windows":
+		if mode == "shutdown" {
+			cmd = exec.Command("shutdown", "/s", "/t", "30")
+		} else {
+			cmd = exec.Command("rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0")
+		}
+	default:
+		return errors.New("not supported on this system")
+	}
+	return cmd.Start()
 }

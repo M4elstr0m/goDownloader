@@ -217,6 +217,8 @@ function initMenubar() {
   });
 }
 
+const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-stopall": "stop" };
+
 function showContext(tab, x, y) {
   const ids = getSelected();
   const items =
@@ -295,7 +297,7 @@ function showContext(tab, x, y) {
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
         ];
   const m = $("contextmenu");
-  m.innerHTML = items.map(([t, , id]) => `<div class="menu-item" data-testid="${id}" data-act="${id}">${t}</div>`).join("");
+  m.innerHTML = items.map(([t, , id]) => `<div class="menu-item" data-testid="${id}" data-act="${id}"><span class="mi">${icon("m-" + (CTX_ICONS[id] || (id.startsWith("ctx-prio") ? "priority" : "info")))}</span><span>${t}</span></div>`).join("");
   m.style.left = `${x}px`;
   m.style.top = `${y}px`;
   m.hidden = false;

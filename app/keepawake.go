@@ -16,6 +16,8 @@ func systemInhibitor() (func(), error) {
 		cmd = exec.Command("systemd-inhibit", "--what=sleep:idle", "--who=goDownloader", "--why=Downloads are running", "--mode=block", "sleep", "infinity")
 	case "darwin":
 		cmd = exec.Command("caffeinate", "-i")
+	case "windows":
+		return windowsInhibit()
 	default:
 		return nil, errors.New("keeping the computer awake is not supported on this system")
 	}

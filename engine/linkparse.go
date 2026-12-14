@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-var linkPattern = regexp.MustCompile(`(?i)\b(?:https?|ftp)://[^\s<>"'` + "`" + `]+`)
+var linkPattern = regexp.MustCompile(`(?i)\b(?:https?|ftp|nxm)://[^\s<>"'` + "`" + `]+`)
 
 func ExtractLinks(text string) []string {
 	seen := map[string]bool{}
