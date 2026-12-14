@@ -2,6 +2,9 @@ package app
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -29,6 +32,47 @@ func (s *Service) Handler() (http.Handler, error) {
 	mux.HandleFunc("GET /api/events", s.serveEvents)
 	mux.HandleFunc("POST /api/{method}", s.serveCall)
 	return guard(mux), nil
+}
+
+var internalMethods = map[string]bool{
+	"Run": true, "Handler": true, "Engine": true, "ServiceStartup": true, "CNLHandler": true, "WidgetHandler": true,
+	"AssetHandler": true, "RunScheduler": true, "RunSchedulerOnce": true, "RunClipboard": true, "ClipboardTick": true,
+	"ScanWatchFolder": true, "SetPromoConfig": true, "SetRandom": true, "SetFrameless": true,
+}
+
+const maxAPIBody = 16 << 20
+
+func NewWebToken() string {
+	b := make([]byte, 24)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(b)
+}
+
+func WithToken(next http.Handler, token string) http.Handler {
+	const cookie = "godl_token"
+	same := func(a string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(token)) == 1 }
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie(cookie); err == nil && same(c.Value) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if t := r.URL.Query().Get("token"); r.Method == http.MethodGet && same(t) {
+			http.SetCookie(w, &http.Cookie{Name: cookie, Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+			q := r.URL.Query()
+			q.Del("token")
+			u := url.URL{Path: r.URL.Path, RawQuery: q.Encode()}
+			w.Header().Set("Referrer-Policy", "no-referrer")
+			http.Redirect(w, r, u.String(), http.StatusSeeOther)
+			return
+		}
+		if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") && same(strings.TrimPrefix(h, "Bearer ")) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		http.Error(w, "unauthorized: open the address printed at start, it carries the access token", http.StatusUnauthorized)
+	})
 }
 
 func hostOnly(hostport string) string {
@@ -63,6 +107,15 @@ func guard(next http.Handler) http.Handler {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cross-Origin-Resource-Policy", "same-origin")
+		if site := r.Header.Get("Sec-Fetch-Site"); site == "cross-site" || site == "same-site" {
+			http.Error(w, "forbidden origin", http.StatusForbidden)
+			return
+		}
 		if origin := r.Header.Get("Origin"); origin != "" {
 			u, err := url.Parse(origin)
 			if err != nil || u.Host != r.Host {
@@ -74,6 +127,9 @@ func guard(next http.Handler) http.Handler {
 			http.Error(w, "content type must be application/json", http.StatusUnsupportedMediaType)
 			return
 		}
+		if r.Method == http.MethodPost {
+			r.Body = http.MaxBytesReader(w, r.Body, maxAPIBody)
+		}
 		next.ServeHTTP(w, r)
 	})
 }
@@ -81,7 +137,7 @@ func guard(next http.Handler) http.Handler {
 func (s *Service) serveCall(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("method")
 	m := reflect.ValueOf(s).MethodByName(name)
-	if !m.IsValid() || name == "Run" || name == "Handler" || name == "Engine" || name == "ServiceStartup" {
+	if !m.IsValid() || internalMethods[name] {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown method " + name})
 		return
 	}

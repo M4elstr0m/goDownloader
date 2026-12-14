@@ -82,7 +82,7 @@ func newFakeGitHub(t *testing.T, osName, arch, tag string, archive []byte) *fake
 }
 
 func client(g *fakeGitHub, version, osName, arch, dir string) *Client {
-	return &Client{HTTP: http.DefaultClient, Repo: "owner/name", API: g.srv.URL, Version: version, OS: osName, Arch: arch, Dir: dir}
+	return &Client{HTTP: http.DefaultClient, Repo: "owner/name", API: g.srv.URL, Version: version, OS: osName, Arch: arch, Dir: dir, AllowUnsigned: true}
 }
 
 func TestVersionComparison(t *testing.T) {
@@ -263,5 +263,29 @@ func TestUnsignedOrTamperedReleaseIsRefused(t *testing.T) {
 	_, rel, _ := c.Check(context.Background())
 	if _, err := c.Apply(context.Background(), rel); err == nil {
 		t.Fatal("an invalid built-in key must fail closed")
+	}
+}
+
+func TestOnlyGitHubHostsOverHTTPSAreTrusted(t *testing.T) {
+	c := &Client{API: defaultAPI}
+	for _, bad := range []string{"http://github.com/a", "https://evil.example/a", "https://github.com.evil.example/a", "https://notgithub.com/a", "file:///etc/passwd"} {
+		if c.allowedURL(bad) == nil {
+			t.Errorf("%s was allowed", bad)
+		}
+	}
+	for _, ok := range []string{"https://github.com/o/r/releases/download/v1/x.tar.gz", "https://objects.githubusercontent.com/x", "https://api.github.com/repos/o/r/releases/latest"} {
+		if err := c.allowedURL(ok); err != nil {
+			t.Errorf("%s was refused: %v", ok, err)
+		}
+	}
+}
+
+func TestBuildWithoutSigningKeyDoesNotInstall(t *testing.T) {
+	g := newFakeGitHub(t, "linux", "amd64", "v0.2.0", tarGz(map[string]string{"godl": "new"}))
+	c := client(g, "v0.1.0", "linux", "amd64", t.TempDir())
+	c.AllowUnsigned = false
+	_, rel, _ := c.Check(context.Background())
+	if _, err := c.Apply(context.Background(), rel); err == nil || !strings.Contains(err.Error(), "signing key") {
+		t.Fatalf("got %v", err)
 	}
 }

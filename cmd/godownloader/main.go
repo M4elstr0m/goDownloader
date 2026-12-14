@@ -102,8 +102,12 @@ func serveWeb(svc *app.Service, addr string) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("listening on http://" + ln.Addr().String())
-	srv := &http.Server{Handler: h}
+	token := app.NewWebToken()
+	if t := os.Getenv("GODL_WEB_TOKEN"); t != "" {
+		token = t
+	}
+	fmt.Println("listening on http://" + ln.Addr().String() + "/?token=" + token)
+	srv := &http.Server{Handler: app.WithToken(h, token), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: time.Minute}
 	go func() {
 		<-ctx.Done()
 		srv.Close()

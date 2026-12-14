@@ -639,7 +639,7 @@ func TestFindUpdatesDialog(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "godl"), []byte("old"), 0o755)
 	archive := updateArchive()
 	gh := newFakeRelease(t, archive)
-	p.svc.SetUpdater(&updater.Client{HTTP: http.DefaultClient, Repo: "owner/name", API: gh.URL, Version: "v0.1.0", OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: dir})
+	p.svc.SetUpdater(&updater.Client{HTTP: http.DefaultClient, Repo: "owner/name", API: gh.URL, Version: "v0.1.0", OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: dir, AllowUnsigned: true})
 
 	p.click("menu-title-Help")
 	p.click("menu-Help-Find-Updates")

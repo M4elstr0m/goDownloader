@@ -19,9 +19,11 @@ import (
 	"time"
 )
 
+const e2eToken = "e2e-test-token"
+
 func startApp(t *testing.T, bin, cfg, dl string) (*exec.Cmd, string) {
 	cmd := exec.Command(bin, "-web", "127.0.0.1:0")
-	cmd.Env = append(os.Environ(), "GODL_CONFIG="+cfg, "GODL_DIR="+dl, "GODL_SECRETS=memory")
+	cmd.Env = append(os.Environ(), "GODL_CONFIG="+cfg, "GODL_DIR="+dl, "GODL_SECRETS=memory", "GODL_WEB_TOKEN="+e2eToken)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -34,12 +36,16 @@ func startApp(t *testing.T, bin, cfg, dl string) (*exec.Cmd, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return cmd, strings.TrimSpace(strings.TrimPrefix(line, "listening on "))
+	base, _, _ := strings.Cut(strings.TrimSpace(strings.TrimPrefix(line, "listening on ")), "/?token=")
+	return cmd, base
 }
 
 func call(t *testing.T, base, method string, args ...any) json.RawMessage {
 	body, _ := json.Marshal(args)
-	resp, err := http.Post(base+"/api/"+method, "application/json", bytes.NewReader(body))
+	req, _ := http.NewRequest(http.MethodPost, base+"/api/"+method, bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+e2eToken)
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
