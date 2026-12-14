@@ -61,7 +61,7 @@ func TestInstallListExportDelete(t *testing.T) {
 	if err != nil || info.Name != "Ocean" || info.Author != "me" || info.Description != "Blue" {
 		t.Fatalf("%+v %v", info, err)
 	}
-	if got := svc.Themes(); len(got) != 3 || got[2].ID != "ocean" || got[2].Builtin {
+	if got := svc.Themes(); len(got) != 5 || got[4].ID != "ocean" || got[4].Builtin {
 		t.Fatalf("%+v", got)
 	}
 	css, err := svc.ThemeCSS("ocean")
