@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/chromedp/chromedp"
 )
@@ -67,4 +68,45 @@ func TestScreenshots(t *testing.T) {
 	p.click("menu-Settings-Settings")
 	p.waitJS(`document.querySelector('#panel-settings').classList.contains('active')`)
 	p.shot(dir, "06-settings-tab")
+}
+
+func TestThemeGallery(t *testing.T) {
+	dir := os.Getenv("GODL_GALLERY")
+	if dir == "" {
+		t.Skip("set GODL_GALLERY=<dir> to write one screenshot per theme")
+	}
+	os.MkdirAll(dir, 0o755)
+	for _, id := range []string{"", "light", "netwatch", "arasaka", "ctos", "cyberpunk", "obsidian", "glass"} {
+		name := id
+		if name == "" {
+			name = "dark"
+		}
+		t.Run(name, func(t *testing.T) {
+			p := newPage(t)
+			p.run(chromedp.EmulateViewport(1280, 760))
+			if _, err := p.svc.UpdateSettings(map[string]any{"theme": id}); err != nil {
+				t.Fatal(err)
+			}
+			p.run(chromedp.Navigate(p.base + "/"))
+			p.waitJS(`document.documentElement.dataset.theme === ` + fmt.Sprintf("%q", name))
+			p.addLinks(strings.Join([]string{
+				p.fileURL("/files/Big_Buck_Bunny_1080p.mkv"), p.fileURL("/files/Ubuntu_Server_24.04.zip"), p.fileURL("/files/Lofi_Beats_Vol3.mp3"),
+				p.fileURL("/slow/archlinux-2026.12.01-x86_64.iso"), p.fileURL("/slow/Blender_Cycles_Benchmark.zip"), p.fileURL("/slow/Sintel_4K.mp4"),
+			}, "\n"))
+			p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 6`)
+			p.click("grabber-start-all")
+			p.waitJS(`document.querySelectorAll('#panel-downloads tr.link[data-state=downloading]').length >= 2`)
+			p.waitJS(`[...document.querySelectorAll('#panel-downloads tr.link')].some((r) => r.dataset.state === 'finished')`)
+			p.eval(`document.querySelectorAll('#panel-downloads tr.link')[3].click(); true`, nil)
+			p.run(chromedp.Sleep(1500 * time.Millisecond))
+			p.shot(dir, "theme-"+name)
+			if id == "" {
+				p.click("tb-graph")
+				p.waitJS(`document.querySelector('[data-testid=graph-total] polyline')`)
+				p.run(chromedp.EmulateViewport(1280, 1900))
+				p.run(chromedp.Sleep(3500 * time.Millisecond))
+				p.shot(dir, "network")
+			}
+		})
+	}
 }
