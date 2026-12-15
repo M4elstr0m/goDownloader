@@ -30,3 +30,5 @@ The window application id is `io.github.m4elstr0m.godownloader`. Wayland shells 
 
 ## Console noise
 The window process filters known harmless lines from stderr (GTK accessibility bus, `Gtk-WARNING`, `libEGL warning`, the Wails asset request log). Errors and panics pass through. `GODL_VERBOSE=1` shows everything.
+
+When the program writes a new icon or desktop file it also touches the icon folders and runs `kbuildsycoca6`, `kbuildsycoca5` and `update-desktop-database` when they exist, because Plasma and GTK keep their own caches and otherwise show the old taskbar icon until the next login.
