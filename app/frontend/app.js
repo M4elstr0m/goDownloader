@@ -628,6 +628,8 @@ async function openLog() {
 
 async function openUpdate() {
   $("updateClose").textContent = "Close";
+  $("updateClose").hidden = false;
+  $("updateRestart").hidden = true;
   $("updateApply").hidden = true;
   $("updateNotes").replaceChildren();
   $("updateStatus").textContent = "Checking for updates...";
@@ -657,23 +659,58 @@ async function watchUpdates() {
       renderMarkdown($("updateNotes"), info.notes);
       $("updateApply").hidden = false;
       $("updateClose").textContent = "Later";
+      $("updateClose").hidden = false;
+      $("updateRestart").hidden = true;
+      $("updateApply").disabled = false;
       $("updateDialog").showModal();
     }
   } catch {}
   setTimeout(watchUpdates, updateOffered ? 300000 : 15000);
 }
 
+// A coloured message at the bottom of the window; inside the open dialog when there is one, so it is never hidden behind it.
+export function toast(message, kind = "ok") {
+  const host = document.querySelector("dialog[open]") || document.body;
+  const el = document.createElement("div");
+  el.className = `toast ${kind}`;
+  el.setAttribute("role", "status");
+  el.dataset.testid = `toast-${kind}`;
+  el.textContent = message;
+  host.append(el);
+  setTimeout(() => el.remove(), kind === "ok" ? 7000 : 10000);
+}
+
 async function applyUpdate() {
   $("updateApply").disabled = true;
-  $("updateStatus").textContent = "Downloading and verifying the update...";
+  $("updateStatus").textContent = t("Downloading and verifying the update...");
   try {
-    const files = await call("ApplyUpdate");
+    await call("ApplyUpdate");
     $("updateApply").hidden = true;
-    $("updateStatus").textContent = `Updated ${(files || []).join(", ")}. Restart the application to use the new version.`;
+    $("updateClose").hidden = true;
+    $("updateStatus").textContent = t("The update is installed.");
+    toast(t("Update installed. Restart the app to use the new version."), "ok");
+    if (store.caps.hooks) {
+      $("updateRestart").hidden = false;
+      $("updateRestart").focus();
+    } else {
+      $("updateStatus").textContent = t("The update is installed. Restart the program to use the new version.");
+      $("updateClose").hidden = false;
+      $("updateClose").textContent = t("Close");
+    }
   } catch (e) {
-    $("updateStatus").textContent = `Update failed: ${e.message || e}`;
-  } finally {
+    $("updateStatus").textContent = t("The update failed.");
+    toast(t("Update failed: {error}", { error: e.message || String(e) }), "err");
     $("updateApply").disabled = false;
+  }
+}
+
+async function restartApp() {
+  $("updateRestart").disabled = true;
+  try {
+    await call("Restart");
+  } catch (e) {
+    $("updateRestart").disabled = false;
+    toast(t("Could not restart: {error}", { error: e.message || String(e) }), "err");
   }
 }
 
@@ -783,6 +820,7 @@ $("vaultPickDir").addEventListener("click", () => browseInto($("vaultPath")));
 $("logClose").addEventListener("click", () => $("logDialog").close());
 $("logCopy").addEventListener("click", () => navigator.clipboard?.writeText($("logText").textContent).catch(() => {}));
 $("updateApply").addEventListener("click", applyUpdate);
+$("updateRestart").addEventListener("click", restartApp);
 $("updateClose").addEventListener("click", () => $("updateDialog").close());
 $("extractRun").addEventListener("click", runExtract);
 $("extractClose").addEventListener("click", () => $("extractDialog").close());
@@ -843,4 +881,4 @@ else start().then(async () => {
   setTimeout(watchUpdates, 1500);
   startPromo().catch(() => {});
 });
-window.__godl = { store, currentTab };
+window.__godl = { store, currentTab, toast };

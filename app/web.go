@@ -37,12 +37,12 @@ func (s *Service) handler(anyHost bool) (http.Handler, error) {
 	return guardHosts(mux, anyHost), nil
 }
 
-var desktopOnly = map[string]bool{"SetHooks": true, "TestHook": true, "AddNotifyTarget": true, "RemoveNotifyTarget": true, "EnableNotifyTarget": true, "TestNotifyTarget": true, "EncryptPath": true, "DecryptPath": true, "PickFile": true, "ClipboardLinks": true}
+var desktopOnly = map[string]bool{"SetHooks": true, "TestHook": true, "AddNotifyTarget": true, "RemoveNotifyTarget": true, "EnableNotifyTarget": true, "TestNotifyTarget": true, "EncryptPath": true, "DecryptPath": true, "PickFile": true, "Restart": true, "ClipboardLinks": true}
 
 var internalMethods = map[string]bool{
 	"Run": true, "Handler": true, "Engine": true, "ServiceStartup": true, "CNLHandler": true, "WidgetHandler": true,
 	"AssetHandler": true, "RunScheduler": true, "RunSchedulerOnce": true, "RunClipboard": true, "ClipboardTick": true,
-	"ScanWatchFolder": true, "SetPromoConfig": true, "SetRandom": true, "SetFrameless": true, "SetDesktop": true, "ExposeDesktopOnlyForTests": true, "SetSpeedtestRunner": true,
+	"ScanWatchFolder": true, "SetPromoConfig": true, "SetRandom": true, "SetFrameless": true, "SetDesktop": true, "ExposeDesktopOnlyForTests": true, "SetSpeedtestRunner": true, "SetRestartSpawner": true,
 }
 
 const maxAPIBody = 16 << 20

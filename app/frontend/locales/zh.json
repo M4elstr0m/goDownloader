@@ -469,5 +469,13 @@
  "Encrypted file (.age)": "加密文件 (.age)",
  "File or folder": "文件或文件夹",
  "Type it again": "再次输入",
- "Written: {path}": "已写入：{path}"
+ "Written: {path}": "已写入：{path}",
+ "Could not restart: {error}": "无法重新启动：{error}",
+ "Downloading and verifying the update...": "正在下载并验证更新...",
+ "Restart app": "重新启动应用",
+ "The update failed.": "更新失败。",
+ "The update is installed.": "更新已安装。",
+ "The update is installed. Restart the program to use the new version.": "更新已安装。请重新启动程序以使用新版本。",
+ "Update failed: {error}": "更新失败：{error}",
+ "Update installed. Restart the app to use the new version.": "更新已安装。请重新启动应用以使用新版本。"
 }

@@ -469,5 +469,13 @@
  "Encrypted file (.age)": "Зашифрованный файл (.age)",
  "File or folder": "Файл или папка",
  "Type it again": "Введите ещё раз",
- "Written: {path}": "Записано: {path}"
+ "Written: {path}": "Записано: {path}",
+ "Could not restart: {error}": "Не удалось перезапустить: {error}",
+ "Downloading and verifying the update...": "Загрузка и проверка обновления...",
+ "Restart app": "Перезапустить приложение",
+ "The update failed.": "Не удалось обновить.",
+ "The update is installed.": "Обновление установлено.",
+ "The update is installed. Restart the program to use the new version.": "Обновление установлено. Перезапустите программу, чтобы использовать новую версию.",
+ "Update failed: {error}": "Ошибка обновления: {error}",
+ "Update installed. Restart the app to use the new version.": "Обновление установлено. Перезапустите приложение, чтобы использовать новую версию."
 }

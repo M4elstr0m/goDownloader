@@ -469,5 +469,13 @@
  "Encrypted file (.age)": "Arquivo criptografado (.age)",
  "File or folder": "Arquivo ou pasta",
  "Type it again": "Digite novamente",
- "Written: {path}": "Gravado: {path}"
+ "Written: {path}": "Gravado: {path}",
+ "Could not restart: {error}": "Não foi possível reiniciar: {error}",
+ "Downloading and verifying the update...": "Baixando e verificando a atualização...",
+ "Restart app": "Reiniciar o aplicativo",
+ "The update failed.": "A atualização falhou.",
+ "The update is installed.": "A atualização está instalada.",
+ "The update is installed. Restart the program to use the new version.": "A atualização está instalada. Reinicie o programa para usar a nova versão.",
+ "Update failed: {error}": "Falha na atualização: {error}",
+ "Update installed. Restart the app to use the new version.": "Atualização instalada. Reinicie o aplicativo para usar a nova versão."
 }
