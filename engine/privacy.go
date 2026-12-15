@@ -18,6 +18,13 @@ type ProxyRule struct {
 	Proxy string `json:"proxy"`
 }
 
+type CookieRule struct {
+	Host   string `json:"host"`
+	Cookie string `json:"cookie"`
+}
+
+var ErrBrowserCheck = errors.New("the site asks for a browser check that goDownloader does not solve. Pass the check in your normal browser, then add that browser's cookies and user agent for this host in Settings, Privacy")
+
 type UARule struct {
 	Host      string `json:"host"`
 	UserAgent string `json:"userAgent"`
@@ -68,6 +75,17 @@ func ValidatePrivacy(s Settings) error {
 		}
 		if strings.ContainsAny(r.UserAgent, "\r\n\x00") || len(r.UserAgent) > 300 {
 			return fmt.Errorf("user agent rule %d has invalid characters", i+1)
+		}
+	}
+	if len(s.CookieRules) > maxRules {
+		return errors.New("too many rules")
+	}
+	for i, r := range s.CookieRules {
+		if strings.TrimSpace(r.Host) == "" || strings.TrimSpace(r.Cookie) == "" {
+			return fmt.Errorf("cookie rule %d needs a host and a value", i+1)
+		}
+		if strings.ContainsAny(r.Cookie, "\r\n\x00") || len(r.Cookie) > 8192 {
+			return fmt.Errorf("cookie rule %d has invalid characters", i+1)
 		}
 	}
 	if s.DohURL != "" {
@@ -156,16 +174,33 @@ type uaTransport struct {
 
 func (t *uaTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	t.e.mu.Lock()
-	rules := t.e.settings.UARules
+	uaRules, cookieRules := t.e.settings.UARules, t.e.settings.CookieRules
 	t.e.mu.Unlock()
-	for _, r := range rules {
-		if hostMatches(req.URL.Hostname(), r.Host) {
+	host := req.URL.Hostname()
+	for _, r := range uaRules {
+		if hostMatches(host, r.Host) {
 			req = req.Clone(req.Context())
 			req.Header.Set("User-Agent", r.UserAgent)
 			break
 		}
 	}
-	return t.base.RoundTrip(req)
+	for _, r := range cookieRules {
+		if hostMatches(host, r.Host) {
+			req = req.Clone(req.Context())
+			if have := req.Header.Get("Cookie"); have != "" {
+				req.Header.Set("Cookie", have+"; "+r.Cookie)
+			} else {
+				req.Header.Set("Cookie", r.Cookie)
+			}
+			break
+		}
+	}
+	resp, err := t.base.RoundTrip(req)
+	if err == nil && resp.StatusCode == http.StatusForbidden && (resp.Header.Get("Cdn-Challenge") == "true" || strings.EqualFold(resp.Header.Get("Cf-Mitigated"), "challenge")) {
+		resp.Body.Close()
+		return nil, ErrBrowserCheck
+	}
+	return resp, err
 }
 
 // withBind tells plugins that open their own sockets (torrent peers) which address they must use.

@@ -181,6 +181,7 @@ func TestPersistenceAndUnknownScheme(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	e.Flush()
 	e2 := newEngine(t, dir)
 	if err := e2.Load(); err != nil {
 		t.Fatal(err)
@@ -882,6 +883,7 @@ func TestStopAndRestartResumesFromWhereItStopped(t *testing.T) {
 			}
 			requestsBefore := len(log.snapshot())
 
+			first.Flush()
 			second := newEng()
 			if err := second.Load(); err != nil {
 				t.Fatal(err)

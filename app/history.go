@@ -15,6 +15,8 @@ type historyState struct {
 	mu     sync.Mutex
 	loaded bool
 	days   map[string]map[string]int64
+	dirty  bool
+	timer  *time.Timer
 }
 
 type HistoryDay struct {
@@ -66,6 +68,23 @@ func (s *Service) recordHistory(host string, bytes int64, at time.Time) {
 			delete(s.hist.days, k)
 		}
 	}
+	s.hist.dirty = true
+	if s.hist.timer == nil {
+		s.hist.timer = time.AfterFunc(2*time.Second, s.flushHistory)
+	}
+}
+
+func (s *Service) flushHistory() {
+	s.hist.mu.Lock()
+	defer s.hist.mu.Unlock()
+	if s.hist.timer != nil {
+		s.hist.timer.Stop()
+		s.hist.timer = nil
+	}
+	if !s.hist.dirty {
+		return
+	}
+	s.hist.dirty = false
 	if b, err := json.Marshal(s.hist.days); err == nil {
 		os.MkdirAll(filepath.Dir(s.historyPath()), 0o755)
 		os.WriteFile(s.historyPath(), b, 0o600)

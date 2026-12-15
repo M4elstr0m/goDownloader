@@ -284,6 +284,7 @@ func TestAutostartPolicies(t *testing.T) {
 			first.Start()
 		}
 
+		first.Flush()
 		second, err := NewService("t", paths)
 		if err != nil {
 			t.Fatal(err)

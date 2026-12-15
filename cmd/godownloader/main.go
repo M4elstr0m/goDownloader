@@ -103,7 +103,9 @@ func main() {
 	})
 	setupTray(a, win, svc)
 	svc.RunClipboard(context.Background(), a.Clipboard.Text, time.Second)
-	if err := a.Run(); err != nil {
+	err = a.Run()
+	svc.Flush()
+	if err != nil {
 		log.Fatal(err)
 	}
 }
@@ -133,7 +135,9 @@ func serveWeb(svc *app.Service, addr string) {
 		<-ctx.Done()
 		srv.Close()
 	}()
-	if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
+	err = srv.Serve(ln)
+	svc.Flush()
+	if err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
 }

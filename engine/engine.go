@@ -84,6 +84,8 @@ type Link struct {
 	Password    string      `json:"password,omitempty"`
 	Group       string      `json:"group,omitempty"`
 	Merge       bool        `json:"merge,omitempty"`
+	Encrypt     string      `json:"encrypt,omitempty"`
+	Encrypted   string      `json:"encrypted,omitempty"`
 }
 
 type EventKind string
@@ -142,6 +144,7 @@ type Settings struct {
 	DohURL            string           `json:"dohUrl"`
 	ProxyRules        []ProxyRule      `json:"proxyRules"`
 	UARules           []UARule         `json:"uaRules"`
+	CookieRules       []CookieRule     `json:"cookieRules"`
 	Feeds             []Feed           `json:"feeds"`
 	RemoteAPI         bool             `json:"remoteApi"`
 	RemotePort        int              `json:"remotePort"`
@@ -466,6 +469,11 @@ type Engine struct {
 	wasRunning    bool
 	logLines      []string
 	ffmpeg        string
+	vaultPass     map[string]string
+	saveTimer     *time.Timer
+	byID          map[int]*Link
+	saveDirty     bool
+	saveMu        sync.Mutex
 	reconnecting  bool
 	lastReconnect time.Time
 	links         []*Link
@@ -803,6 +811,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 				l.Dest = filepath.Join(ldir, name)
 			}
 			e.links = append(e.links, l)
+			e.byID = nil
 			e.emitLocked(EventAdded, l)
 			out = append(out, *l)
 		}
@@ -1197,7 +1206,10 @@ func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 	if l.State == Finished && l.Merge {
 		go e.mergeGroup(l.ID)
 	}
-	if l.State == Finished && e.settings.RemoveFinished == RemoveImmediately && !l.Merge {
+	if l.State == Finished && l.Encrypt != "" {
+		go e.encryptAfter(l.ID)
+	}
+	if l.State == Finished && e.settings.RemoveFinished == RemoveImmediately && !l.Merge && l.Encrypt == "" {
 		e.removeLocked(l.ID)
 	}
 	e.saveLocked()
@@ -1205,12 +1217,13 @@ func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 }
 
 func (e *Engine) find(id int) *Link {
-	for _, l := range e.links {
-		if l.ID == id {
-			return l
+	if e.byID == nil {
+		e.byID = make(map[int]*Link, len(e.links))
+		for _, l := range e.links {
+			e.byID[l.ID] = l
 		}
 	}
-	return nil
+	return e.byID[id]
 }
 
 func (e *Engine) Pause(id int) error {
@@ -1291,6 +1304,7 @@ func (e *Engine) removeLocked(id int) *Link {
 		delete(e.retries, id)
 		delete(e.notBefore, id)
 		e.links = append(e.links[:i], e.links[i+1:]...)
+		e.byID = nil
 		e.scrubLogLocked(l)
 		e.emitLocked(EventRemoved, l)
 		return l
@@ -1489,11 +1503,6 @@ func (e *Engine) idle() bool {
 	return true
 }
 
-type savedState struct {
-	Links   []*Link `json:"links"`
-	Running bool    `json:"running"`
-}
-
 func (e *Engine) Autostart() bool {
 	e.mu.Lock()
 	policy, was := e.settings.Autostart, e.wasRunning
@@ -1505,21 +1514,73 @@ func (e *Engine) Autostart() bool {
 	return false
 }
 
+const saveDelay = 250 * time.Millisecond
+
+type savedState struct {
+	Links   []*Link `json:"links"`
+	Running bool    `json:"running"`
+}
+
+type stateSnapshot struct {
+	Links   []Link `json:"links"`
+	Running bool   `json:"running"`
+}
+
+// saveLocked asks for the queue to be written soon. Changes that arrive within a short window share one write,
+// and the snapshot is encoded outside the lock so a long queue never stalls downloads or the window.
 func (e *Engine) saveLocked() {
 	if e.cfg.StatePath == "" {
 		return
 	}
-	b, err := json.MarshalIndent(savedState{Links: e.links, Running: e.running}, "", "  ")
+	e.saveDirty = true
+	if e.saveTimer == nil {
+		e.saveTimer = time.AfterFunc(saveDelay, func() { e.writeState(false) })
+	}
+}
+
+func (e *Engine) writeState(create bool) {
+	e.mu.Lock()
+	e.saveTimer = nil
+	if !e.saveDirty {
+		e.mu.Unlock()
+		return
+	}
+	e.saveDirty = false
+	snap := stateSnapshot{Links: make([]Link, len(e.links)), Running: e.running}
+	for i, l := range e.links {
+		snap.Links[i] = *l
+	}
+	e.mu.Unlock()
+
+	b, err := json.Marshal(snap)
 	if err != nil {
 		return
 	}
-	if os.MkdirAll(filepath.Dir(e.cfg.StatePath), 0o755) != nil {
-		return
-	}
+	e.saveMu.Lock()
+	defer e.saveMu.Unlock()
 	tmp := e.cfg.StatePath + ".tmp"
+	if create {
+		if os.MkdirAll(filepath.Dir(e.cfg.StatePath), 0o755) != nil {
+			return
+		}
+	}
 	if os.WriteFile(tmp, b, 0o600) == nil {
 		os.Rename(tmp, e.cfg.StatePath)
 	}
+}
+
+// Flush writes any pending queue change now. Call it before the program exits.
+func (e *Engine) Flush() {
+	if e.cfg.StatePath == "" {
+		return
+	}
+	e.mu.Lock()
+	if e.saveTimer != nil {
+		e.saveTimer.Stop()
+		e.saveTimer = nil
+	}
+	e.mu.Unlock()
+	e.writeState(true)
 }
 
 func (e *Engine) Load() error {
@@ -1560,6 +1621,7 @@ func (e *Engine) Load() error {
 		}
 	}
 	e.links = links
+	e.byID = nil
 	e.cond.Broadcast()
 	return nil
 }

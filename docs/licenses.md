@@ -9,6 +9,7 @@ Project license: AGPLv3 (see ADR 0018; upstream JDownloader2 is GPLv3, see its `
 | Wails v3 (v3.0.0-beta.29) | MIT | UI shell, in `go.mod` | Transitive modules are not individually audited (ADR 0008 closed B3). |
 | github.com/chromedp/chromedp | MIT | tests only (`ui_test`) | Headless browser driver. |
 | git.sr.ht/~jackmordaunt/go-toast | MIT (via Wails notifications, Windows only) | desktop notifications | Transitive. |
+| filippo.io/age and filippo.io/hpke | BSD-3-Clause | password encryption (`vault`) | The reference Go implementation of the age format. |
 | github.com/nwaples/rardecode/v2 | BSD-2-Clause | RAR extraction (`extract`) | |
 | github.com/bodgit/sevenzip | BSD-3-Clause | 7z extraction (`extract`) | Pulls ulikunitz/xz, ppmd, others (BSD/MIT). |
 | github.com/zalando/go-keyring | MIT | OS keychain access (`accounts`) | |

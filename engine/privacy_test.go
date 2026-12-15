@@ -141,3 +141,54 @@ func TestPrivacySettingsAreValidated(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCookieRuleIsSentToMatchingHostsOnly(t *testing.T) {
+	var mu sync.Mutex
+	var cookies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		cookies = append(cookies, r.Header.Get("Cookie"))
+		mu.Unlock()
+		http.ServeContent(w, r, "c.bin", time.Time{}, bytes.NewReader(randomBytes(100)))
+	}))
+	defer srv.Close()
+	host, _, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
+	run(t, engine.Settings{CookieRules: []engine.CookieRule{{Host: host, Cookie: "clearance=abc; other=1"}, {Host: "elsewhere.example", Cookie: "no=1"}}}, false, srv.URL+"/c.bin")
+	mu.Lock()
+	defer mu.Unlock()
+	if len(cookies) == 0 {
+		t.Fatal("no request")
+	}
+	for _, c := range cookies {
+		if c != "clearance=abc; other=1" {
+			t.Fatalf("cookie header %q", c)
+		}
+	}
+}
+
+func TestBrowserCheckPagesGiveAClearMessage(t *testing.T) {
+	for name, hdr := range map[string][2]string{"bunny": {"Cdn-Challenge", "true"}, "cloudflare": {"Cf-Mitigated", "challenge"}} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set(hdr[0], hdr[1])
+			w.WriteHeader(http.StatusForbidden)
+			w.Write([]byte("Establishing a secure connection"))
+		}))
+		link, _ := run(t, engine.Settings{}, false, srv.URL+"/x.bin")
+		srv.Close()
+		if link.Online || !strings.Contains(link.Error, "browser check") {
+			t.Errorf("%s: %+v", name, link)
+		}
+	}
+}
+
+func TestCookieRulesAreValidated(t *testing.T) {
+	for i, s := range []engine.Settings{
+		{CookieRules: []engine.CookieRule{{Host: "", Cookie: "a=b"}}},
+		{CookieRules: []engine.CookieRule{{Host: "a.com", Cookie: ""}}},
+		{CookieRules: []engine.CookieRule{{Host: "a.com", Cookie: "a=b\r\nInjected: 1"}}},
+	} {
+		if engine.ValidatePrivacy(s) == nil {
+			t.Errorf("case %d accepted", i)
+		}
+	}
+}

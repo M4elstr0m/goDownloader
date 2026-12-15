@@ -25,3 +25,6 @@ With `vpnGuard` on, a check every two seconds stops all downloads the moment the
 
 ## Reconnect presets
 Reconnect, New VPN server: fills the reconnect command with `mullvad reconnect`, `nordvpn connect`, `protonvpn-cli reconnect` or `expressvpn connect smart`. The command runs without a shell, like any custom reconnect command.
+
+## Cookies per host and browser checks
+Some sites answer with a browser check (a page that must run a script) before they serve anything. goDownloader does not solve such checks and says so in the link's error. If you pass the check in your own browser, you can copy that browser's cookie header into Settings, Privacy, Cookies per host and its user agent into the user agent rule of the same host; both are then sent to that host only. The cookie is kept in `settings.json` in your config folder, so treat that file like a password. Checks are tied to the browser that passed them, so this does not always work.

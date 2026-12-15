@@ -82,10 +82,24 @@ async function apply(ev) {
       applySettings(ev.Settings);
       store.running = await call("Running");
       break;
+    case "progress":
+      store.links.set(ev.Link.id, ev.Link);
+      changedSoon();
+      return;
     default:
       store.links.set(ev.Link.id, ev.Link);
   }
   changed();
+}
+
+let soon = null;
+// Progress ticks arrive for every running download; a few repaints per second are plenty.
+function changedSoon() {
+  if (soon) return;
+  soon = setTimeout(() => {
+    soon = null;
+    changed();
+  }, 250);
 }
 
 export async function start() {
