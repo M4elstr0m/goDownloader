@@ -35,3 +35,5 @@ When the program writes a new icon or desktop file it also touches the icon fold
 
 ## Updating from the window
 Help, Find Updates (or the popup) downloads and verifies the release and replaces the program files. When that works the dialog keeps one button, Restart app, which starts the new program a second after this one has closed (`Service.Restart`, desktop window only; in `-web` mode the dialog asks for a manual restart) and a green toast says so; a failure shows a red toast and keeps Update now and Later. Toasts are shown inside the open dialog so they are never hidden behind it.
+
+The scalable `.svg` that an older `install.sh` put in `hicolor/scalable/apps` is preferred by Plasma over the PNG the program writes, so the program also replaces that file when it differs from the logo it carries (`godownloader.IconSVG`).

@@ -313,3 +313,8 @@ select.variant { max-width: 9em; margin-right: var(--space-3); height: calc(var(
 .toast.err { background: #991b1b; border: 1px solid #f87171; }
 @media (prefers-reduced-motion: no-preference) { .toast { animation: toast-in .2s ease-out; } }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+[hidden] { display: none !important; }
+.ok-text { color: var(--color-success); font-size: 1.25em; font-weight: 700; line-height: 1.35; }
+.ok-text::before { content: "\2713\00a0"; }
+pre.ok-text { white-space: pre-wrap; }

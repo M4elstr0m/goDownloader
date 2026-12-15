@@ -1,3 +1,4 @@
+import { toast } from "./feedback.js";
 import { call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { store } from "./store.js";
@@ -46,7 +47,7 @@ export function automationBody() {
     <h2>${icon("settings")}Run a program</h2>
     ${note}
     <table class="plain" data-testid="hooks-table"><thead><tr><th>On</th><th>When</th><th>Command</th><th></th></tr></thead><tbody>${hookRows}</tbody></table>
-    <p class="hint" data-testid="auto-message">${esc(message)}</p>
+    <p class="${message ? "ok-text" : "hint"}" data-testid="auto-message">${esc(message)}</p>
     <h2>${icon("help")}Notification targets</h2>
     <table class="plain" data-testid="targets-table"><thead><tr><th>On</th><th>Service</th><th>Address</th><th>Events</th><th></th></tr></thead><tbody>${targetRows}</tbody></table>
     ${form}
@@ -60,6 +61,7 @@ export async function automationClick(e, root, render) {
       await fn();
       error = "";
       message = okMessage;
+      if (okMessage) toast(okMessage, "ok");
     } catch (err) {
       error = err.message || String(err);
     }

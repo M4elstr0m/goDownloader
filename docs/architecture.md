@@ -76,3 +76,6 @@ The Network panel keeps its records (peak, record per host, drops, averages), it
 
 ## Keyboard and clipboard
 Enter confirms a dialog from any one line field (Ctrl+Enter in the big Add New Links text box, Shift+Enter or a multi line box keeps the new line); the default button of a dialog carries `data-default`. Up, Down, Home and End move the selection in the Downloads and Links tables, with Shift to extend it. Add New Links fills itself with the links found in the clipboard (read by the program in the desktop window, by the browser in web mode).
+
+## Feedback
+`feedback.js` has `toast(message, kind)` (green `ok`, red `err`, shown inside the open dialog so it is never hidden) and `showResult(element, message, kind)` (the `ok-text` class is big, bold, green and starts with a check mark; `error` is red). Every action that finishes with something the user should see uses them. A global `[hidden] { display: none !important }` makes the `hidden` attribute work on every element, including flex rows.

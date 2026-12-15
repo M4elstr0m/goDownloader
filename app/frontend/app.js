@@ -7,6 +7,7 @@ import { initCaptcha } from "./captcha.js";
 import { initSettings, saveSettings, renderSettingsNow, applyTheme } from "./settings.js";
 import { esc } from "./format.js";
 import { renderMarkdown } from "./markdown.js";
+import { toast, showResult } from "./feedback.js";
 import { initI18n, t } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
@@ -104,6 +105,7 @@ function menus() {
         a.download = "godownloader-backup.json";
         a.click();
         URL.revokeObjectURL(a.href);
+        toast(t("Backup saved."), "ok");
       } },
       { icon: "reconnect", label: "Restart", shortcut: "Ctrl+Shift+R", disabled: true },
       { icon: "stop", label: "Exit", shortcut: "Ctrl+Q", action: () => call("Quit").catch(err) },
@@ -283,7 +285,10 @@ function showContext(tab, x, y) {
   const setEncryption = (mode) => async () => {
     if (mode === "") return call("SetEncryption", ids, "", "");
     const pw = await askNewPassword();
-    if (pw !== null) await call("SetEncryption", ids, mode, pw);
+    if (pw !== null) {
+      await call("SetEncryption", ids, mode, pw);
+      toast(t("Encryption set: the files are encrypted as soon as they are finished."), "ok");
+    }
   };
   const encryptItems = [
     ...(encryptable ? [[t("Encrypt"), null, "ctx-encrypt", [
@@ -314,7 +319,7 @@ function showContext(tab, x, y) {
           ]),
           ["Reset", () => Promise.all(ids.map((id) => call("Reset", id))), "ctx-reset"],
           ...(allDone && archive ? [["Extract", async () => { await openExtract(); }, "ctx-extract"]] : []),
-          ...(allDone ? [] : [["Check Online Status", () => call("Recheck", ids), "ctx-recheck"]]),
+          ...(allDone ? [] : [["Check Online Status", async () => toast(t("{n} of {total} online.", { n: await call("Recheck", ids), total: ids.length }), "ok"), "ctx-recheck"]]),
           ["Properties...", async () => {
             const l = [...store.links.values()].find((x) => x.id === ids[0]);
             if (!l) return;
@@ -365,7 +370,7 @@ function showContext(tab, x, y) {
       : [
           ["Add to downloadlist", () => call("Commit", ids, false), "ctx-add"],
           ["Start Downloads", () => call("Commit", ids, true), "ctx-start-grabbed"],
-          ["Check Online Status", () => call("Recheck", ids), "ctx-recheck"],
+          ["Check Online Status", async () => toast(t("{n} of {total} online.", { n: await call("Recheck", ids), total: ids.length }), "ok"), "ctx-recheck"],
           ["Copy URLs", async () => {
             await promptDialog("URLs", "Select and copy", [...store.links.values()].filter((l) => ids.includes(l.id)).map((l) => l.url).join("\n"), { rows: 8, readonly: true, okText: "Close" });
           }, "ctx-copy-urls"],
@@ -462,7 +467,7 @@ function openVault(mode) {
   for (const id of ["vaultPath", "vaultPass", "vaultPass2"]) $(id).value = "";
   $("vaultDelete").checked = false;
   $("vaultError").textContent = "";
-  $("vaultResult").textContent = "";
+  showResult($("vaultResult"), "");
   $("vaultDialog").dataset.mode = mode;
   $("vaultDialog").showModal();
   $("vaultPath").focus();
@@ -472,7 +477,7 @@ async function submitVault() {
   const mode = $("vaultDialog").dataset.mode;
   const pw = $("vaultPass").value;
   $("vaultError").textContent = "";
-  $("vaultResult").textContent = "";
+  showResult($("vaultResult"), "");
   if ([...pw].length < 8) {
     $("vaultError").textContent = t("The password needs at least 8 characters.");
     return;
@@ -485,10 +490,12 @@ async function submitVault() {
   try {
     if (mode === "encrypt") {
       const out = await call("EncryptPath", $("vaultPath").value.trim(), pw, $("vaultDelete").checked);
-      $("vaultResult").textContent = t("Written: {path}", { path: out });
+      showResult($("vaultResult"), t("Done. Written: {path}", { path: out }), "ok");
+      toast(t("File encrypted."), "ok");
     } else {
       const made = (await call("DecryptPath", $("vaultPath").value.trim(), pw)) || [];
-      $("vaultResult").textContent = t("Written: {path}", { path: made.join(", ") });
+      showResult($("vaultResult"), t("Done. Written: {path}", { path: made.join(", ") }), "ok");
+      toast(t("File decrypted."), "ok");
     }
     $("vaultPass").value = "";
     $("vaultPass2").value = "";
@@ -629,6 +636,7 @@ async function openLog() {
 async function openUpdate() {
   $("updateClose").textContent = "Close";
   $("updateClose").hidden = false;
+  showResult($("updateStatus"), "");
   $("updateRestart").hidden = true;
   $("updateApply").hidden = true;
   $("updateNotes").replaceChildren();
@@ -641,7 +649,7 @@ async function openUpdate() {
       renderMarkdown($("updateNotes"), info.notes);
       $("updateApply").hidden = false;
     } else {
-      $("updateStatus").textContent = t("You are up to date ({current}).", info);
+      showResult($("updateStatus"), t("You are up to date ({current}).", info), "ok");
     }
   } catch (e) {
     $("updateStatus").textContent = e.message || String(e);
@@ -668,18 +676,6 @@ async function watchUpdates() {
   setTimeout(watchUpdates, updateOffered ? 300000 : 15000);
 }
 
-// A coloured message at the bottom of the window; inside the open dialog when there is one, so it is never hidden behind it.
-export function toast(message, kind = "ok") {
-  const host = document.querySelector("dialog[open]") || document.body;
-  const el = document.createElement("div");
-  el.className = `toast ${kind}`;
-  el.setAttribute("role", "status");
-  el.dataset.testid = `toast-${kind}`;
-  el.textContent = message;
-  host.append(el);
-  setTimeout(() => el.remove(), kind === "ok" ? 7000 : 10000);
-}
-
 async function applyUpdate() {
   $("updateApply").disabled = true;
   $("updateStatus").textContent = t("Downloading and verifying the update...");
@@ -687,13 +683,13 @@ async function applyUpdate() {
     await call("ApplyUpdate");
     $("updateApply").hidden = true;
     $("updateClose").hidden = true;
-    $("updateStatus").textContent = t("The update is installed.");
+    showResult($("updateStatus"), t("The update is installed."), "ok");
     toast(t("Update installed. Restart the app to use the new version."), "ok");
     if (store.caps.hooks) {
       $("updateRestart").hidden = false;
       $("updateRestart").focus();
     } else {
-      $("updateStatus").textContent = t("The update is installed. Restart the program to use the new version.");
+      showResult($("updateStatus"), t("The update is installed. Restart the program to use the new version."), "ok");
       $("updateClose").hidden = false;
       $("updateClose").textContent = t("Close");
     }
@@ -726,7 +722,8 @@ async function runExtract() {
   $("extractResult").textContent = "Extracting...";
   try {
     const res = (await call("Extract", getSelected(), $("extractPassword").value)) || [];
-    $("extractResult").textContent = res.map((r) => `${r.name || "#" + r.id}: ${r.error ? "failed, " + r.error : r.files + " files extracted"}`).join("\n");
+    showResult($("extractResult"), res.map((r) => `${r.name || "#" + r.id}: ${r.error ? "failed, " + r.error : r.files + " files extracted"}`).join("\n"), res.length && res.every((r) => !r.error) ? "ok" : res.some((r) => !r.error) ? "" : "err");
+    if (res.length && res.every((r) => !r.error)) toast(t("Extraction finished."), "ok");
   } catch (e) {
     $("extractResult").textContent = e.message || String(e);
   } finally {

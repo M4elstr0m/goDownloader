@@ -1,3 +1,4 @@
+import { toast } from "./feedback.js";
 import { call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { privacyBody, privacyClick, loadPrivacy, RECONNECT_PRESETS } from "./privacy.js";
@@ -113,7 +114,7 @@ function reconnectBody() {
     <div class="srow"><span>Address check URL (optional, returns your IP as text)</span><input type="text" data-testid="rc-ipcheck" data-key="reconnectIpCheck" value="${esc(s.reconnectIpCheck || "")}" ${s.reconnectMode === "off" ? "disabled" : ""}></div>
     <div class="srow"><span class="with-check"><input type="checkbox" data-testid="rc-auto" data-key="autoReconnect" ${s.autoReconnect ? "checked" : ""}>Reconnect automatically when a site blocks the IP address</span><span></span></div>
     <div class="srow"><span class="error" data-testid="rc-error">${esc(connError)}</span><span class="with-browse"><button data-testid="rc-now" ${s.reconnectMode === "off" ? "disabled" : ""}>Reconnect now</button></span></div>
-    <p data-testid="rc-result">${esc(reconnectResult)}</p>
+    <p data-testid="rc-result" class="${reconnectResult.startsWith("Done") ? "ok-text" : ""}">${esc(reconnectResult)}</p>
   </div>`;
 }
 
@@ -439,6 +440,7 @@ export function initSettings() {
       try {
         const r = await call("ReconnectNow");
         reconnectResult = `Done in ${r.took || "?"}: ${r.oldIp || "?"} to ${r.newIp || "?"}`;
+        toast("Reconnected.", "ok");
         connError = "";
       } catch (err) {
         reconnectResult = "";
@@ -512,6 +514,7 @@ export function initSettings() {
       try {
         await call("AddAccount", q("acc-host"), q("acc-user"), root.querySelector("[data-testid=acc-pass]").value);
         accountError = "";
+        toast("Account added.", "ok");
       } catch (err) {
         accountError = err.message || String(err);
         const snap = formSnapshot(root);

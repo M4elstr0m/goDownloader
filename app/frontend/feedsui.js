@@ -4,6 +4,7 @@ import { store } from "./store.js";
 import { esc } from "./format.js";
 
 let message = "";
+let messageKind = "";
 let error = "";
 
 export function feedsBody() {
@@ -15,7 +16,7 @@ export function feedsBody() {
     <h2>${icon("download")}Feeds</h2>
     <p class="hint">goDownloader checks RSS and Atom feeds and adds the links of new items to the Links tab. The first check only remembers what is already in the feed, unless you tick the box below.</p>
     <table class="plain" data-testid="feeds-table"><thead><tr><th>On</th><th>Feed</th><th>Minutes</th><th>Only items matching</th><th>Package</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-    <p data-testid="feed-message" class="hint">${esc(message)}</p>
+    <p data-testid="feed-message" class="${messageKind === "ok" ? "ok-text" : messageKind === "err" ? "error" : "hint"}">${esc(message)}</p>
     <h2>Add feed</h2>
     <div class="srow"><span>Feed address</span><input type="text" data-testid="feed-url" placeholder="https://example.org/feed.xml"></div>
     <div class="srow"><span>Check every (minutes)</span><input type="text" inputmode="numeric" maxlength="4" data-testid="feed-every" value="30"></div>
@@ -44,12 +45,15 @@ export async function feedsClick(e, root, saveSettings, render) {
   const check = e.target.closest("[data-feed-check]");
   if (check) {
     message = "Checking...";
+    messageKind = "";
     render(root);
     try {
       const r = await call("CheckFeed", Number(check.dataset.feedCheck));
       message = `${r.new} new, ${r.added} added to the Links tab.`;
+      messageKind = "ok";
     } catch (err) {
       message = err.message || String(err);
+      messageKind = "err";
     }
     render(root);
     return true;

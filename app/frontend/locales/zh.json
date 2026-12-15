@@ -469,7 +469,6 @@
  "Encrypted file (.age)": "加密文件 (.age)",
  "File or folder": "文件或文件夹",
  "Type it again": "再次输入",
- "Written: {path}": "已写入：{path}",
  "Could not restart: {error}": "无法重新启动：{error}",
  "Downloading and verifying the update...": "正在下载并验证更新...",
  "Restart app": "重新启动应用",
@@ -477,5 +476,12 @@
  "The update is installed.": "更新已安装。",
  "The update is installed. Restart the program to use the new version.": "更新已安装。请重新启动程序以使用新版本。",
  "Update failed: {error}": "更新失败：{error}",
- "Update installed. Restart the app to use the new version.": "更新已安装。请重新启动应用以使用新版本。"
+ "Update installed. Restart the app to use the new version.": "更新已安装。请重新启动应用以使用新版本。",
+ "Backup saved.": "备份已保存。",
+ "Done. Written: {path}": "完成。已写入：{path}",
+ "Encryption set: the files are encrypted as soon as they are finished.": "已设置加密：文件完成后会立即加密。",
+ "Extraction finished.": "解压完成。",
+ "File decrypted.": "文件已解密。",
+ "File encrypted.": "文件已加密。",
+ "{n} of {total} online.": "{total} 个中有 {n} 个在线。"
 }

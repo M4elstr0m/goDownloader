@@ -42,3 +42,20 @@ func TestExecWithSpacesIsQuoted(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestAnOlderScalableIconIsReplacedBecauseItWinsOverThePNG(t *testing.T) {
+	data := t.TempDir()
+	svg := filepath.Join(data, "icons", "hicolor", "scalable", "apps", appID+".svg")
+	os.MkdirAll(filepath.Dir(svg), 0o755)
+	os.WriteFile(svg, []byte("<svg>old logo</svg>"), 0o644)
+	changed, err := registerDesktopEntry(data)
+	if err != nil || !changed {
+		t.Fatalf("%v %v", changed, err)
+	}
+	if got, _ := os.ReadFile(svg); string(got) == "<svg>old logo</svg>" || len(got) < 1000 {
+		t.Fatalf("the old scalable icon must be replaced: %d bytes", len(got))
+	}
+	if _, err := os.Stat(filepath.Join(data, "icons", "hicolor", "scalable", "apps", "other.svg")); err == nil {
+		t.Fatal("only our own icon may be touched")
+	}
+}

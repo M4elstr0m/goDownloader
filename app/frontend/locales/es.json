@@ -469,7 +469,6 @@
  "Encrypted file (.age)": "Archivo cifrado (.age)",
  "File or folder": "Archivo o carpeta",
  "Type it again": "Escríbela otra vez",
- "Written: {path}": "Escrito: {path}",
  "Could not restart: {error}": "No se pudo reiniciar: {error}",
  "Downloading and verifying the update...": "Descargando y verificando la actualización...",
  "Restart app": "Reiniciar la aplicación",
@@ -477,5 +476,12 @@
  "The update is installed.": "La actualización está instalada.",
  "The update is installed. Restart the program to use the new version.": "La actualización está instalada. Reinicia el programa para usar la nueva versión.",
  "Update failed: {error}": "Falló la actualización: {error}",
- "Update installed. Restart the app to use the new version.": "Actualización instalada. Reinicia la aplicación para usar la nueva versión."
+ "Update installed. Restart the app to use the new version.": "Actualización instalada. Reinicia la aplicación para usar la nueva versión.",
+ "Backup saved.": "Copia de seguridad guardada.",
+ "Done. Written: {path}": "Hecho. Escrito: {path}",
+ "Encryption set: the files are encrypted as soon as they are finished.": "Cifrado configurado: los archivos se cifran en cuanto terminan.",
+ "Extraction finished.": "Extracción terminada.",
+ "File decrypted.": "Archivo descifrado.",
+ "File encrypted.": "Archivo cifrado.",
+ "{n} of {total} online.": "{n} de {total} en línea."
 }
