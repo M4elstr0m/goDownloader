@@ -5,9 +5,9 @@
   color-scheme: dark;
   --font-ui: "Oxanium", "Orbitron", "Eurostile", "Bahnschrift", "Rajdhani", "DejaVu Sans Condensed", "Arial Narrow", sans-serif;
   --font-mono: "Share Tech Mono", "DejaVu Sans Mono", Consolas, monospace;
-  --font-size: 13px; --font-size-small: 11px; --font-size-title: 14px;
+  --font-size: 14px; --font-size-small: 12px; --font-size-title: 15px;
   --radius-1: 0; --radius-2: 0;
-  --titlebar-height: 34px; --menubar-height: 26px; --row-height: 24px; --header-height: 26px; --toolbar-height: 46px; --tab-height: 30px;
+  --titlebar-height: 34px; --menubar-height: 26px; --row-height: 30px; --header-height: 30px; --toolbar-height: 46px; --tab-height: 30px;
   --color-window: #080406; --color-surface: #12080c; --color-surface-alt: #1c0d12;
   --color-header: #c4001a; --color-header-text: #ffffff;
   --color-text: #f5e9ea; --color-text-muted: #d49aa2; --color-text-disabled: #7d4a52;

@@ -5,9 +5,9 @@
   color-scheme: dark;
   --font-ui: "JetBrains Mono", "IBM Plex Mono", "Share Tech Mono", "DejaVu Sans Mono", Consolas, monospace;
   --font-mono: "JetBrains Mono", "IBM Plex Mono", "DejaVu Sans Mono", Consolas, monospace;
-  --font-size: 12px; --font-size-small: 11px; --font-size-title: 13px;
+  --font-size: 13px; --font-size-small: 12px; --font-size-title: 14px;
   --radius-1: 0; --radius-2: 0;
-  --titlebar-height: 30px; --menubar-height: 24px; --row-height: 22px; --header-height: 24px;
+  --titlebar-height: 30px; --menubar-height: 24px; --row-height: 28px; --header-height: 28px;
   --color-window: #0a0700; --color-surface: #120c02; --color-surface-alt: #1b1305;
   --color-header: #ffb000; --color-header-text: #1a1100;
   --color-text: #ffb000; --color-text-muted: #c98a00; --color-text-disabled: #7a5a10;
@@ -77,3 +77,6 @@ input:focus, select:focus, textarea:focus { border-color: #ffb000; }
 .g-card, .g-box { border: 1px dashed #ffb000; }
 .g-card b::before { content: "> "; opacity: .6; }
 .g-area { opacity: .25; }
+
+body { text-shadow: 0 0 5px rgba(255, 176, 0, .28); }
+::-webkit-scrollbar-thumb { background: rgba(255, 176, 0, .45); }
