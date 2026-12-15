@@ -11,7 +11,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
+	"godownloader/browser"
 	"godownloader/plugin"
 	"godownloader/plugins/hls"
 	"godownloader/transfer"
@@ -244,7 +246,9 @@ func (h *Hoster) fetch(ctx context.Context, c *http.Client, u *url.URL) (string,
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "godownloader/0.1")
+	for k, vs := range browser.NavigationHeaders() {
+		req.Header[k] = vs
+	}
 	resp, err := c.Do(req)
 	if err != nil {
 		return "", err
@@ -252,6 +256,14 @@ func (h *Hoster) fetch(ctx context.Context, c *http.Client, u *url.URL) (string,
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
 		return "", errors.New("video not found")
+	}
+	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusServiceUnavailable {
+		resp.Body.Close()
+		res, rerr := browser.RenderPage(ctx, u.String(), 20*time.Second)
+		if rerr != nil {
+			return "", fmt.Errorf("%d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
+		}
+		return res.HTML, nil
 	}
 	if resp.StatusCode >= 400 {
 		return "", fmt.Errorf("%d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
