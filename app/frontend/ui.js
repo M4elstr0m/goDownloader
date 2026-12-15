@@ -487,6 +487,33 @@ function selectRow(tab, row, e) {
   changed();
 }
 
+let cursorId = null;
+
+export function moveSelection(key, extend) {
+  const tab = activeTab === "grabber" ? "grabber" : "downloads";
+  const ids = visibleIds(tab);
+  if (!ids.length) return;
+  const from = cursorId != null && ids.includes(cursorId) ? cursorId : store.anchor;
+  const cur = ids.indexOf(from);
+  let next = cur;
+  if (key === "ArrowDown") next = Math.min(ids.length - 1, cur + 1);
+  else if (key === "ArrowUp") next = cur < 0 ? 0 : Math.max(0, cur - 1);
+  else if (key === "Home") next = 0;
+  else if (key === "End") next = ids.length - 1;
+  if (next < 0) next = 0;
+  const id = ids[next];
+  cursorId = id;
+  const anchor = store.anchor != null && ids.includes(store.anchor) ? ids.indexOf(store.anchor) : next;
+  if (extend) {
+    store.selection = new Set(ids.slice(Math.min(anchor, next), Math.max(anchor, next) + 1));
+  } else {
+    store.selection = new Set([id]);
+    store.anchor = id;
+  }
+  changed();
+  requestAnimationFrame(() => document.querySelector(`#panel-${tab} tr[data-id="${id}"]`)?.scrollIntoView({ block: "nearest" }));
+}
+
 export function selectAllVisible() {
   store.selection = new Set(visibleIds(activeTab === "grabber" ? "grabber" : "downloads"));
   changed();

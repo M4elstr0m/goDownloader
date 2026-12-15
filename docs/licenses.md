@@ -21,6 +21,6 @@ Rule: every new dependency, icon, font or asset gets a row here in the same comm
 
 | Lucide icons (`app/frontend/icons.js`, copied from lucide-static) | ISC license | Toolbar, menu and tab icons. |
 
-| Go gopher artwork (`assets/godownloader.*`, `app/frontend/logo.png`) | CC BY 3.0, by Renee French (via golang-samples/gopher-vector) | Temporary application logo, credit required (also shown in Credits). |
+| Application logo (`assets/godownloader.*`, `app/frontend/logo.png`, `favicon.png`) | Maintainer artwork based on the Go gopher, CC BY 3.0, by Renee French | Credit required (also shown in Credits). The background of the original picture was removed with a script, see the commit that added it. |
 
 | Host icons (`app/frontend/hosts/*.png`) | Trademarks of their owners, fetched as favicons | Used only to label links by hoster, no claim of ownership or affiliation. |

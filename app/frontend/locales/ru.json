@@ -459,5 +459,15 @@
  "{n} sizes found. You can change this later from the right click menu.": "Найдено размеров: {n}. Позже можно изменить через контекстное меню.",
  "Audio": "Аудио",
  "Choose the version to download": "Выберите версию для загрузки",
- "video only": "только видео"
+ "video only": "только видео",
+ "Decrypt": "Расшифровать",
+ "Decrypt a File...": "Расшифровать файл...",
+ "Decrypt a file": "Расшифровать файл",
+ "Delete the original after encrypting": "Удалить оригинал после шифрования",
+ "Encrypt a File or Folder...": "Зашифровать файл или папку...",
+ "Encrypt a file or folder": "Зашифровать файл или папку",
+ "Encrypted file (.age)": "Зашифрованный файл (.age)",
+ "File or folder": "Файл или папка",
+ "Type it again": "Введите ещё раз",
+ "Written: {path}": "Записано: {path}"
 }

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -49,15 +50,15 @@ func readPassword(file string, confirm bool) (string, error) {
 }
 
 func encryptCmd(args []string) int {
-	fs := flag.NewFlagSet("encrypt", flag.ExitOnError)
-	out := fs.String("o", "", "output file (default: the input name plus .age, or .tar.age for a folder)")
-	pwFile := fs.String("password-file", "", "read the password from this file instead of asking")
-	fs.Parse(args)
-	if fs.NArg() != 1 {
+	fl := flag.NewFlagSet("encrypt", flag.ExitOnError)
+	out := fl.String("o", "", "output file (default: a random three word name ending in .age, next to the input)")
+	pwFile := fl.String("password-file", "", "read the password from this file instead of asking")
+	fl.Parse(args)
+	if fl.NArg() != 1 {
 		usage()
 		return 2
 	}
-	src := filepath.Clean(fs.Arg(0))
+	src := filepath.Clean(fl.Arg(0))
 	info, err := os.Stat(src)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
@@ -68,70 +69,59 @@ func encryptCmd(args []string) int {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
-	if info.IsDir() {
-		dst := *out
-		if dst == "" {
-			dst = src + vault.ArchiveSuffix
-		}
-		err = vault.EncryptFolder(src, dst, pw)
-		if err == nil {
-			fmt.Fprintln(os.Stderr, "wrote", dst)
-		}
-	} else {
-		dst := *out
-		if dst == "" {
-			dst = src + vault.Extension
-		}
-		err = vault.EncryptFile(src, dst, pw)
-		if err == nil {
-			fmt.Fprintln(os.Stderr, "wrote", dst)
-		}
-	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
-		return 1
-	}
-	return 0
-}
-
-func decryptCmd(args []string) int {
-	fs := flag.NewFlagSet("decrypt", flag.ExitOnError)
-	out := fs.String("o", "", "output file or folder (default: the input name without .age)")
-	pwFile := fs.String("password-file", "", "read the password from this file instead of asking")
-	fs.Parse(args)
-	if fs.NArg() != 1 {
-		usage()
-		return 2
-	}
-	src := fs.Arg(0)
-	pw, err := readPassword(*pwFile, false)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
-		return 1
-	}
+	parent := filepath.Dir(src)
 	dst := *out
-	if vault.IsArchive(src) {
-		if dst == "" {
-			dst = strings.TrimSuffix(src, vault.ArchiveSuffix)
-		}
-		err = vault.DecryptFolder(src, dst, pw)
-	} else {
-		if dst == "" {
-			dst = strings.TrimSuffix(src, vault.Extension)
-			if dst == src {
-				dst = src + ".decrypted"
+	if dst == "" {
+		dst = vault.NewPath(parent)
+	}
+	if info.IsDir() {
+		var files []string
+		err = filepath.WalkDir(src, func(p string, d fs.DirEntry, werr error) error {
+			if werr == nil && d.Type().IsRegular() {
+				files = append(files, p)
 			}
+			return werr
+		})
+		if err == nil {
+			err = vault.EncryptBundle(src, files, filepath.Base(src), dst, pw)
 		}
-		if _, serr := os.Stat(dst); serr == nil {
-			fmt.Fprintln(os.Stderr, "error:", dst, "already exists")
-			return 1
-		}
-		err = vault.DecryptFile(src, dst, pw)
+	} else {
+		err = vault.EncryptNamed(src, dst, pw)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
 	fmt.Fprintln(os.Stderr, "wrote", dst)
+	return 0
+}
+
+func decryptCmd(args []string) int {
+	fl := flag.NewFlagSet("decrypt", flag.ExitOnError)
+	out := fl.String("o", "", "output folder (default: next to the encrypted file)")
+	pwFile := fl.String("password-file", "", "read the password from this file instead of asking")
+	fl.Parse(args)
+	if fl.NArg() != 1 {
+		usage()
+		return 2
+	}
+	src := fl.Arg(0)
+	pw, err := readPassword(*pwFile, false)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	dir := *out
+	if dir == "" {
+		dir = filepath.Dir(src)
+	}
+	made, err := vault.DecryptTo(src, dir, pw)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	for _, m := range made {
+		fmt.Fprintln(os.Stderr, "wrote", m)
+	}
 	return 0
 }

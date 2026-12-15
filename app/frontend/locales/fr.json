@@ -459,5 +459,15 @@
  "{n} sizes found. You can change this later from the right click menu.": "{n} tailles trouvées. Vous pourrez changer plus tard depuis le menu contextuel.",
  "Audio": "Audio",
  "Choose the version to download": "Choisir la version à télécharger",
- "video only": "vidéo seule"
+ "video only": "vidéo seule",
+ "Decrypt": "Déchiffrer",
+ "Decrypt a File...": "Déchiffrer un fichier...",
+ "Decrypt a file": "Déchiffrer un fichier",
+ "Delete the original after encrypting": "Supprimer l'original après le chiffrement",
+ "Encrypt a File or Folder...": "Chiffrer un fichier ou un dossier...",
+ "Encrypt a file or folder": "Chiffrer un fichier ou un dossier",
+ "Encrypted file (.age)": "Fichier chiffré (.age)",
+ "File or folder": "Fichier ou dossier",
+ "Type it again": "Saisissez-le à nouveau",
+ "Written: {path}": "Écrit : {path}"
 }

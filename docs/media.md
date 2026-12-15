@@ -27,3 +27,5 @@ A link whose plugin did not report a size is measured before the download starts
 
 ## One entry per video
 Versions of the same video (sizes, with or without sound) are shown as one entry with a drop down in front of the name, like the original: the entry is the version that is switched on, the drop down lists every size with its file size, and changing it switches that version on and the others off (`ChooseVariant`). The versions stay in the list data, so Quality and Media format still work on the whole package, but only the chosen one is downloaded and only one row is shown. Sound streams are a family of their own.
+
+When a version is chosen and the links are added to the download list, the other versions of that video are removed from the list, so only what was chosen stays.

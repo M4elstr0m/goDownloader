@@ -60,6 +60,13 @@ func main() {
 		}
 		return dlg.PromptForSingleSelection()
 	})
+	svc.SetFilePicker(func(current string) (string, error) {
+		dlg := application.Get().Dialog.OpenFile().CanChooseFiles(true).SetTitle("Choose a file")
+		if current != "" {
+			dlg.SetDirectory(current)
+		}
+		return dlg.PromptForSingleSelection()
+	})
 	quietStderr()
 	ensureDesktopEntry()
 	notes := notifications.New()
@@ -102,6 +109,7 @@ func main() {
 		win.Hide()
 	})
 	setupTray(a, win, svc)
+	svc.SetClipboardReader(a.Clipboard.Text)
 	svc.RunClipboard(context.Background(), a.Clipboard.Text, time.Second)
 	err = a.Run()
 	svc.Flush()

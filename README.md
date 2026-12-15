@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD033 -->
 <!-- markdownlint-disable MD041 -->
 
-## <h1 align="center">⬇️ goDownloader</h1>
+## <h1 align="center"><img src="assets/godownloader.png" alt="goDownloader logo" width="64" height="64" align="middle"> goDownloader</h1>
 
 <p align="center">A fast, scriptable download manager in Go, laid out like the one you already know 🐹</p>
 

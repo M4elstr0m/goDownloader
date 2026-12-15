@@ -7,12 +7,15 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	"godownloader/engine"
 )
+
+var threeWords = regexp.MustCompile(`^([A-Z][a-z]+){3}\.age$`)
 
 func vaultServer(files map[string][]byte) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,8 +61,8 @@ func TestEncryptingBeforeTheDownloadStartsLeavesOnlyTheEncryptedFile(t *testing.
 		return len(l) == 1 && l[0].Encrypted == "encrypted"
 	})
 	l := e.Links()[0]
-	if !strings.HasSuffix(l.Name, ".mp4.age") || l.Encrypt != "" {
-		t.Fatalf("%+v", l)
+	if !threeWords.MatchString(l.Name) || l.Encrypt != "" || strings.Contains(l.Name, "movie") {
+		t.Fatalf("an encrypted file gets a random three word name: %+v", l)
 	}
 	entries, _ := os.ReadDir(filepath.Dir(l.Dest))
 	for _, en := range entries {
@@ -78,6 +81,9 @@ func TestEncryptingBeforeTheDownloadStartsLeavesOnlyTheEncryptedFile(t *testing.
 	paths, err := e.Decrypt([]int{l.ID}, "a long password")
 	if err != nil || len(paths) != 1 {
 		t.Fatalf("%v %v", paths, err)
+	}
+	if filepath.Base(paths[0]) != "movie.mp4" {
+		t.Fatalf("the real name comes back: %v", paths)
 	}
 	if b, _ := os.ReadFile(paths[0]); !bytes.Equal(b, plain) {
 		t.Fatal("decrypted file differs")
@@ -109,7 +115,7 @@ func TestBundleWaitsForEveryFileThenMakesOneEncryptedArchive(t *testing.T) {
 		return len(l) == 1 && l[0].Encrypted == "encrypted"
 	})
 	l := e.Links()[0]
-	if l.Name != "Holiday Videos.tar.age" {
+	if !threeWords.MatchString(l.Name) {
 		t.Fatalf("%q", l.Name)
 	}
 	var files []string
@@ -125,6 +131,9 @@ func TestBundleWaitsForEveryFileThenMakesOneEncryptedArchive(t *testing.T) {
 	paths, err := e.Decrypt([]int{l.ID}, "a long password")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if filepath.Base(paths[0]) != "Holiday Videos" {
+		t.Fatalf("the package folder comes back: %v", paths)
 	}
 	for _, n := range []string{"a.mp4", "b.mp4", "c.mp4"} {
 		if _, err := os.Stat(filepath.Join(paths[0], n)); err != nil {

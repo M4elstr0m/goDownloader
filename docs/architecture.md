@@ -70,3 +70,9 @@ Measured with `go test ./engine -bench 5000` (5,000 queued links) and the headle
 - `find` by id is a map lookup, rebuilt only when links are added or removed (a bulk edit of 5,000 links went from 12 ms to 0.1 ms).
 - Progress events skip the notification, automation and keep-awake checks (they only matter when a state changes), and the window repaints progress at most four times a second.
 - Tables patch only the rows whose markup changed and are rebuilt only when rows are added, removed, reordered or the header changes.
+
+## Session only statistics
+The Network panel keeps its records (peak, record per host, drops, averages), its samples, the per day history and the speed test results in memory only. Nothing is written to disk and everything is gone when the program closes; "Reset records" clears all of it, including the host list, the history and the speed test results (`Service.ResetHistory`, `SpeedtestClear`).
+
+## Keyboard and clipboard
+Enter confirms a dialog from any one line field (Ctrl+Enter in the big Add New Links text box, Shift+Enter or a multi line box keeps the new line); the default button of a dialog carries `data-default`. Up, Down, Home and End move the selection in the Downloads and Links tables, with Shift to extend it. Add New Links fills itself with the links found in the clipboard (read by the program in the desktop window, by the browser in web mode).

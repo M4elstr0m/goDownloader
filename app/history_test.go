@@ -31,8 +31,12 @@ func TestHistoryKeepsBytesPerDayAndHostWithoutGaps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := svc2.historyAt(5, now); got.Total != 1700 {
-		t.Fatalf("history must survive a restart: %+v", got)
+	if got := svc2.historyAt(5, now); got.Total != 0 {
+		t.Fatalf("the history belongs to the running session only: %+v", got)
+	}
+	svc.ResetHistory()
+	if got := svc.historyAt(5, now); got.Total != 0 || len(got.Hosts) != 0 {
+		t.Fatalf("reset must clear everything: %+v", got)
 	}
 }
 

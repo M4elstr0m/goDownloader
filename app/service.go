@@ -50,6 +50,7 @@ type FolderPicker func(current string) (string, error)
 type Capabilities struct {
 	PickFolder bool `json:"pickFolder"`
 	Frameless  bool `json:"frameless"`
+	PickFile   bool `json:"pickFile"`
 	Hooks      bool `json:"hooks"`
 	FFmpeg     bool `json:"ffmpeg"`
 }
@@ -57,6 +58,8 @@ type Capabilities struct {
 type Service struct {
 	Version              string
 	themeDir             string
+	filePicker           FilePicker
+	clipRead             func() (string, bool)
 	picker               FolderPicker
 	upd                  *updater.Client
 	notify               func(title, body string)
@@ -334,7 +337,6 @@ func (s *Service) Stop() { s.eng.StopAll() }
 
 func (s *Service) Flush() {
 	s.eng.Flush()
-	s.flushHistory()
 }
 
 func (s *Service) TogglePause() bool { return s.eng.TogglePause() }
@@ -460,7 +462,7 @@ func (s *Service) SetFrameless(v bool) {
 func (s *Service) Capabilities() Capabilities {
 	s.cfgMu.Lock()
 	defer s.cfgMu.Unlock()
-	return Capabilities{PickFolder: s.picker != nil, Frameless: s.frameless, Hooks: s.isDesktop(), FFmpeg: s.eng.HasFFmpeg()}
+	return Capabilities{PickFolder: s.picker != nil, PickFile: s.filePicker != nil, Frameless: s.frameless, Hooks: s.isDesktop(), FFmpeg: s.eng.HasFFmpeg()}
 }
 
 func (s *Service) PickFolder(current string) (string, error) {
