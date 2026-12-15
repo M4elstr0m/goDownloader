@@ -27,8 +27,8 @@
 }
 @keyframes nw-blink { 50% { opacity: 0; } }
 @keyframes nw-scan { to { transform: translateY(115vh); } }
-@keyframes nw-flick { 0%, 60% { opacity: .55; } }
-@keyframes nw-boot { 0% { opacity: 0; } 30% { opacity: .8; } 45% { opacity: .2; } 60% { opacity: 1; } }
+@keyframes nw-on { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes nw-fade { from { opacity: 0; } }
 body::before { content: ""; position: fixed; inset: 0; z-index: 900; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px); }
 button, .menu-title, .tab, th, h2, h3, #titlebar .title, .dialog-actions { text-transform: uppercase; letter-spacing: .08em; }
 #titlebar { background: #ffb000; border-bottom: 2px solid #0a0700; }
@@ -69,9 +69,8 @@ input:focus, select:focus, textarea:focus { border-color: #ffb000; }
 @media (prefers-reduced-motion: no-preference) {
   body::after { content: ""; position: fixed; left: 0; right: 0; top: -140px; height: 140px; z-index: 901; pointer-events: none; background: linear-gradient(transparent, rgba(255, 176, 0, .07), transparent); animation: nw-scan 9s linear infinite; }
   #titlebar .title::after { animation: nw-blink 1.1s steps(1) infinite; }
-  button:hover:not(:disabled), .menu-title:hover { animation: nw-flick .2s steps(2); }
-  .panel.active, dialog[open] { animation: nw-boot .35s steps(14) both; }
-  .menu { animation: nw-boot .18s steps(8) both; }
+  .panel.active { animation: nw-on .28s linear; }
+  dialog[open], .menu { animation: nw-fade .12s linear; }
 }
 .g-grid { stroke-dasharray: 2 4; }
 .g-card, .g-box { border: 1px dashed #ffb000; }

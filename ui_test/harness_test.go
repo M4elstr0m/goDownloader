@@ -199,7 +199,7 @@ func sel(id string) string { return fmt.Sprintf(`[data-testid="%s"]`, id) }
 
 func (p *page) click(id string) {
 	p.t.Helper()
-	p.waitJS(fmt.Sprintf(`document.querySelector('%s') && !document.querySelector('%s').disabled`, sel(id), sel(id)))
+	p.waitJS(fmt.Sprintf(`document.querySelector('%s') && !document.querySelector('%s').disabled && !document.getAnimations().some((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity && a.playState === 'running')`, sel(id), sel(id)))
 	p.run(chromedp.Click(sel(id)))
 }
 
