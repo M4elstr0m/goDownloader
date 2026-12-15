@@ -301,3 +301,6 @@ dialog { border-radius: calc(var(--radius-2) + 4px); }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-text-muted) 40%, transparent); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--color-text-muted) 65%, transparent); background-clip: padding-box; }
+
+.settings-nav .cat:not(.unavailable):hover { background: var(--color-row-hover); }
+.settings-nav .cat.active, .settings-nav .cat.active:hover { --color-icon: var(--color-header-text); --color-icon-accent: var(--color-header-text); --color-icon-danger: var(--color-header-text); --color-icon-ok: var(--color-header-text); --color-icon-paper: transparent; --color-icon-folder: var(--color-header-text); --color-icon-folder-stroke: var(--color-header-text); }

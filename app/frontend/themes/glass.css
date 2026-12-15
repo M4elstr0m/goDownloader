@@ -8,7 +8,7 @@
   --font-size: 13px; --font-size-small: 11px; --font-size-title: 14px;
   --radius-1: 10px; --radius-2: 14px;
   --titlebar-height: 38px; --row-height: 30px; --header-height: 30px;
-  --glass: rgba(255, 255, 255, .5); --glass-strong: rgba(255, 255, 255, .72); --glass-soft: rgba(255, 255, 255, .34); --glass-edge: rgba(255, 255, 255, .78); --glass-line: rgba(15, 23, 42, .1);
+  --glass: rgba(255, 255, 255, .62); --glass-strong: rgba(255, 255, 255, .8); --glass-soft: rgba(255, 255, 255, .34); --glass-list: rgba(255, 255, 255, .16); --glass-edge: rgba(255, 255, 255, .78); --glass-line: rgba(15, 23, 42, .1);
   --glass-blur: blur(26px) saturate(180%);
   --color-window: #e2e8f0; --color-surface: #eef2f7; --color-surface-alt: #e2e8f0;
   --color-header: #dbe3ee; --color-header-text: #0f172a;
@@ -33,7 +33,10 @@ html[data-theme="glass"] body { background: rgba(255, 255, 255, .12); border-rad
 #menubar { z-index: 60; }
 #titlebar, #menubar, #toolbar, #tabs, .bottombar, #statusbar { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-color: var(--glass-line); }
 #titlebar { background: var(--glass-strong); color: var(--color-header-text); border-bottom: 1px solid var(--glass-line); }
-.panel, .settings-body, .overview, .settings-nav, .views, .table-wrap { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.settings-body, .overview, .settings-nav { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.panel { background: transparent; }
+.table-wrap, .views { background: var(--glass-list); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+td { text-shadow: 0 0 4px rgba(255, 255, 255, .75); }
 table { background: transparent; }
 .panel, .settings-body, .overview { border: 1px solid var(--glass-edge); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 8px 28px rgba(15, 23, 42, .14); }
 #main { background: transparent; border-color: transparent; }
