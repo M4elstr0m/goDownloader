@@ -177,7 +177,7 @@ function renderTable(tab, cols, list) {
     if (collapsed) continue;
     for (const l of visible) {
       const c = cells(tab, l);
-      let row = `<tr class="row link ${isSelected(l) ? "selected" : ""}" data-id="${l.id}" data-testid="row-${l.id}" data-state="${l.state}" data-priority="${l.priority || 0}" ${l.disabled ? 'data-disabled="1"' : ""}>`;
+      let row = `<tr class="row link ${isSelected(l) ? "selected" : ""}" ${tab === "grabber" ? 'draggable="true"' : ""} data-id="${l.id}" data-testid="row-${l.id}" data-state="${l.state}" data-priority="${l.priority || 0}" ${l.disabled ? 'data-disabled="1"' : ""}>`;
       const tips = tooltips(l);
       cols.forEach(([k]) => {
         const cls = (k === "status" ? statusClass(l) : "") + (["size", "speed", "loaded"].includes(k) ? " num" : "") + (k === "name" ? " name" : "");
@@ -254,7 +254,8 @@ function bottomBar(tab) {
     tab === "downloads"
       ? `<select data-testid="downloads-filter"><option value="all" ${f.mode === "all" ? "selected" : ""}>All Downloads</option><option value="running" ${f.mode === "running" ? "selected" : ""}>Running Downloads</option><option value="finished" ${f.mode === "finished" ? "selected" : ""}>Finished Downloads</option><option value="failed" ${f.mode === "failed" ? "selected" : ""}>Failed Downloads</option></select>`
       : `<button data-testid="grabber-start-all" ${linksIn("grabber").some((l) => l.online) ? "" : "disabled"}>${icon("play")}Start all Downloads</button>`;
-  return `<button data-testid="${tab}-add">${icon("add")}Add New Links</button>${sel}<input type="text" data-testid="${tab}-search" placeholder="Please enter the file name you are looking for..." value="${esc(f.text)}">${mode}`;
+  const group = tab === "grabber" ? `<button data-testid="grabber-group" title="${esc(t("Put the selected links into one package (Ctrl+G), or drag them onto a package"))}" ${selectedIds().length ? "" : "disabled"}>${icon("package")}${t("New package")}</button>` : "";
+  return `<button data-testid="${tab}-add">${icon("add")}Add New Links</button>${group}${sel}<input type="text" data-testid="${tab}-search" placeholder="Please enter the file name you are looking for..." value="${esc(f.text)}">${mode}`;
 }
 
 function renderViews() {
@@ -357,6 +358,35 @@ function visibleIds(tab) {
 export function initTables(handlers) {
   for (const tab of ["downloads", "grabber"]) {
     const panel = $(`panel-${tab}`);
+    panel.addEventListener("mousedown", (e) => {
+      if ((e.shiftKey || e.ctrlKey || e.metaKey) && e.target.closest("tr.row") && !e.target.closest("select, input, button, textarea")) {
+        e.preventDefault();
+        getSelection()?.removeAllRanges();
+      }
+    });
+    if (tab === "grabber") {
+      panel.addEventListener("dragstart", (e) => {
+        const row = e.target.closest?.("tr.link");
+        if (!row) return;
+        if (!rowSelected(row)) selectRow(tab, row, {});
+        e.dataTransfer?.setData("text/plain", "godl-links");
+      });
+      const target = (e) => e.target.closest?.("tr.package");
+      panel.addEventListener("dragover", (e) => {
+        if (!target(e)) return;
+        e.preventDefault();
+        for (const r of panel.querySelectorAll("tr.drop")) r.classList.remove("drop");
+        target(e).classList.add("drop");
+      });
+      panel.addEventListener("dragleave", (e) => target(e)?.classList.remove("drop"));
+      panel.addEventListener("drop", (e) => {
+        const row = target(e);
+        if (!row) return;
+        e.preventDefault();
+        row.classList.remove("drop");
+        handlers.moveToPackage(row.dataset.pkg);
+      });
+    }
     panel.addEventListener("click", (e) => {
       const th = e.target.closest("th[data-col]");
       if (th && !e.target.closest(".th-resize")) {
@@ -379,6 +409,7 @@ export function initTables(handlers) {
       const btn = e.target.closest("button");
       if (btn?.dataset.testid === `${tab}-add`) handlers.openAdd();
       if (btn?.dataset.testid === "grabber-start-all") handlers.startAllGrabbed();
+      if (btn?.dataset.testid === "grabber-group") handlers.groupSelected();
     });
     panel.addEventListener("change", async (e) => {
       const sel = e.target.closest("select[data-variant]");

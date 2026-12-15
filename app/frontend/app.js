@@ -588,39 +588,63 @@ async function submitAdd() {
   }
 }
 
-// Media pages come with several sizes: ask which one to keep as soon as the links are added.
+// Media pages come with several streams: first ask what to keep (video and audio, audio only, video only), then the size.
+async function askDialog(dlg, ok, cancel) {
+  return new Promise((resolve) => {
+    const done = (v) => {
+      dlg.close();
+      ok.onclick = cancel.onclick = null;
+      resolve(v);
+    };
+    ok.onclick = () => done(true);
+    cancel.onclick = () => done(false);
+    dlg.showModal();
+  });
+}
+
 async function offerQuality(links) {
   if (store.settings.skipQualityPrompt) return;
   const media = links.filter((l) => ["muxed", "video", "audio"].includes(l.kind));
   const heights = [...new Set(media.filter((l) => l.kind !== "audio" && l.height > 0).map((l) => l.height))].sort((a, b) => b - a);
   const kinds = new Set(media.map((l) => l.kind));
-  if (heights.length < 2 && !(kinds.has("audio") && kinds.has("video"))) return;
+  const asksKeep = kinds.has("audio") && (kinds.has("video") || kinds.has("muxed"));
+  if (heights.length < 2 && !asksKeep) return;
   const ids = media.map((l) => l.id);
-  const sel = $("qualitySelect");
-  sel.innerHTML = [`<option value="best">${t("Best available")} (${heights[0] || "?"}p)</option>`, ...heights.map((h) => `<option value="${h}">${h}p</option>`), `<option value="worst">${t("Lowest")} (${heights[heights.length - 1] || "?"}p)</option>`].join("");
-  const fmt = [["keep", t("As offered")]];
-  if (kinds.has("muxed")) fmt.push(["muxed", t("Video with sound, one file")]);
-  if (kinds.has("audio")) fmt.push(["audio", t("Audio only")]);
-  if (kinds.has("video") || kinds.has("muxed")) fmt.push(["video", t("Video only")]);
-  if (kinds.has("video") && kinds.has("audio")) fmt.push(["merge", store.caps.ffmpeg ? t("Best video and audio, merged") : t("Best video and audio, merged (needs ffmpeg)")]);
-  $("qualityFormat").innerHTML = fmt.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
-  $("qualityInfo").textContent = t("{n} sizes found. You can change this later from the right click menu.", { n: heights.length || 1 });
-  $("qualitySkip").checked = false;
-  const dlg = $("qualityDialog");
-  const answer = await new Promise((resolve) => {
-    const done = (v) => {
-      dlg.close();
-      $("qualityOk").onclick = $("qualityCancel").onclick = null;
-      resolve(v);
-    };
-    $("qualityOk").onclick = () => done(true);
-    $("qualityCancel").onclick = () => done(false);
-    dlg.showModal();
-  });
-  if ($("qualitySkip").checked) await saveSettings({ skipQualityPrompt: true });
-  if (!answer) return;
   try {
-    if ($("qualityFormat").value !== "keep") await call("SetMediaMode", ids, $("qualityFormat").value);
+    let keep = "";
+    if (asksKeep) {
+      $("keepBoth").checked = true;
+      $("keepVideo").closest("label").hidden = !(kinds.has("video") || kinds.has("muxed"));
+      $("keepInfo").textContent = t("This page offers {n} streams.", { n: media.length });
+      $("keepSkip").checked = false;
+      const answer = await askDialog($("keepDialog"), $("keepOk"), $("keepCancel"));
+      if ($("keepSkip").checked) await saveSettings({ skipQualityPrompt: true });
+      if (!answer) return;
+      keep = document.querySelector('input[name="keep"]:checked').value;
+      if (keep === "audio") {
+        await call("SetMediaMode", ids, "audio");
+        return;
+      }
+      const both = kinds.has("video") && kinds.has("audio") && store.caps.ffmpeg ? "merge" : kinds.has("muxed") ? "muxed" : "";
+      const mode = keep === "video" ? "video" : both;
+      if (mode) await call("SetMediaMode", ids, mode);
+    }
+    if (heights.length < 2) return;
+    const sel = $("qualitySelect");
+    sel.innerHTML = [`<option value="best">${t("Best available")} (${heights[0] || "?"}p)</option>`, ...heights.map((h) => `<option value="${h}">${h}p</option>`), `<option value="worst">${t("Lowest")} (${heights[heights.length - 1] || "?"}p)</option>`].join("");
+    const fmt = [["keep", t("As offered")]];
+    if (kinds.has("muxed")) fmt.push(["muxed", t("Video with sound, one file")]);
+    if (kinds.has("audio")) fmt.push(["audio", t("Audio only")]);
+    if (kinds.has("video") || kinds.has("muxed")) fmt.push(["video", t("Video only")]);
+    if (kinds.has("video") && kinds.has("audio")) fmt.push(["merge", store.caps.ffmpeg ? t("Best video and audio, merged") : t("Best video and audio, merged (needs ffmpeg)")]);
+    $("qualityFormat").innerHTML = fmt.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
+    $("qualityFormatRow").hidden = asksKeep;
+    $("qualityInfo").textContent = t("{n} sizes found. You can change this later from the right click menu.", { n: heights.length || 1 });
+    $("qualitySkip").checked = false;
+    const answer = await askDialog($("qualityDialog"), $("qualityOk"), $("qualityCancel"));
+    if ($("qualitySkip").checked) await saveSettings({ skipQualityPrompt: true });
+    if (!answer) return;
+    if (!asksKeep && $("qualityFormat").value !== "keep") await call("SetMediaMode", ids, $("qualityFormat").value);
     await call("SetMediaQuality", ids, sel.value);
   } catch (e) {
     err(e);
@@ -793,7 +817,25 @@ initMenubar();
 renderToolbar();
 initTabs();
 initGraphEvents($("panel-graph"));
-initTables({ openAdd, startAllGrabbed, contextMenu: showContext });
+async function moveToPackage(name) {
+  const ids = getSelected();
+  if (!ids.length) return;
+  try {
+    await call("SetPackage", ids, name);
+  } catch (e) {
+    err(e);
+  }
+}
+
+async function groupSelected() {
+  const ids = getSelected();
+  if (!ids.length) return;
+  const first = [...store.links.values()].find((l) => l.id === ids[0]);
+  const name = await promptDialog("New package", "Package name for the selected links", ids.length > 1 ? "" : first ? first.package : "");
+  if (name !== null && name.trim()) await moveToPackage(name);
+}
+
+initTables({ openAdd, startAllGrabbed, groupSelected, moveToPackage, contextMenu: showContext });
 initSettings();
 subscribe(() => {
   $("addBrowse").hidden = !store.caps.pickFolder;
@@ -837,6 +879,10 @@ document.addEventListener("keydown", (e) => {
       main.click();
       return;
     }
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "g" && currentTab() === "grabber" && !document.querySelector("dialog[open]")) {
+    e.preventDefault();
+    groupSelected();
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
     e.preventDefault();

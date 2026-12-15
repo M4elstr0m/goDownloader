@@ -71,11 +71,24 @@
     </div>
   </dialog>
 
+  <dialog id="keepDialog" data-testid="keep-dialog">
+    <h2>What do you want to keep?</h2>
+    <p id="keepInfo" class="hint"></p>
+    <label class="with-check"><input type="radio" name="keep" value="both" id="keepBoth" data-testid="keep-both" checked>Video and audio</label>
+    <label class="with-check"><input type="radio" name="keep" value="audio" id="keepAudio" data-testid="keep-audio">Audio only</label>
+    <label class="with-check"><input type="radio" name="keep" value="video" id="keepVideo" data-testid="keep-video">Video only (no sound)</label>
+    <label class="with-check"><input type="checkbox" id="keepSkip" data-testid="keep-skip">Do not ask again (the Media format entry of the right click menu stays available)</label>
+    <div class="dialog-actions">
+      <button id="keepCancel" data-testid="keep-cancel">Keep the defaults</button>
+      <button id="keepOk" data-default data-testid="keep-ok">OK</button>
+    </div>
+  </dialog>
+
   <dialog id="qualityDialog" data-testid="quality-dialog">
     <h2>Choose the quality</h2>
     <p id="qualityInfo" class="hint"></p>
     <label class="field"><span>Quality</span><select id="qualitySelect" data-testid="quality-select"></select></label>
-    <label class="field"><span>Content</span><select id="qualityFormat" data-testid="quality-format"></select></label>
+    <label class="field" id="qualityFormatRow"><span>Content</span><select id="qualityFormat" data-testid="quality-format"></select></label>
     <label class="with-check"><input type="checkbox" id="qualitySkip" data-testid="quality-skip">Do not ask again (the Quality and Media format entries of the right click menu stay available)</label>
     <div class="dialog-actions">
       <button id="qualityCancel" data-testid="quality-cancel">Keep the defaults</button>

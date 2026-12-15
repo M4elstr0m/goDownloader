@@ -483,5 +483,13 @@
  "Extraction finished.": "Распаковка завершена.",
  "File decrypted.": "Файл расшифрован.",
  "File encrypted.": "Файл зашифрован.",
- "{n} of {total} online.": "В сети: {n} из {total}."
+ "{n} of {total} online.": "В сети: {n} из {total}.",
+ "Do not ask again (the Media format entry of the right click menu stays available)": "Больше не спрашивать (пункт «Формат медиа» в контекстном меню останется доступным)",
+ "New package": "Новый пакет",
+ "Package name for the selected links": "Имя пакета для выбранных ссылок",
+ "Put the selected links into one package (Ctrl+G), or drag them onto a package": "Поместить выбранные ссылки в один пакет (Ctrl+G) или перетащить их на пакет",
+ "This page offers {n} streams.": "Эта страница предлагает потоков: {n}.",
+ "Video and audio": "Видео и аудио",
+ "Video only (no sound)": "Только видео (без звука)",
+ "What do you want to keep?": "Что вы хотите сохранить?"
 }

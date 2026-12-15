@@ -483,5 +483,13 @@
  "Extraction finished.": "解压完成。",
  "File decrypted.": "文件已解密。",
  "File encrypted.": "文件已加密。",
- "{n} of {total} online.": "{total} 个中有 {n} 个在线。"
+ "{n} of {total} online.": "{total} 个中有 {n} 个在线。",
+ "Do not ask again (the Media format entry of the right click menu stays available)": "不再询问（右键菜单中的“媒体格式”仍然可用）",
+ "New package": "新建包",
+ "Package name for the selected links": "所选链接的包名称",
+ "Put the selected links into one package (Ctrl+G), or drag them onto a package": "将所选链接放入同一个包（Ctrl+G），或将其拖到某个包上",
+ "This page offers {n} streams.": "此页面提供 {n} 个流。",
+ "Video and audio": "视频和音频",
+ "Video only (no sound)": "仅视频（无声音）",
+ "What do you want to keep?": "您想保留什么？"
 }
