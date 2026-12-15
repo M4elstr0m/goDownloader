@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 
+	"godownloader/browser"
 	"godownloader/plugin"
 )
 
@@ -116,8 +117,9 @@ func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugi
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "godownloader/0.1")
-	req.Header.Set("Accept", "text/html")
+	for k, vs := range browser.NavigationHeaders() {
+		req.Header[k] = vs
+	}
 	resp, err := c.Do(req)
 	if err != nil {
 		return nil, err

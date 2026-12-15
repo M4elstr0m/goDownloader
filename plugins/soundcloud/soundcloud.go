@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"godownloader/browser"
 	"godownloader/plugin"
 )
 
@@ -65,7 +66,7 @@ func (h *Hoster) get(ctx context.Context, c *http.Client, endpoint string, out a
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "godownloader/0.1")
+	req.Header.Set("User-Agent", browser.ChromeUA)
 	resp, err := c.Do(req)
 	if err != nil {
 		return err
