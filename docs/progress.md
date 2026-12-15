@@ -1,7 +1,7 @@
 # Progress
 
-## After v0.1.0 (2026-12-15), prepared for v0.1.1, not released
-State: v0.1.0 is published; everything below is merged to `main` but no release was made (`docs/release-notes/v0.1.1.md` is the draft, `just release v0.1.1` needs the maintainer's go-ahead).
+## v0.2.0 (2026-12-15)
+State: v0.2.0 is released from `main` (`docs/release-notes/v0.2.0.md`).
 - Glass is a light, see-through theme (the GTK window is made transparent, verified in the real WebKit window under a compositor), every theme was modernised, Inter and the themed fonts are bundled (`app/frontend/fonts`).
 - Column headers can be resized (double click a divider to reset), YouTube playlists with a Media format menu (audio only, video only, merged with ffmpeg).
 - Password encryption with the age format (`vault`, menu, `godownloader encrypt` and `decrypt`), cookies per host and a clear message for browser checks.

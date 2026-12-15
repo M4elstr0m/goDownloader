@@ -1,12 +1,12 @@
 # Roadmap
 
 ## Released
-0.1.0 is published. 0.1.1 is prepared (`docs/release-notes/v0.1.1.md`) and not yet released.
+0.1.0 and 0.2.0 are published (`docs/release-notes/v0.2.0.md`). The showcase site below moves to the next release.
 
 ## Still open from 0.1.0
 Real runs of the Windows and macOS packages (`scripts/smoke-windows.ps1`, `scripts/smoke-unix.sh`), decision on translation review. See `docs/release.md`.
 
-## Ideas for 0.2.0 (not started)
+## Ideas for the next release (not started)
 Theme: be easy to find, install and extend.
 
 **Showcase site on GitHub Pages** (static files only, published from a branch or the `docs/` folder with `.nojekyll`; the maintainer's Actions are blocked, so no workflow may be needed, to be verified when set up)
