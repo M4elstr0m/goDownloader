@@ -48,6 +48,13 @@ func registerDesktopEntry(dataHome string) (changed bool, err error) {
 		}
 		changed = true
 	}
+	svg := filepath.Join(dataHome, "icons", "hicolor", "scalable", "apps", appID+".svg")
+	if cur, err := os.ReadFile(svg); err == nil && string(cur) != string(godownloader.IconSVG) {
+		// install.sh of an older version put its logo here, and a scalable icon wins over the PNG.
+		if err := os.WriteFile(svg, godownloader.IconSVG, 0o644); err == nil {
+			changed = true
+		}
+	}
 	want := desktopEntry(exe)
 	if cur, err := os.ReadFile(entry); err == nil && string(cur) == want {
 		return changed, nil

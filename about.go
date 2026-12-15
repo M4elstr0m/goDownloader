@@ -5,6 +5,9 @@ import _ "embed"
 //go:embed assets/godownloader.png
 var Icon []byte
 
+//go:embed assets/godownloader.svg
+var IconSVG []byte
+
 //go:embed DISCLAIMER.md
 var Disclaimer string
 

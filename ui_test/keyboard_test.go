@@ -86,10 +86,29 @@ func TestToolsMenuEncryptsAndDecryptsAnyFile(t *testing.T) {
 	p.click("menu-title-Tools")
 	p.click("menu-Tools-Decrypt-a-File-")
 	p.waitJS(`document.querySelector('[data-testid=vault-dialog]').open && document.querySelector('#vaultAgainRow').hidden`)
+	var rows []float64
+	p.eval(`['#vaultAgainRow', '#vaultDeleteRow'].map((s) => document.querySelector(s).getBoundingClientRect().height)`, &rows)
+	if rows[0] != 0 || rows[1] != 0 {
+		t.Fatalf("decrypting asks for the password once: the second password row must not be visible: %v", rows)
+	}
 	p.setValue("vault-path", enc)
 	p.setValue("vault-pass", "a long password")
 	p.click("vault-ok")
 	p.waitJS(`document.querySelector('[data-testid=vault-result]').innerText.includes('holiday.mp4')`)
+	var look struct {
+		Colour string  `json:"c"`
+		Size   float64 `json:"s"`
+		Toast  bool    `json:"t"`
+	}
+	p.eval(`({c: getComputedStyle(document.querySelector('[data-testid=vault-result]')).color, s: parseFloat(getComputedStyle(document.querySelector('[data-testid=vault-result]')).fontSize), t: !!document.querySelector('dialog[open] [data-testid=toast-ok]')})`, &look)
+	if look.Size < 16 || !look.Toast || look.Colour == "" {
+		t.Fatalf("a success must be big, green and announced by a toast: %+v", look)
+	}
+	var normal string
+	p.eval(`getComputedStyle(document.querySelector('[data-testid=vault-dialog] h2')).color`, &normal)
+	if normal == look.Colour {
+		t.Fatalf("the success text must not have the colour of normal text: %s", look.Colour)
+	}
 	if b, _ := os.ReadFile(plain); string(b) != "a video" {
 		t.Fatalf("the original name and content must come back: %q", b)
 	}
