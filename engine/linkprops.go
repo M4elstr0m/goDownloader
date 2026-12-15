@@ -168,6 +168,7 @@ func (e *Engine) Recheck(ctx context.Context, ids []int) int {
 	forEachLimited(len(targets), resolveWorkers, func(i int) {
 		t := targets[i]
 		o := e.resolveOne(ctx, t.url, 0)
+		e.fillSizes(ctx, []grabOutcome{o})
 		var found *grabItem
 		var firstErr error
 		for i := range o.items {

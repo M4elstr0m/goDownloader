@@ -450,5 +450,11 @@
  "Best available": "Meilleure disponible",
  "Lowest": "La plus basse",
  "Media pages: only one link with the best quality (otherwise every format is offered and the Media format and Quality menus choose)": "Pages média : un seul lien avec la meilleure qualité (sinon tous les formats sont proposés et les menus Format du média et Qualité permettent de choisir)",
- "Quality": "Qualité"
+ "Quality": "Qualité",
+ "As offered": "Comme proposé",
+ "Choose the quality": "Choisissez la qualité",
+ "Content": "Contenu",
+ "Do not ask again (the Quality and Media format entries of the right click menu stay available)": "Ne plus demander (les entrées Qualité et Format du média du menu contextuel restent disponibles)",
+ "Keep the defaults": "Garder les valeurs par défaut",
+ "{n} sizes found. You can change this later from the right click menu.": "{n} tailles trouvées. Vous pourrez changer plus tard depuis le menu contextuel."
 }

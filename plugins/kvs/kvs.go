@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -39,10 +40,10 @@ var (
 	// {"name":[0,"720p"],...,"src":[0,"https://...720p.mp4?..."]}.
 	// Match after HTML-unescaping the page; [^}] ensures we stay inside one object.
 	rscVideoRe = regexp.MustCompile(`"name":\[0,"([^"]+)"\][^}]{0,300}"src":\[0,"(https?://[^"]+(?:mp4|m3u8|flv)[^"]*)"\]`)
-	ogTitle     = regexp.MustCompile(`(?i)<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']`)
-	titleTag    = regexp.MustCompile(`(?is)<title>\s*([^<]+?)\s*</title>`)
-	digitsOnly  = regexp.MustCompile(`^\d+$`)
-	px          = regexp.MustCompile(`^(\d+)`)
+	ogTitle    = regexp.MustCompile(`(?i)<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']`)
+	titleTag   = regexp.MustCompile(`(?is)<title>\s*([^<]+?)\s*</title>`)
+	digitsOnly = regexp.MustCompile(`^\d+$`)
+	px         = regexp.MustCompile(`^(\d+)`)
 )
 
 type Hoster struct {
@@ -190,20 +191,36 @@ func validDirect(u string) bool {
 	return strings.Contains(l, "/get_file/") || strings.Contains(l, ".mp4") || strings.Contains(l, ".m3u8") || strings.Contains(l, ".flv")
 }
 
+type Candidate struct {
+	URL     string
+	Quality int
+}
+
 func FindVideoURL(page string) (string, error) {
+	c, err := FindVideoURLs(page)
+	if err != nil {
+		return "", err
+	}
+	return c[0].URL, nil
+}
+
+// FindVideoURLs lists every quality the page offers, best first.
+func FindVideoURLs(page string) ([]Candidate, error) {
 	license := ""
 	if m := licenseRe.FindStringSubmatch(page); m != nil {
 		license = m[1]
 	}
-	best, bestQ := "", -1
+	var cands []Candidate
+	seen := map[string]bool{}
 	consider := func(raw string, q int) {
 		raw = html.UnescapeString(raw)
 		u, err := DecryptURL(raw, license)
 		if err != nil || !validDirect(u) {
 			return
 		}
-		if q > bestQ {
-			best, bestQ = u, q
+		if !seen[u] {
+			seen[u] = true
+			cands = append(cands, Candidate{u, q})
 		}
 	}
 	if src := sourcesRe.FindStringSubmatch(page); src != nil {
@@ -218,27 +235,28 @@ func FindVideoURL(page string) (string, error) {
 			consider(m[1], qualityOf(t[2]))
 		}
 	}
-	if best == "" {
+	if len(cands) == 0 {
 		for _, m := range functionURL.FindAllStringSubmatch(page, -1) {
 			consider(m[1], 0)
 		}
 	}
-	if best == "" {
+	if len(cands) == 0 {
 		if m := plainURLRe.FindStringSubmatch(page); m != nil {
 			consider(m[2], 0)
 		}
 	}
 	// RSC/Astro layout: video URLs are HTML-entity-encoded JSON objects.
 	// HTML-unescape and pick the highest quality "src" entry.
-	if best == "" {
+	if len(cands) == 0 {
 		for _, m := range rscVideoRe.FindAllStringSubmatch(html.UnescapeString(page), -1) {
 			consider(m[2], qualityOf(m[1]))
 		}
 	}
-	if best == "" {
-		return "", errors.New("no video URL found on the page (layout not supported or login required)")
+	if len(cands) == 0 {
+		return nil, errors.New("no video URL found on the page (layout not supported or login required)")
 	}
-	return best, nil
+	sort.SliceStable(cands, func(i, j int) bool { return cands[i].Quality > cands[j].Quality })
+	return cands, nil
 }
 
 func pageTitle(page string) string {
@@ -311,19 +329,81 @@ func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plug
 	}}, nil
 }
 
+// Expand offers every quality of the page as its own link, best first, so the quality can be chosen.
+func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
+	if !plugin.WantsAllStreams(ctx) {
+		return nil, nil
+	}
+	page, err := h.fetch(ctx, c, u)
+	if err != nil {
+		return nil, err
+	}
+	cands, err := FindVideoURLs(page)
+	if err != nil {
+		return nil, err
+	}
+	known := 0
+	for _, c := range cands {
+		if c.Quality > 0 {
+			known++
+		}
+	}
+	if len(cands) < 2 || known < 2 {
+		return nil, nil
+	}
+	title := plugin.Sanitize(pageTitle(page))
+	if title == "" {
+		title = strings.Trim(strings.ReplaceAll(u.Path, "/", "_"), "_")
+	}
+	exp := &plugin.Expansion{Package: title}
+	for i, cand := range cands {
+		ext := ".mp4"
+		if strings.Contains(strings.ToLower(cand.URL), ".m3u8") {
+			ext = ".ts"
+		}
+		exp.Items = append(exp.Items, &plugin.Resolved{
+			Source: u.String() + "#q=" + strconv.Itoa(cand.Quality), Name: plugin.Sanitize(fmt.Sprintf("%s [%dp]%s", title, cand.Quality, ext)), Size: -1, URL: cand.URL,
+			Kind: plugin.KindMuxed, Group: u.Path, Height: cand.Quality, Disabled: i > 0,
+			Header: http.Header{
+				"Referer":         {u.String()},
+				"User-Agent":      {browser.ChromeUA},
+				"Accept":          {"*/*"},
+				"Accept-Language": {"en-US,en;q=0.9"},
+				"Sec-Fetch-Mode":  {"no-cors"},
+				"Sec-Fetch-Dest":  {"video"},
+				"Sec-Fetch-Site":  {"same-origin"},
+			},
+		})
+	}
+	return exp, nil
+}
+
 func (h *Hoster) Link(ctx context.Context, c *http.Client, source *url.URL, r *plugin.Resolved) (*plugin.Resolved, error) {
 	page, err := h.fetch(ctx, c, source)
 	if err != nil {
 		return nil, err
 	}
-	video, err := FindVideoURL(page)
+	cands, err := FindVideoURLs(page)
 	if err != nil {
 		return nil, err
 	}
+	video := cands[0].URL
+	if want, ok := strings.CutPrefix(source.Fragment, "q="); ok {
+		if q, err := strconv.Atoi(want); err == nil {
+			for _, c := range cands {
+				if c.Quality == q {
+					video = c.URL
+					break
+				}
+			}
+		}
+	}
+	page0 := *source
+	page0.Fragment = ""
 	out := *r
 	out.URL = video
 	out.Header = http.Header{
-		"Referer":         {source.String()},
+		"Referer":         {page0.String()},
 		"User-Agent":      {browser.ChromeUA},
 		"Accept":          {"*/*"},
 		"Accept-Language": {"en-US,en;q=0.9"},

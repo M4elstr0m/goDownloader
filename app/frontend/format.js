@@ -61,3 +61,24 @@ export function fileType(name) {
   for (const [k, list] of Object.entries(types)) if (list.includes(ext)) return k;
   return "Other";
 }
+
+const iconByExt = {
+  "x-video": ["mp4", "mkv", "avi", "mov", "webm", "wmv", "m4v", "flv", "mpg", "mpeg", "ts", "3gp"],
+  "k-audio": ["mp3", "flac", "ogg", "oga", "opus", "wav", "m4a", "aac", "wma", "mid"],
+  "k-image": ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "tiff", "tif", "ico", "heic", "avif"],
+  "x-archive": ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst", "cab", "z01", "r00", "001"],
+  "x-doc": ["pdf", "txt", "md", "doc", "docx", "odt", "rtf", "epub", "mobi", "xls", "xlsx", "ppt", "pptx", "csv", "nfo"],
+  "x-code": ["js", "ts", "py", "go", "rs", "c", "h", "cpp", "java", "json", "xml", "html", "css", "sh", "yml", "yaml", "toml"],
+  "x-disc": ["iso", "img", "bin", "cue", "dmg", "nrg", "mdf"],
+  "x-app": ["exe", "msi", "deb", "rpm", "appimage", "apk", "pkg", "bat", "run"],
+  "x-font": ["ttf", "otf", "woff", "woff2"],
+  "k-subtitle": ["srt", "vtt", "ass", "ssa", "sub"],
+};
+
+// The icon of a link follows its extension (streams of a media page keep the icon of their kind).
+export function iconForName(name, kind) {
+  if (kind) return `k-${kind}`;
+  const ext = (String(name).split(".").pop() || "").toLowerCase();
+  for (const [icon, list] of Object.entries(iconByExt)) if (list.includes(ext)) return icon;
+  return "file";
+}
