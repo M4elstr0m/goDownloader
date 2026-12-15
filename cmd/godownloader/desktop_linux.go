@@ -25,6 +25,11 @@ func quoteExec(p string) string {
 }
 
 // Wayland has no per-window icon: the shell finds it through a desktop file named after the app id.
+// A binary from `go run` or `go test` lives in a throw-away directory and must never become the start menu entry.
+func temporaryBuild(exe string) bool {
+	return strings.Contains(exe, string(filepath.Separator)+"go-build") || strings.HasPrefix(exe, os.TempDir()+string(filepath.Separator))
+}
+
 func registerDesktopEntry(dataHome string) (changed bool, err error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -75,6 +80,9 @@ func registerDesktopEntry(dataHome string) (changed bool, err error) {
 
 func ensureDesktopEntry() {
 	if os.Getenv("GODL_NO_DESKTOP_ENTRY") != "" {
+		return
+	}
+	if exe, err := os.Executable(); err != nil || temporaryBuild(exe) {
 		return
 	}
 	home := os.Getenv("XDG_DATA_HOME")
