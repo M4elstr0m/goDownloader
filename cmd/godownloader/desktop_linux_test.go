@@ -61,3 +61,18 @@ func TestAnOlderScalableIconIsReplacedBecauseItWinsOverThePNG(t *testing.T) {
 		t.Fatal("only our own icon may be touched")
 	}
 }
+
+func TestBinariesFromGoRunAndGoTestNeverBecomeTheStartMenuEntry(t *testing.T) {
+	tmp := os.TempDir()
+	for exe, want := range map[string]bool{
+		"/home/u/.cache/go-build/80/abc-d/godownloader":                  true,
+		filepath.Join(tmp, "go-build123", "b001", "exe", "godownloader"): true,
+		filepath.Join(tmp, "x", "godownloader"):                          true,
+		"/home/u/.local/bin/godownloader":                                false,
+		"/home/u/Dev/goDownloader/bin/godownloader":                      false,
+	} {
+		if temporaryBuild(exe) != want {
+			t.Errorf("%s: want %v", exe, want)
+		}
+	}
+}
