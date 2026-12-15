@@ -400,3 +400,27 @@ func (e *Engine) ChooseVariant(id int) error {
 	e.cond.Broadcast()
 	return nil
 }
+
+// Once one version of a video is on its way (switched on and no longer in the Links tab), the versions that were
+// switched off are removed, so the list holds only what was chosen.
+func (e *Engine) pruneVariantsLocked() {
+	type key struct {
+		pkg, group string
+		picture    bool
+	}
+	chosen := map[key]bool{}
+	for _, l := range e.links {
+		if isMedia(l) && l.Group != "" && !l.Disabled && l.State != Grabbed {
+			chosen[key{l.Package, l.Group, l.Kind != plugin.KindAudio}] = true
+		}
+	}
+	var drop []int
+	for _, l := range e.links {
+		if isMedia(l) && l.Group != "" && l.Disabled && chosen[key{l.Package, l.Group, l.Kind != plugin.KindAudio}] {
+			drop = append(drop, l.ID)
+		}
+	}
+	for _, id := range drop {
+		e.removeLocked(id)
+	}
+}

@@ -48,16 +48,26 @@ func TestEncryptAndDecryptCommandsRoundTrip(t *testing.T) {
 	if code := Run([]string{"encrypt", "-password-file", pw, src}, "test"); code != 0 {
 		t.Fatalf("encrypt exit %d", code)
 	}
+	var enc string
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".age") {
+			enc = filepath.Join(dir, e.Name())
+		}
+	}
+	if enc == "" || strings.Contains(filepath.Base(enc), "note") {
+		t.Fatalf("the encrypted file must have a random name: %v", entries)
+	}
 	os.Remove(src)
-	if code := Run([]string{"decrypt", "-password-file", pw, src + ".age"}, "test"); code != 0 {
+	if code := Run([]string{"decrypt", "-password-file", pw, enc}, "test"); code != 0 {
 		t.Fatalf("decrypt exit %d", code)
 	}
 	if b, _ := os.ReadFile(src); string(b) != "hello vault" {
-		t.Fatalf("%q", b)
+		t.Fatalf("the original name must come back: %q", b)
 	}
 	os.WriteFile(pw, []byte("wrong password!!\n"), 0o600)
 	os.Remove(src)
-	if code := Run([]string{"decrypt", "-password-file", pw, src + ".age"}, "test"); code == 0 {
+	if code := Run([]string{"decrypt", "-password-file", pw, enc}, "test"); code == 0 {
 		t.Fatal("wrong password must fail")
 	}
 	if !IsCommand("encrypt") || !IsCommand("decrypt") {

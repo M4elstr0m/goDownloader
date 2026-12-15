@@ -86,3 +86,19 @@ func TestSpeedtestPanelExplainsAMissingTool(t *testing.T) {
 	p.waitJS(`document.querySelector('[data-testid=st-missing]')?.innerText.includes('Speedtest CLI')`)
 	p.waitJS(`!document.querySelector('[data-testid=st-run]')`)
 }
+
+func TestResetRecordsClearsEveryStatOfThePanel(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(p.fileURL("/slow/reset.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+	p.click("grabber-start-all")
+	p.waitJS(`document.querySelector('#panel-downloads tr.link[data-state=downloading]')`)
+	p.click("tb-graph")
+	p.waitJS(`document.querySelector('[data-testid=graph-record]') && !document.querySelector('[data-testid=graph-record]').innerText.startsWith('0 ') && document.querySelector('tr[data-host]')`)
+	p.svc.Stop()
+	p.click("graph-reset")
+	p.waitJS(`document.querySelector('[data-testid=graph-record]').innerText.startsWith('0 ') && !document.querySelector('tr[data-host]') && [...document.querySelectorAll('[data-testid=graph-host-max]')].every((c) => c.innerText.startsWith('0 '))`)
+	if h := p.svc.History(7); h.Total != 0 || len(h.Hosts) != 0 {
+		t.Fatalf("the history must be cleared too: %+v", h)
+	}
+}

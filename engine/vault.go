@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"godownloader/vault"
 )
@@ -93,7 +92,8 @@ func (e *Engine) encryptAfter(id int) {
 	src := l.Dest
 	e.mu.Unlock()
 
-	err := vault.EncryptFile(src, src+vault.Extension, pass)
+	dst := vault.NewPath(filepath.Dir(src))
+	err := vault.EncryptNamed(src, dst, pass)
 	if err == nil {
 		os.Remove(src)
 	}
@@ -101,15 +101,15 @@ func (e *Engine) encryptAfter(id int) {
 	defer e.mu.Unlock()
 	l = e.find(id)
 	if l == nil {
-		os.Remove(src + vault.Extension)
+		os.Remove(dst)
 		return
 	}
 	if err != nil {
 		l.Encrypted = "failed: " + err.Error()
 		e.logLocked("encryption failed: %s: %v", l.Name, err)
 	} else {
-		l.Dest += vault.Extension
-		l.Name += vault.Extension
+		l.Dest = dst
+		l.Name = filepath.Base(dst)
 		if fi, serr := os.Stat(l.Dest); serr == nil {
 			l.Size, l.Done = fi.Size(), fi.Size()
 		}
@@ -152,10 +152,10 @@ func (e *Engine) bundleLocked(trigger *Link, pass string) {
 	}
 	pkg := trigger.Package
 	root := filepath.Dir(mine[0].Dest)
-	dst := filepath.Join(root, vault.Sanitized(pkg)+vault.ArchiveSuffix)
+	dst := vault.NewPath(root)
 	e.mu.Unlock()
 
-	err := vault.EncryptFiles(root, files, dst, pass)
+	err := vault.EncryptBundle(root, files, pkg, dst, pass)
 	if err == nil {
 		for _, f := range files {
 			os.Remove(f)
@@ -204,36 +204,24 @@ func (e *Engine) bundleLocked(trigger *Link, pass string) {
 
 // Decrypt opens encrypted links next to their encrypted file and keeps the encrypted file.
 func (e *Engine) Decrypt(ids []int, password string) ([]string, error) {
-	type job struct{ name, dest string }
-	var jobs []job
+	var files []string
 	e.mu.Lock()
 	for _, id := range ids {
 		if l := e.find(id); l != nil && l.State == Finished && vault.IsEncrypted(l.Name) {
-			jobs = append(jobs, job{l.Name, l.Dest})
+			files = append(files, l.Dest)
 		}
 	}
 	e.mu.Unlock()
-	if len(jobs) == 0 {
+	if len(files) == 0 {
 		return nil, fmt.Errorf("none of the selected downloads is an encrypted file")
 	}
 	var out []string
-	for _, j := range jobs {
-		var target string
-		var err error
-		if vault.IsArchive(j.name) {
-			target = strings.TrimSuffix(j.dest, vault.ArchiveSuffix)
-			err = vault.DecryptFolder(j.dest, target, password)
-		} else {
-			target = strings.TrimSuffix(j.dest, vault.Extension)
-			if _, serr := os.Stat(target); serr == nil {
-				return out, fmt.Errorf("%s already exists, move it away first", filepath.Base(target))
-			}
-			err = vault.DecryptFile(j.dest, target, password)
-		}
+	for _, f := range files {
+		made, err := vault.DecryptTo(f, filepath.Dir(f), password)
+		out = append(out, made...)
 		if err != nil {
 			return out, err
 		}
-		out = append(out, target)
 	}
 	return out, nil
 }

@@ -269,3 +269,37 @@ func TestChoosingAVariantKeepsOnePictureAndTheSound(t *testing.T) {
 		t.Fatal("unknown link")
 	}
 }
+
+func TestCommittingOneVersionRemovesTheOtherVersionsFromTheList(t *testing.T) {
+	srv := rangeServer(randomBytes(100))
+	defer srv.Close()
+	reg := &plugin.Registry{}
+	reg.Register(fakeLadder{fakeMedia{base: srv.URL}})
+	reg.SetFallback(directhttp.Hoster{})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir()}, Registry: reg})
+	got := e.Grab(context.Background(), []string{"https://ladder.invalid/watch"}, engine.Options{})
+	var pick int
+	for _, l := range got {
+		if l.Height == 720 {
+			pick = l.ID
+		}
+	}
+	if err := e.ChooseVariant(pick); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.Links()) != 5 {
+		t.Fatalf("before committing every version is still there: %d", len(e.Links()))
+	}
+	if err := e.Commit(idsOf(got), false); err != nil {
+		t.Fatal(err)
+	}
+	left := e.Links()
+	if len(left) != 2 {
+		t.Fatalf("only the chosen picture and the sound may stay: %d", len(left))
+	}
+	for _, l := range left {
+		if l.Disabled || (l.Kind == "video" && l.Height != 720) {
+			t.Fatalf("%+v", l)
+		}
+	}
+}

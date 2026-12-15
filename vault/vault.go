@@ -4,6 +4,7 @@ package vault
 
 import (
 	"archive/tar"
+	"bufio"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -203,7 +204,7 @@ func encryptTar(dst, password string, pack func(w io.Writer) error) error {
 	return nil
 }
 
-func addToTar(tw *tar.Writer, root, p string, info fs.FileInfo) error {
+func addToTar(tw *tar.Writer, root, prefix, p string, info fs.FileInfo) error {
 	rel, err := filepath.Rel(root, p)
 	if err != nil {
 		return err
@@ -213,6 +214,9 @@ func addToTar(tw *tar.Writer, root, p string, info fs.FileInfo) error {
 		return err
 	}
 	h.Name = filepath.ToSlash(rel)
+	if prefix != "" {
+		h.Name = prefix + "/" + h.Name
+	}
 	if info.IsDir() {
 		h.Name += "/"
 	}
@@ -233,6 +237,10 @@ func addToTar(tw *tar.Writer, root, p string, info fs.FileInfo) error {
 }
 
 func tarFiles(w io.Writer, root string, files []string) error {
+	return tarFilesPrefixed(w, root, "", files)
+}
+
+func tarFilesPrefixed(w io.Writer, root, prefix string, files []string) error {
 	tw := tar.NewWriter(w)
 	for _, p := range files {
 		info, err := os.Stat(p)
@@ -242,7 +250,7 @@ func tarFiles(w io.Writer, root string, files []string) error {
 		if !info.Mode().IsRegular() {
 			continue
 		}
-		if err := addToTar(tw, root, p, info); err != nil {
+		if err := addToTar(tw, root, prefix, p, info); err != nil {
 			return err
 		}
 	}
@@ -266,7 +274,7 @@ func tarFolder(w io.Writer, dir, skip string) error {
 		if !info.Mode().IsRegular() && !info.IsDir() {
 			return nil
 		}
-		return addToTar(tw, dir, p, info)
+		return addToTar(tw, dir, "", p, info)
 	})
 	if err != nil {
 		return err
@@ -336,6 +344,122 @@ func DecryptFolder(src, outDir, password string) error {
 			}
 			if err := f.Close(); err != nil {
 				return err
+			}
+		}
+	}
+}
+
+// EncryptNamed packs one file with its own name into an encrypted archive, so the real name is hidden and comes back on decryption.
+func EncryptNamed(src, dst, password string) error {
+	return encryptTar(dst, password, func(w io.Writer) error {
+		return tarFilesPrefixed(w, filepath.Dir(src), "", []string{src})
+	})
+}
+
+// EncryptBundle packs the files below root into one encrypted archive, all inside a folder called folder.
+func EncryptBundle(root string, files []string, folder, dst, password string) error {
+	return encryptTar(dst, password, func(w io.Writer) error {
+		return tarFilesPrefixed(w, root, Sanitized(folder), files)
+	})
+}
+
+// DecryptTo opens an encrypted file into outDir: archives made by this program are unpacked (restoring the names
+// they were made with), any other age file is written as one file named like the encrypted one without ".age".
+// It returns the top level paths it created and refuses to overwrite anything.
+func DecryptTo(src, outDir, password string) ([]string, error) {
+	in, err := os.Open(src)
+	if err != nil {
+		return nil, err
+	}
+	defer in.Close()
+	id, err := age.NewScryptIdentity(password)
+	if err != nil {
+		return nil, err
+	}
+	r, err := age.Decrypt(in, id)
+	if err != nil {
+		var nm *age.NoIdentityMatchError
+		if errors.As(err, &nm) {
+			return nil, ErrWrongPassword
+		}
+		return nil, err
+	}
+	br := bufio.NewReaderSize(r, 1024)
+	head, _ := br.Peek(512)
+	if len(head) >= 262 && string(head[257:262]) == "ustar" {
+		return untar(br, outDir)
+	}
+	name := strings.TrimSuffix(filepath.Base(src), Extension)
+	if name == filepath.Base(src) || name == "" {
+		name = filepath.Base(src) + ".decrypted"
+	}
+	dst := filepath.Join(outDir, name)
+	if _, err := os.Lstat(dst); err == nil {
+		return nil, fmt.Errorf("%s already exists, move it away first", filepath.Base(dst))
+	}
+	if _, err := writeAtomic(dst, func(w io.Writer) ([]byte, error) {
+		_, err := io.Copy(w, br)
+		return nil, err
+	}); err != nil {
+		return nil, err
+	}
+	return []string{dst}, nil
+}
+
+func untar(r io.Reader, outDir string) ([]string, error) {
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return nil, err
+	}
+	root, err := filepath.Abs(outDir)
+	if err != nil {
+		return nil, err
+	}
+	var tops []string
+	seen := map[string]bool{}
+	tr := tar.NewReader(r)
+	for {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			return tops, nil
+		}
+		if err != nil {
+			return tops, err
+		}
+		clean := path.Clean(strings.TrimPrefix(h.Name, "/"))
+		if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || filepath.IsAbs(filepath.FromSlash(clean)) {
+			return tops, fmt.Errorf("unsafe path in the archive: %q", h.Name)
+		}
+		target := filepath.Join(root, filepath.FromSlash(clean))
+		if !strings.HasPrefix(target, root+string(filepath.Separator)) {
+			return tops, fmt.Errorf("unsafe path in the archive: %q", h.Name)
+		}
+		top := filepath.Join(root, strings.SplitN(clean, "/", 2)[0])
+		if !seen[top] {
+			if _, err := os.Lstat(top); err == nil {
+				return tops, fmt.Errorf("%s already exists, move it away first", filepath.Base(top))
+			}
+			seen[top] = true
+			tops = append(tops, top)
+		}
+		switch h.Typeflag {
+		case tar.TypeDir:
+			if err := os.MkdirAll(target, 0o755); err != nil {
+				return tops, err
+			}
+		case tar.TypeReg:
+			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+				return tops, err
+			}
+			f, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+			if err != nil {
+				return tops, err
+			}
+			if _, err := io.Copy(f, tr); err != nil {
+				f.Close()
+				return tops, err
+			}
+			if err := f.Close(); err != nil {
+				return tops, err
 			}
 		}
 	}

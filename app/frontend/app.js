@@ -2,7 +2,7 @@ import { windowAction, call } from "./bridge.js";
 import { icon } from "./icons.js";
 import { store, start, reload, changed, subscribe } from "./store.js";
 import { sample, recordNet, renderGraph, initGraphEvents } from "./graph.js";
-import { selectAllVisible, openGraph, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
+import { selectAllVisible, moveSelection, openGraph, initTabs, initStatusbar, initTables, renderAll, selectTab, openSettings, getSelected, clearSelection, currentTab } from "./ui.js";
 import { initCaptcha } from "./captcha.js";
 import { initSettings, saveSettings, renderSettingsNow, applyTheme } from "./settings.js";
 import { esc } from "./format.js";
@@ -115,7 +115,16 @@ function menus() {
       spin("Max. simultaneous Downloads", "maxParallel"),
       { check: true, label: "Speed Limit (KiB/s)", key: "speedLimitOn", valueKey: "speedLimit", scale: 1024 },
     ],
-    Tools: [{ icon: "package", label: "Extract Files", action: openExtract }],
+    Tools: [
+      { icon: "package", label: "Extract Files", action: openExtract },
+      ...(store.caps.hooks
+        ? [
+            "-",
+            { icon: "m-password", label: "Encrypt a File or Folder...", action: () => openVault("encrypt") },
+            { icon: "m-password", label: "Decrypt a File...", action: () => openVault("decrypt") },
+          ]
+        : []),
+    ],
     Help: [
       { icon: "help", label: "Online Help", disabled: true },
       { icon: "file", label: "Create a Log", action: openLog },
@@ -441,6 +450,55 @@ function promptDialog(title, label, value, { rows = 1, readonly = false, okText 
   });
 }
 
+function openVault(mode) {
+  const encrypt = mode === "encrypt";
+  $("vaultTitle").textContent = encrypt ? t("Encrypt a file or folder") : t("Decrypt a file");
+  $("vaultPathLabel").textContent = encrypt ? t("File or folder") : t("Encrypted file (.age)");
+  $("vaultOk").textContent = encrypt ? t("Encrypt") : t("Decrypt");
+  $("vaultAgainRow").hidden = !encrypt;
+  $("vaultDeleteRow").hidden = !encrypt;
+  $("vaultPickFile").hidden = !store.caps.pickFile;
+  $("vaultPickDir").hidden = !store.caps.pickFolder || !encrypt;
+  for (const id of ["vaultPath", "vaultPass", "vaultPass2"]) $(id).value = "";
+  $("vaultDelete").checked = false;
+  $("vaultError").textContent = "";
+  $("vaultResult").textContent = "";
+  $("vaultDialog").dataset.mode = mode;
+  $("vaultDialog").showModal();
+  $("vaultPath").focus();
+}
+
+async function submitVault() {
+  const mode = $("vaultDialog").dataset.mode;
+  const pw = $("vaultPass").value;
+  $("vaultError").textContent = "";
+  $("vaultResult").textContent = "";
+  if ([...pw].length < 8) {
+    $("vaultError").textContent = t("The password needs at least 8 characters.");
+    return;
+  }
+  if (mode === "encrypt" && pw !== $("vaultPass2").value) {
+    $("vaultError").textContent = t("The two passwords are different.");
+    return;
+  }
+  $("vaultOk").disabled = true;
+  try {
+    if (mode === "encrypt") {
+      const out = await call("EncryptPath", $("vaultPath").value.trim(), pw, $("vaultDelete").checked);
+      $("vaultResult").textContent = t("Written: {path}", { path: out });
+    } else {
+      const made = (await call("DecryptPath", $("vaultPath").value.trim(), pw)) || [];
+      $("vaultResult").textContent = t("Written: {path}", { path: made.join(", ") });
+    }
+    $("vaultPass").value = "";
+    $("vaultPass2").value = "";
+  } catch (e) {
+    $("vaultError").textContent = e.message || String(e);
+  } finally {
+    $("vaultOk").disabled = false;
+  }
+}
+
 async function askNewPassword() {
   for (;;) {
     const first = await promptDialog(t("Password"), t("Choose a password (at least 8 characters). It is not stored on disk and cannot be recovered."), "", { secret: true });
@@ -482,6 +540,23 @@ async function openAdd() {
   $("addError").textContent = "";
   $("addDialog").showModal();
   $("addText").focus();
+  fillFromClipboard();
+}
+
+// Like the original: when the clipboard holds links, they are already in the window.
+async function fillFromClipboard() {
+  try {
+    let found = "";
+    if (store.caps.hooks) found = (await call("ClipboardLinks")) || "";
+    else {
+      const text = (await navigator.clipboard?.readText?.()) || "";
+      found = (text.match(/(?:https?|ftp):\/\/[^\s"'<>]+|magnet:\?[^\s"'<>]+/gi) || []).join("\n");
+    }
+    if (found && !$("addText").value.trim() && $("addDialog").open) {
+      $("addText").value = found;
+      $("addText").select();
+    }
+  } catch {}
 }
 
 async function submitAdd() {
@@ -694,6 +769,17 @@ initStatusbar();
 $("addBrowse").addEventListener("click", () => browseInto($("addDir")));
 $("addContinue").addEventListener("click", submitAdd);
 $("addCancel").addEventListener("click", () => $("addDialog").close());
+$("vaultOk").addEventListener("click", submitVault);
+$("vaultCancel").addEventListener("click", () => $("vaultDialog").close());
+$("vaultPickFile").addEventListener("click", async () => {
+  try {
+    const f = await call("PickFile", "");
+    if (f) $("vaultPath").value = f;
+  } catch (e) {
+    $("vaultError").textContent = e.message || String(e);
+  }
+});
+$("vaultPickDir").addEventListener("click", () => browseInto($("vaultPath")));
 $("logClose").addEventListener("click", () => $("logDialog").close());
 $("logCopy").addEventListener("click", () => navigator.clipboard?.writeText($("logText").textContent).catch(() => {}));
 $("updateApply").addEventListener("click", applyUpdate);
@@ -701,7 +787,22 @@ $("updateClose").addEventListener("click", () => $("updateDialog").close());
 $("extractRun").addEventListener("click", runExtract);
 $("extractClose").addEventListener("click", () => $("extractDialog").close());
 $("aboutClose").addEventListener("click", () => $("aboutDialog").close());
+document.addEventListener("beforeinput", (e) => {
+  if (e.inputType === "insertLineBreak" && e.target.matches?.("textarea") && e.target.rows <= 1) e.preventDefault();
+});
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    const dlg = document.querySelector("dialog[open]");
+    const t0 = e.target;
+    const field = t0.matches?.("input[type=text], input[type=password], input[type=number], input[type=search]");
+    const line = t0.matches?.("textarea") && (t0.rows <= 1 || e.ctrlKey || e.metaKey) && !t0.readOnly;
+    const main = dlg?.querySelector("button[data-default]");
+    if (dlg && main && !main.disabled && (field || line)) {
+      e.preventDefault();
+      main.click();
+      return;
+    }
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
     e.preventDefault();
     openAdd();
@@ -716,6 +817,10 @@ document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
       e.preventDefault();
       selectAllVisible();
+    }
+    if (["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key) && ["downloads", "grabber"].includes(currentTab())) {
+      e.preventDefault();
+      moveSelection(e.key, e.shiftKey);
     }
   }
 });

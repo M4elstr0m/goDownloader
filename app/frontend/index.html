@@ -37,7 +37,7 @@
     <label class="field"><span>Comment</span><input id="addComment" data-testid="add-comment" type="text" placeholder="Enter a comment or leave empty..."></label>
     <div class="dialog-actions">
       <span id="addError" class="error" data-testid="add-error"></span>
-      <button id="addContinue" data-testid="add-continue">Continue</button>
+      <button id="addContinue" data-default data-testid="add-continue">Continue</button>
       <button id="addCancel" data-testid="add-cancel">Cancel</button>
     </div>
   </dialog>
@@ -57,6 +57,20 @@
 
   <input type="file" id="loadFile" data-testid="load-file" accept=".txt,.html,.htm,.csv,.json,.crawljob,.nzb,.dlc,.ccf,.rsdf" hidden>
 
+  <dialog id="vaultDialog" data-testid="vault-dialog">
+    <h2 id="vaultTitle"></h2>
+    <label class="field"><span id="vaultPathLabel">File or folder</span><span class="with-browse"><input id="vaultPath" data-testid="vault-path" type="text" spellcheck="false"><button id="vaultPickFile" data-testid="vault-pick-file" hidden>File</button><button id="vaultPickDir" data-testid="vault-pick-dir" hidden>Folder</button></span></label>
+    <label class="field"><span>Password</span><input id="vaultPass" data-testid="vault-pass" type="password" autocomplete="off"></label>
+    <label class="field" id="vaultAgainRow"><span>Type it again</span><input id="vaultPass2" data-testid="vault-pass2" type="password" autocomplete="off"></label>
+    <label class="with-check" id="vaultDeleteRow"><input type="checkbox" id="vaultDelete" data-testid="vault-delete">Delete the original after encrypting</label>
+    <p id="vaultResult" class="hint" data-testid="vault-result"></p>
+    <div class="dialog-actions">
+      <span id="vaultError" class="error" data-testid="vault-error"></span>
+      <button id="vaultOk" data-default data-testid="vault-ok"></button>
+      <button id="vaultCancel" data-testid="vault-cancel">Close</button>
+    </div>
+  </dialog>
+
   <dialog id="qualityDialog" data-testid="quality-dialog">
     <h2>Choose the quality</h2>
     <p id="qualityInfo" class="hint"></p>
@@ -65,7 +79,7 @@
     <label class="with-check"><input type="checkbox" id="qualitySkip" data-testid="quality-skip">Do not ask again (the Quality and Media format entries of the right click menu stay available)</label>
     <div class="dialog-actions">
       <button id="qualityCancel" data-testid="quality-cancel">Keep the defaults</button>
-      <button id="qualityOk" data-testid="quality-ok">OK</button>
+      <button id="qualityOk" data-default data-testid="quality-ok">OK</button>
     </div>
   </dialog>
 
@@ -75,7 +89,7 @@
     <textarea id="promptInput" data-testid="prompt-input" rows="1" spellcheck="false"></textarea>
     <div class="dialog-actions">
       <button id="promptCancel" data-testid="prompt-cancel">Cancel</button>
-      <button id="promptOk" data-testid="prompt-ok">OK</button>
+      <button id="promptOk" data-default data-testid="prompt-ok">OK</button>
     </div>
   </dialog>
 
@@ -84,7 +98,7 @@
     <p id="confirmText" data-testid="confirm-text"></p>
     <div class="dialog-actions">
       <button id="confirmCancel" data-testid="confirm-cancel">Cancel</button>
-      <button id="confirmOk" data-testid="confirm-ok">Delete</button>
+      <button id="confirmOk" data-default data-testid="confirm-ok">Delete</button>
     </div>
   </dialog>
 
@@ -108,7 +122,7 @@
     <h2>Extract Files</h2>
     <label class="field"><span>Password</span><input id="extractPassword" data-testid="extract-password" type="password" autocomplete="off" placeholder="Leave empty to use the saved passwords"></label>
     <pre id="extractResult" data-testid="extract-result"></pre>
-    <div class="dialog-actions"><button id="extractRun" data-testid="extract-run">Extract</button><button id="extractClose" data-testid="extract-close">Close</button></div>
+    <div class="dialog-actions"><button id="extractRun" data-default data-testid="extract-run">Extract</button><button id="extractClose" data-testid="extract-close">Close</button></div>
   </dialog>
 
   <dialog id="creditsDialog" data-testid="credits-dialog">

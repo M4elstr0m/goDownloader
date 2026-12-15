@@ -866,6 +866,7 @@ func (e *Engine) Commit(ids []int, start bool) error {
 		}
 		e.running = true
 	}
+	e.pruneVariantsLocked()
 	e.saveLocked()
 	e.cond.Broadcast()
 	return nil

@@ -31,15 +31,27 @@ let speedAt = 0;
 let speedBusy = false;
 let net = { supported: null, iface: "", rx: 0, tx: 0, peakRx: 0 };
 
-try {
-  const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-  if (saved) record = { total: saved.total || 0, hosts: saved.hosts || {}, line: saved.line || 0 };
-} catch {}
+// Everything on this panel belongs to the running session and is forgotten when the program closes.
+function persist() {}
 
-function persist() {
+async function resetEverything() {
+  record = { total: 0, hosts: {}, line: 0 };
+  hostSum.clear();
+  samples.length = 0;
+  drops = 0;
+  sessionPeak = 0;
+  peakRecent.length = 0;
+  dropArmed = true;
+  net.peakRx = 0;
+  history = null;
+  historyAt = 0;
+  speedState = null;
+  speedAt = 0;
   try {
-    localStorage.setItem(KEY, JSON.stringify(record));
+    await call("ResetHistory");
+    await call("SpeedtestClear");
   } catch {}
+  await refreshHistory(true);
 }
 
 export async function refreshHistory(force = false) {
@@ -407,7 +419,7 @@ export function initGraphEvents(root) {
   root.addEventListener("click", async (ev) => {
     const b = ev.target.closest?.("button");
     if (!b) return;
-    if (b.id === "graphReset") { record = { total: 0, hosts: {}, line: 0 }; hostSum.clear(); drops = 0; sessionPeak = 0; persist(); renderGraph(root); }
+    if (b.id === "graphReset") { await resetEverything(); renderGraph(root); }
     else if (b.dataset.toggle) { hidden.has(b.dataset.toggle) ? hidden.delete(b.dataset.toggle) : hidden.add(b.dataset.toggle); renderGraph(root); }
     else if (b.id === "stRun") {
       speedBusy = true;

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -128,5 +129,73 @@ func TestStandardAgeToolCanOpenOurFiles(t *testing.T) {
 	cmd.Env = append(os.Environ(), "AGE_PASSPHRASE=long enough pw")
 	if out, err := cmd.Output(); err != nil || string(out) != "interop" {
 		t.Skipf("age tool could not read it here (needs a terminal for passphrases): %v", err)
+	}
+}
+
+func TestRandomNamesAreThreeWordsAndNeverCollide(t *testing.T) {
+	re := regexp.MustCompile(`^([A-Z][a-z]+){3}$`)
+	seen := map[string]bool{}
+	for i := 0; i < 50; i++ {
+		n := RandomName()
+		if !re.MatchString(n) {
+			t.Fatalf("%q", n)
+		}
+		seen[n] = true
+	}
+	if len(seen) < 45 {
+		t.Fatalf("names repeat too often: %d different out of 50", len(seen))
+	}
+	dir := t.TempDir()
+	a, b := NewPath(dir), NewPath(dir)
+	os.WriteFile(a, nil, 0o600)
+	if c := NewPath(dir); c == a || !strings.HasSuffix(b, ".age") {
+		t.Fatalf("%s %s %s", a, b, c)
+	}
+}
+
+func TestNamedFilesComeBackWithTheirNameAndFoldersWithTheirTree(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "Holiday.mp4"), []byte("video"))
+	enc := NewPath(dir)
+	if err := EncryptNamed(filepath.Join(dir, "Holiday.mp4"), enc, "long enough pw"); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(enc)
+	if bytes.Contains(b, []byte("Holiday")) {
+		t.Fatal("the name must be hidden")
+	}
+	out := filepath.Join(dir, "out")
+	made, err := DecryptTo(enc, out, "long enough pw")
+	if err != nil || len(made) != 1 || filepath.Base(made[0]) != "Holiday.mp4" {
+		t.Fatalf("%v %v", made, err)
+	}
+	if _, err := DecryptTo(enc, out, "long enough pw"); err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("nothing may be overwritten: %v", err)
+	}
+
+	write(t, filepath.Join(dir, "Trip", "a.jpg"), []byte("a"))
+	write(t, filepath.Join(dir, "Trip", "sub", "b.jpg"), []byte("b"))
+	bundle := NewPath(dir)
+	files := []string{filepath.Join(dir, "Trip", "a.jpg"), filepath.Join(dir, "Trip", "sub", "b.jpg")}
+	if err := EncryptBundle(filepath.Join(dir, "Trip"), files, "Trip", bundle, "long enough pw"); err != nil {
+		t.Fatal(err)
+	}
+	out2 := filepath.Join(dir, "out2")
+	made, err = DecryptTo(bundle, out2, "long enough pw")
+	if err != nil || len(made) != 1 || filepath.Base(made[0]) != "Trip" {
+		t.Fatalf("%v %v", made, err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(out2, "Trip", "sub", "b.jpg")); string(got) != "b" {
+		t.Fatalf("%q", got)
+	}
+
+	raw := filepath.Join(dir, "raw.age")
+	write(t, filepath.Join(dir, "plain"), []byte("plain data"))
+	if err := EncryptFile(filepath.Join(dir, "plain"), raw, "long enough pw"); err != nil {
+		t.Fatal(err)
+	}
+	made, err = DecryptTo(raw, out2, "long enough pw")
+	if err != nil || filepath.Base(made[0]) != "raw" {
+		t.Fatalf("a plain age file is written without the .age: %v %v", made, err)
 	}
 }

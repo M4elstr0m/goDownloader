@@ -459,5 +459,15 @@
  "{n} sizes found. You can change this later from the right click menu.": "找到 {n} 种尺寸。之后可通过右键菜单更改。",
  "Audio": "音频",
  "Choose the version to download": "选择要下载的版本",
- "video only": "仅视频"
+ "video only": "仅视频",
+ "Decrypt": "解密",
+ "Decrypt a File...": "解密文件...",
+ "Decrypt a file": "解密文件",
+ "Delete the original after encrypting": "加密后删除原文件",
+ "Encrypt a File or Folder...": "加密文件或文件夹...",
+ "Encrypt a file or folder": "加密文件或文件夹",
+ "Encrypted file (.age)": "加密文件 (.age)",
+ "File or folder": "文件或文件夹",
+ "Type it again": "再次输入",
+ "Written: {path}": "已写入：{path}"
 }

@@ -39,7 +39,7 @@ func Run(args []string, version string) int {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: godownloader get [-d dir] [-n chunks] [-j parallel] [-sha256 hex] <url>...\n       godownloader encrypt [-o out] [-password-file f] <file|folder>\n       godownloader decrypt [-o out] [-password-file f] <file.age>\n       godownloader version\n       godownloader [-web addr]   (no command: open the window)")
+	fmt.Fprintln(os.Stderr, "usage: godownloader get [-d dir] [-n chunks] [-j parallel] [-sha256 hex] <url>...\n       godownloader encrypt [-o out] [-password-file f] <file|folder>\n       godownloader decrypt [-o folder] [-password-file f] <file.age>\n       godownloader version\n       godownloader [-web addr]   (no command: open the window)")
 }
 
 func get(args []string) int {

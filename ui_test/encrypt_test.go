@@ -32,7 +32,7 @@ func TestEncryptBeforeDownloadingThenDecryptFromTheMenu(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if len(names) != 1 || !strings.HasSuffix(names[0], ".bin.age") {
+	if len(names) != 1 || !strings.HasSuffix(names[0], ".age") || strings.Contains(names[0], "secret") {
 		t.Fatalf("only the encrypted file may remain: %v", names)
 	}
 

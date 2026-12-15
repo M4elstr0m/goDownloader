@@ -1,9 +1,6 @@
 package app
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"sort"
 	"sync"
 	"time"
@@ -15,8 +12,6 @@ type historyState struct {
 	mu     sync.Mutex
 	loaded bool
 	days   map[string]map[string]int64
-	dirty  bool
-	timer  *time.Timer
 }
 
 type HistoryDay struct {
@@ -31,19 +26,20 @@ type History struct {
 	Total int64            `json:"total"`
 }
 
-func (s *Service) historyPath() string {
-	return filepath.Join(filepath.Dir(s.themeDir), "history.json")
-}
-
+// The history only covers the running program: nothing is read from or written to disk.
 func (s *Service) loadHistory() {
 	if s.hist.loaded {
 		return
 	}
 	s.hist.loaded = true
 	s.hist.days = map[string]map[string]int64{}
-	if b, err := os.ReadFile(s.historyPath()); err == nil {
-		json.Unmarshal(b, &s.hist.days)
-	}
+}
+
+func (s *Service) ResetHistory() {
+	s.hist.mu.Lock()
+	defer s.hist.mu.Unlock()
+	s.hist.loaded = true
+	s.hist.days = map[string]map[string]int64{}
 }
 
 func (s *Service) recordHistory(host string, bytes int64, at time.Time) {
@@ -67,27 +63,6 @@ func (s *Service) recordHistory(host string, bytes int64, at time.Time) {
 		for _, k := range keys[:len(keys)-keepDays] {
 			delete(s.hist.days, k)
 		}
-	}
-	s.hist.dirty = true
-	if s.hist.timer == nil {
-		s.hist.timer = time.AfterFunc(2*time.Second, s.flushHistory)
-	}
-}
-
-func (s *Service) flushHistory() {
-	s.hist.mu.Lock()
-	defer s.hist.mu.Unlock()
-	if s.hist.timer != nil {
-		s.hist.timer.Stop()
-		s.hist.timer = nil
-	}
-	if !s.hist.dirty {
-		return
-	}
-	s.hist.dirty = false
-	if b, err := json.Marshal(s.hist.days); err == nil {
-		os.MkdirAll(filepath.Dir(s.historyPath()), 0o755)
-		os.WriteFile(s.historyPath(), b, 0o600)
 	}
 }
 
