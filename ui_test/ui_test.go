@@ -1217,3 +1217,45 @@ func TestUpdateNotesRenderGitHubMarkdownSafely(t *testing.T) {
 	p.waitJS(`[...document.querySelectorAll('[data-testid=update-notes] a')].map(a => a.getAttribute('href')).join('|') === 'https://github.com/M4elstr0m/goDownloader|https://github.com/M4elstr0m/goDownloader/compare/v1...v2'`)
 	p.waitJS(`!document.querySelector('[data-testid=update-notes] img, [data-testid=update-notes] script') && !window.pwned && document.querySelector('[data-testid=update-notes]').innerText.includes('<img src=x')`)
 }
+
+func TestAfterUpdatingOnlyRestartAppRemainsAndToastsAreColoured(t *testing.T) {
+	p := newPage(t)
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "godownloader"), []byte("old"), 0o755)
+	p.svc.SetDesktop(true)
+	p.svc.ExposeDesktopOnlyForTests()
+	started := make(chan string, 1)
+	p.svc.SetRestartSpawner(func(exe string, args []string) error { started <- exe; return nil })
+	quit := make(chan bool, 1)
+	p.svc.SetQuitter(func() { quit <- true })
+	gh := newFakeRelease(t, updateArchive())
+	p.svc.SetUpdater(&updater.Client{HTTP: http.DefaultClient, Repo: "owner/name", API: gh.URL, Version: "v0.1.0", OS: runtime.GOOS, Arch: runtime.GOARCH, Dir: dir})
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`window.__godl.store.caps.hooks === true`)
+	p.click("menu-title-Help")
+	p.click("menu-Help-Find-Updates")
+	p.waitJS(`document.querySelector('[data-testid=update-status]').innerText.includes('v9.9.9 is available')`)
+	p.click("update-apply")
+	p.waitJS(`!document.querySelector('[data-testid=update-restart]').hidden && document.querySelector('[data-testid=update-close]').hidden && document.querySelector('[data-testid=update-apply]').hidden`)
+	var colour string
+	p.eval(`getComputedStyle(document.querySelector('dialog[open] [data-testid=toast-ok]')).backgroundColor`, &colour)
+	if colour != "rgb(22, 101, 52)" {
+		t.Fatalf("the success toast must be green and inside the open window: %q", colour)
+	}
+	p.eval(`window.__godl.toast('boom', 'err'); true`, nil)
+	p.eval(`getComputedStyle(document.querySelector('dialog[open] [data-testid=toast-err]')).backgroundColor`, &colour)
+	if colour != "rgb(153, 27, 27)" {
+		t.Fatalf("the error toast must be red: %q", colour)
+	}
+	p.click("update-restart")
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the program was not started again")
+	}
+	select {
+	case <-quit:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the old program was not closed")
+	}
+}

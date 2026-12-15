@@ -94,6 +94,8 @@ type Service struct {
 	schedLast map[int]string
 	opener    func(string) error
 	quitter   func()
+	exePath   string
+	spawn     func(exe string, args []string) error
 	frameless bool
 	cfgMu     sync.Mutex
 	rnd       func(int) int
@@ -196,7 +198,7 @@ func NewServiceWith(version string, p Paths, reg *plugin.Registry) (*Service, er
 	if err := e.Load(); err != nil {
 		return nil, err
 	}
-	return &Service{Version: version, upd: updater.New(version), themeDir: filepath.Join(p.Config, "themes"), eng: e, accounts: acc, secrets: secrets, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
+	return &Service{exePath: currentExe(), Version: version, upd: updater.New(version), themeDir: filepath.Join(p.Config, "themes"), eng: e, accounts: acc, secrets: secrets, settingsPath: settingsPath, subs: map[chan engine.Event]struct{}{}}, nil
 }
 
 func (s *Service) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {

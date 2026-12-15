@@ -32,3 +32,6 @@ The window application id is `io.github.m4elstr0m.godownloader`. Wayland shells 
 The window process filters known harmless lines from stderr (GTK accessibility bus, `Gtk-WARNING`, `libEGL warning`, the Wails asset request log). Errors and panics pass through. `GODL_VERBOSE=1` shows everything.
 
 When the program writes a new icon or desktop file it also touches the icon folders and runs `kbuildsycoca6`, `kbuildsycoca5` and `update-desktop-database` when they exist, because Plasma and GTK keep their own caches and otherwise show the old taskbar icon until the next login.
+
+## Updating from the window
+Help, Find Updates (or the popup) downloads and verifies the release and replaces the program files. When that works the dialog keeps one button, Restart app, which starts the new program a second after this one has closed (`Service.Restart`, desktop window only; in `-web` mode the dialog asks for a manual restart) and a green toast says so; a failure shows a red toast and keeps Update now and Later. Toasts are shown inside the open dialog so they are never hidden behind it.

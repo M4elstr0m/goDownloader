@@ -307,3 +307,9 @@ dialog { border-radius: calc(var(--radius-2) + 4px); }
 .settings-nav .cat.active, .settings-nav .cat.active:hover { --color-icon: var(--color-header-text); --color-icon-accent: var(--color-header-text); --color-icon-danger: var(--color-header-text); --color-icon-ok: var(--color-header-text); --color-icon-paper: transparent; --color-icon-folder: var(--color-header-text); --color-icon-folder-stroke: var(--color-header-text); }
 
 select.variant { max-width: 9em; margin-right: var(--space-3); height: calc(var(--row-height) - 8px); padding: 0 var(--space-2); }
+
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3000; max-width: min(90vw, 520px); padding: var(--space-3) var(--space-5); border-radius: var(--radius-2); color: #ffffff; font-weight: 600; box-shadow: var(--shadow-dialog); text-align: center; }
+.toast.ok { background: #166534; border: 1px solid #4ade80; }
+.toast.err { background: #991b1b; border: 1px solid #f87171; }
+@media (prefers-reduced-motion: no-preference) { .toast { animation: toast-in .2s ease-out; } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
