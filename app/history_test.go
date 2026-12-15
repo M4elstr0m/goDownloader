@@ -26,6 +26,7 @@ func TestHistoryKeepsBytesPerDayAndHostWithoutGaps(t *testing.T) {
 	if h.Total != 1700 || h.Hosts["a.example"] != 1500 {
 		t.Fatalf("%+v", h)
 	}
+	svc.Flush()
 	svc2, err := NewService("test", Paths{Config: filepath.Dir(svc.themeDir), Downloads: t.TempDir(), Secrets: &accounts.MemoryStore{}})
 	if err != nil {
 		t.Fatal(err)

@@ -31,6 +31,14 @@ export function esc(s) {
 
 export function statusText(l) {
   if (l.disabled) return "Disabled";
+  if (l.encrypted === "encrypted") return "Finished (encrypted)";
+  if (l.encrypted === "encrypting") return "Encrypting...";
+  if (l.encrypted && l.encrypted !== "encrypted") return `Finished (${l.encrypted})`;
+  if (l.encrypt && l.state !== "finished") return `${statusBase(l)} (will encrypt)`;
+  return statusBase(l);
+}
+
+function statusBase(l) {
   switch (l.state) {
     case "downloading": return "Running";
     case "queued": return l.error ? `Waiting: ${l.error}` : "Waiting";

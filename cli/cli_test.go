@@ -38,3 +38,29 @@ func TestGetDownloadsAndReportsFailures(t *testing.T) {
 		t.Fatal("file with a bad checksum must not be published")
 	}
 }
+
+func TestEncryptAndDecryptCommandsRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "note.txt")
+	os.WriteFile(src, []byte("hello vault"), 0o644)
+	pw := filepath.Join(dir, "pw")
+	os.WriteFile(pw, []byte("a long password\n"), 0o600)
+	if code := Run([]string{"encrypt", "-password-file", pw, src}, "test"); code != 0 {
+		t.Fatalf("encrypt exit %d", code)
+	}
+	os.Remove(src)
+	if code := Run([]string{"decrypt", "-password-file", pw, src + ".age"}, "test"); code != 0 {
+		t.Fatalf("decrypt exit %d", code)
+	}
+	if b, _ := os.ReadFile(src); string(b) != "hello vault" {
+		t.Fatalf("%q", b)
+	}
+	os.WriteFile(pw, []byte("wrong password!!\n"), 0o600)
+	os.Remove(src)
+	if code := Run([]string{"decrypt", "-password-file", pw, src + ".age"}, "test"); code == 0 {
+		t.Fatal("wrong password must fail")
+	}
+	if !IsCommand("encrypt") || !IsCommand("decrypt") {
+		t.Fatal("commands are not recognised")
+	}
+}

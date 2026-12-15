@@ -95,9 +95,10 @@ Eight built-in themes, each with its own animation and a WCAG AA contrast test. 
 - Archive extraction (zip, tar, 7z, rar) with a password list, PAR2 verification
 - Router reconnect (UPnP or your own command), proxy support with per-host rules
 - Privacy: bind all downloads to your VPN interface with a kill switch, DNS over HTTPS, user agent per host ([docs/privacy.md](docs/privacy.md))
+- Password encryption of single files or a whole package (age format, opens with the standard `age` tool), before or after the download, plus `godownloader encrypt` and `decrypt` on the command line ([docs/security.md](docs/security.md))
 - Close to tray, keep the machine awake while downloading, auto shutdown or sleep when the queue is done
 - Self-update from this repository's releases, with a popup that offers the upgrade whenever a newer version exists
-- Eight themes (Dark, Classic Light, Netwatch, Arasaka, ctOS, Cyberpunk, Obsidian and a see-through Glass), all animated and WCAG AA contrast checked by a test, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
+- Eight themes (Dark, Classic Light, Netwatch, Arasaka, ctOS, Cyberpunk, Obsidian and a frosted-glass Glass), all animated and WCAG AA contrast checked by a test, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
 - Network dashboard: live tiles with sparklines, speed per download and per host, open connections, queue breakdown, running downloads with ETA, bandwidth left on your line, 7 to 90 day history per host, hover tooltips and a speed test with the official Speedtest CLI by Ookla when you have it installed ([docs/network.md](docs/network.md))
 - Translations in simple JSON files, English, French, Spanish, Portuguese, Chinese, Russian and German included ([docs/i18n.md](docs/i18n.md)), sizes shown in bytes or octets
 - Automation: run a program or send a Discord, Telegram, ntfy or webhook message when downloads finish ([docs/automation.md](docs/automation.md), desktop only, no shell, pinned binary), remote access with a token and a phone-friendly UI plus a small REST API ([docs/remote.md](docs/remote.md))

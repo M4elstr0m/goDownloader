@@ -39,6 +39,7 @@ export function privacyBody() {
   const status = !bound ? "No interface selected: traffic follows the normal route of your system." : vpn.up ? `Connected through ${bound}.` : `${bound} is not available, nothing connects.`;
   const proxyRows = (s.proxyRules || []).map((r, i) => `<tr data-testid="pr-row-${i}"><td>${esc(r.host)}</td><td><code>${esc(r.proxy)}</code></td><td><button data-pr-del="${i}" data-testid="pr-del-${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="3" class="empty" data-testid="pr-empty">No rules yet.</td></tr>';
   const uaRows = (s.uaRules || []).map((r, i) => `<tr data-testid="ua-row-${i}"><td>${esc(r.host)}</td><td><code>${esc(r.userAgent)}</code></td><td><button data-ua-del="${i}" data-testid="ua-del-${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="3" class="empty" data-testid="ua-empty">No rules yet.</td></tr>';
+  const cookieRows = (s.cookieRules || []).map((r, i) => `<tr data-testid="ck-row-${i}"><td>${esc(r.host)}</td><td><code>${esc(r.cookie.length > 40 ? r.cookie.slice(0, 40) + "..." : r.cookie)}</code></td><td><button data-ck-del="${i}" data-testid="ck-del-${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="3" class="empty" data-testid="ck-empty">No cookies yet.</td></tr>';
   return `<div class="settings-body" data-testid="settings-privacy">
     <h2>${icon("premium")}Network interface and VPN</h2>
     <p class="hint">Bind every download to one network interface, for example the one of your VPN (wg0, tun0, tailscale0). If that interface is missing or down, nothing connects, so your real address is never used.</p>
@@ -58,6 +59,11 @@ export function privacyBody() {
     <table class="plain" data-testid="ua-table"><thead><tr><th>Host</th><th>User agent</th><th></th></tr></thead><tbody>${uaRows}</tbody></table>
     <div class="srow"><span><input type="text" data-testid="ua-host" placeholder=".example.com"></span><input type="text" data-testid="ua-value" placeholder="MyClient/1.0"></div>
     <div class="srow"><span></span><button data-testid="ua-add">Add rule</button></div>
+    <h2>${icon("premium")}Cookies per host</h2>
+    <p class="hint">Some sites show a browser check before they serve a page. goDownloader does not solve those checks. Pass the check in your normal browser, then copy the cookie header of that site and the user agent of that browser here (the user agent goes in the rule above). The cookie is sent only to matching hosts and is kept in your settings file.</p>
+    <table class="plain" data-testid="ck-table"><thead><tr><th>Host</th><th>Cookie</th><th></th></tr></thead><tbody>${cookieRows}</tbody></table>
+    <div class="srow"><span><input type="text" data-testid="ck-host" placeholder=".example.com"></span><input type="password" data-testid="ck-value" placeholder="name=value; name2=value2" autocomplete="off"></div>
+    <div class="srow"><span></span><button data-testid="ck-add">Add cookie</button></div>
   </div>`;
 }
 
@@ -87,6 +93,18 @@ export async function privacyClick(e, root, saveSettings, render) {
       return true;
     }
     return save({ proxyRules: [...(s.proxyRules || []), { host, proxy }] });
+  }
+  const delCk = e.target.closest("[data-ck-del]");
+  if (delCk) return save({ cookieRules: (s.cookieRules || []).filter((_, i) => i !== Number(delCk.dataset.ckDel)) });
+  if (e.target.closest("[data-testid=ck-add]")) {
+    const host = q("ck-host").value.trim();
+    const cookie = q("ck-value").value.trim();
+    if (!host || !cookie) {
+      error = "Enter a host and a cookie.";
+      render(root);
+      return true;
+    }
+    return save({ cookieRules: [...(s.cookieRules || []), { host, cookie }] });
   }
   if (e.target.closest("[data-testid=ua-add]")) {
     const host = q("ua-host").value.trim();

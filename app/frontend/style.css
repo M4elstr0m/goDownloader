@@ -278,3 +278,5 @@ button:focus-visible, .tb:focus-visible { outline-offset: -3px; }
 .g-share-cell { width: 30%; }
 .g-name { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 720px) { .g-grid2 { grid-template-columns: 1fr; } }
+
+#promptInput.secret { -webkit-text-security: disc; text-security: disc; }

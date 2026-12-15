@@ -153,7 +153,8 @@ function renderTable(tab, cols, list) {
   }
   const arrow = (k) => (sort.col === k ? icon(sort.dir > 0 ? "up" : "down").replace("<svg", '<svg class="sort"') : "");
   let html = `<colgroup>${cols.map(([k, , w]) => `<col data-col="${k}" style="width:${store.widths[tab][k] ?? w}%">`).join("")}</colgroup><thead><tr>${cols.map(([k, t]) => `<th data-col="${k}" data-testid="${tab}-th-${k}" ${sort.col === k ? `data-sort="${sort.dir > 0 ? "asc" : "desc"}" aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><span class="th-in"><span class="th-text">${t}</span>${arrow(k)}</span>${k === cols[cols.length - 1][0] ? "" : `<span class="th-resize" data-resize="${k}" data-testid="${tab}-resize-${k}"></span>`}</th>`).join("")}</tr></thead><tbody>`;
-  let rows = 0;
+  const rows = [];
+  const head = html;
   for (const g of gs) {
     const visible = g.links.filter((l) => matches(l, f) && (tab !== "grabber" || (passesViews(l, f))));
     if (!visible.length) continue;
@@ -161,27 +162,25 @@ function renderTable(tab, cols, list) {
     const collapsed = store.collapsed.has(key);
     const pc = packageCells(tab, { name: g.name, links: visible });
     const allSel = visible.every(isSelected);
-    html += `<tr class="row package ${allSel ? "selected" : ""}" data-pkg="${esc(g.name)}" data-testid="pkg-${esc(g.name)}">`;
+    let html = `<tr class="row package ${allSel ? "selected" : ""}" data-pkg="${esc(g.name)}" data-testid="pkg-${esc(g.name)}">`;
     cols.forEach(([k], i) => {
       html += `<td data-col="${k}" class="${i === 0 ? "name" : ""}">${i === 0 ? `<span class="twisty" data-twisty>${collapsed ? "▸" : "▾"}</span><span class="cell-icon">${icon("package")}</span>${esc(g.name)} [${visible.length}]` : pc[k]}</td>`;
     });
     html += "</tr>";
-    rows++;
+    rows.push(html);
     if (collapsed) continue;
     for (const l of visible) {
       const c = cells(tab, l);
-      html += `<tr class="row link ${isSelected(l) ? "selected" : ""}" data-id="${l.id}" data-testid="row-${l.id}" data-state="${l.state}" data-priority="${l.priority || 0}" ${l.disabled ? 'data-disabled="1"' : ""}>`;
+      let row = `<tr class="row link ${isSelected(l) ? "selected" : ""}" data-id="${l.id}" data-testid="row-${l.id}" data-state="${l.state}" data-priority="${l.priority || 0}" ${l.disabled ? 'data-disabled="1"' : ""}>`;
       cols.forEach(([k]) => {
         const cls = (k === "status" ? statusClass(l) : "") + (["size", "speed", "loaded"].includes(k) ? " num" : "") + (k === "name" ? " name" : "");
-        html += `<td class="${cls}" data-col="${k}">${c[k]}</td>`;
+        row += `<td class="${cls}" data-col="${k}">${c[k]}</td>`;
       });
-      html += "</tr>";
-      rows++;
+      row += "</tr>";
+      rows.push(row);
     }
   }
-  html += "</tbody>";
-  if (!rows) html += "";
-  return { html, rows };
+  return { head, rows };
 }
 
 function passesViews(l, f) {
@@ -242,6 +241,26 @@ function setHTML(el, html, key) {
   el.innerHTML = html;
 }
 
+const tables = new Map();
+
+const rowKey = (html) => html.slice(0, html.indexOf(">")).match(/data-(?:id|pkg)="[^"]*"/)?.[0] ?? html.slice(0, 80);
+
+// Only the rows whose markup changed are replaced; the table is rebuilt when its shape changes.
+function setTable(table, key, { head, rows }) {
+  const prev = tables.get(key);
+  const keys = rows.map(rowKey);
+  const sameShape = prev && prev.head === head && prev.keys.length === keys.length && prev.keys.every((k, i) => k === keys[i]);
+  if (!sameShape) {
+    table.innerHTML = head + rows.join("") + "</tbody>";
+  } else {
+    const body = table.tBodies[0];
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i] !== prev.rows[i]) body.rows[i].outerHTML = rows[i];
+    }
+  }
+  tables.set(key, { head, rows, keys });
+}
+
 function keepFocus(root, fn) {
   const a = document.activeElement;
   const id = a && root.contains(a) ? a.dataset.testid : null;
@@ -279,14 +298,14 @@ export function renderAll() {
   const dp = $("panel-downloads");
   const dt = dp.querySelector("table");
   const dsc = dp.querySelector(".table-wrap").scrollTop;
-  setHTML(dt, d.html, "downloads");
+  setTable(dt, "downloads", d);
   dp.querySelector(".table-wrap").scrollTop = dsc;
   dp.querySelector(".overview").innerHTML = overviewDownloads(linksIn("downloads"));
   keepFocus(dp.querySelector(".bottombar"), () => setHTML(dp.querySelector(".bottombar"), bottomBar("downloads"), "dbb"));
 
   const g = renderTable("grabber", lgCols, lg);
   const gp = $("panel-grabber");
-  setHTML(gp.querySelector("table"), g.html, "grabber");
+  setTable(gp.querySelector("table"), "grabber", g);
   setHTML(gp.querySelector(".views"), renderViews(), "views");
   gp.querySelector(".overview").innerHTML = overviewGrabber(lg);
   keepFocus(gp.querySelector(".bottombar"), () => setHTML(gp.querySelector(".bottombar"), bottomBar("grabber"), "gbb"));

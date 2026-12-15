@@ -231,6 +231,10 @@ func (s *Service) Run(ctx context.Context, emit func(engine.Event)) {
 				if s.emit != nil {
 					s.emit(ev)
 				}
+				if ev.Kind == engine.EventProgress {
+					s.broadcast(ev)
+					continue
+				}
 				s.trackCompletions(ev)
 				s.automate(ev)
 				s.checkAfterDownloads(ev)
@@ -328,6 +332,11 @@ func (s *Service) Start() { s.eng.StartAll() }
 
 func (s *Service) Stop() { s.eng.StopAll() }
 
+func (s *Service) Flush() {
+	s.eng.Flush()
+	s.flushHistory()
+}
+
 func (s *Service) TogglePause() bool { return s.eng.TogglePause() }
 
 func (s *Service) Pause(id int) error { return s.eng.Pause(id) }
@@ -340,6 +349,14 @@ func (s *Service) Remove(ids []int) int { return s.eng.Remove(ids) }
 
 func (s *Service) SetMediaMode(ids []int, mode string) (int, error) {
 	return s.eng.SetMediaMode(ids, mode)
+}
+
+func (s *Service) SetEncryption(ids []int, mode, password string) error {
+	return s.eng.SetEncryption(ids, mode, password)
+}
+
+func (s *Service) Decrypt(ids []int, password string) ([]string, error) {
+	return s.eng.Decrypt(ids, password)
 }
 
 func (s *Service) RemoveWithFiles(ids []int) int { return s.eng.RemoveWithFiles(ids) }

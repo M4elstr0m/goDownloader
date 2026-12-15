@@ -243,7 +243,7 @@ function afterItems() {
   ];
 }
 
-const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-par2": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-after-shutdown": "stop", "ctx-after-suspend": "pause", "ctx-after-quit": "remove", "ctx-stopall": "stop", "ctx-media": "play" };
+const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-par2": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-after-shutdown": "stop", "ctx-after-suspend": "pause", "ctx-after-quit": "remove", "ctx-stopall": "stop", "ctx-media": "play", "ctx-encrypt": "password", "ctx-decrypt": "password" };
 
 function showContext(tab, x, y) {
   const ids = getSelected();
@@ -264,6 +264,26 @@ function showContext(tab, x, y) {
         [store.caps.ffmpeg ? t("Best video and audio, merged") : t("Best video and audio, merged (needs ffmpeg)"), mediaMode("merge"), "ctx-media-merge"],
       ]]]
     : [];
+  const encryptable = picked.some((l) => !/\.age$/i.test(l.name || ""));
+  const encrypted = picked.filter((l) => /\.age$/i.test(l.name || "") && l.state === "finished");
+  const setEncryption = (mode) => async () => {
+    if (mode === "") return call("SetEncryption", ids, "", "");
+    const pw = await askNewPassword();
+    if (pw !== null) await call("SetEncryption", ids, mode, pw);
+  };
+  const encryptItems = [
+    ...(encryptable ? [[t("Encrypt"), null, "ctx-encrypt", [
+      [t("Each file with a password..."), setEncryption("file"), "ctx-encrypt-file"],
+      [t("Everything as one encrypted archive..."), setEncryption("bundle"), "ctx-encrypt-bundle"],
+      ...(picked.some((l) => l.encrypt) ? [[t("Do not encrypt"), setEncryption(""), "ctx-encrypt-off"]] : []),
+    ]]] : []),
+    ...(encrypted.length ? [[t("Decrypt..."), async () => {
+      const pw = await promptDialog(t("Password"), t("Password of the encrypted files"), "", { secret: true });
+      if (pw === null) return;
+      const made = await call("Decrypt", ids, pw);
+      await promptDialog(t("Decrypted"), t("Written next to the encrypted files"), (made || []).join("\n"), { rows: 4, readonly: true, okText: "Close" });
+    }, "ctx-decrypt"]] : []),
+  ];
   const items =
     ids.length === 0
       ? [
@@ -321,6 +341,7 @@ function showContext(tab, x, y) {
             if (dir !== null) await call("SetFolder", ids, dir);
           }, "ctx-folder"]]),
           ...mediaItems,
+          ...encryptItems,
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
           ["Delete from list and disk", async () => {
             const n = ids.length;
@@ -344,6 +365,7 @@ function showContext(tab, x, y) {
             if (dir !== null) await call("SetFolder", ids, dir);
           }, "ctx-folder"],
           ...mediaItems,
+          ...encryptItems,
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
         ];
   const m = $("contextmenu");
@@ -369,7 +391,7 @@ function showContext(tab, x, y) {
     const it = flat.find((i) => i[2] === row.dataset.act);
     try {
       await it[1]();
-      if (tab === "grabber" && !/^ctx-(remove|media)/.test(row.dataset.act)) selectTab("downloads");
+      if (tab === "grabber" && !/^ctx-(remove|media|encrypt)/.test(row.dataset.act)) selectTab("downloads");
       clearSelection();
       changed();
     } catch (e2) {
@@ -390,7 +412,7 @@ async function browseInto(input) {
   }
 }
 
-function promptDialog(title, label, value, { rows = 1, readonly = false, okText = "OK" } = {}) {
+function promptDialog(title, label, value, { rows = 1, readonly = false, okText = "OK", secret = false } = {}) {
   return new Promise((resolve) => {
     const dlg = $("promptDialog");
     $("promptTitle").textContent = title;
@@ -399,6 +421,7 @@ function promptDialog(title, label, value, { rows = 1, readonly = false, okText 
     input.rows = rows;
     input.readOnly = readonly;
     input.value = value || "";
+    input.classList.toggle("secret", secret);
     $("promptOk").textContent = okText;
     const done = (v) => {
       dlg.close();
@@ -411,6 +434,24 @@ function promptDialog(title, label, value, { rows = 1, readonly = false, okText 
     input.focus();
     input.select();
   });
+}
+
+async function askNewPassword() {
+  for (;;) {
+    const first = await promptDialog(t("Password"), t("Choose a password (at least 8 characters). It is not stored on disk and cannot be recovered."), "", { secret: true });
+    if (first === null) return null;
+    if ([...first].length < 8) {
+      alert(t("The password needs at least 8 characters."));
+      continue;
+    }
+    const again = await promptDialog(t("Password"), t("Type the password again"), "", { secret: true });
+    if (again === null) return null;
+    if (again !== first) {
+      alert(t("The two passwords are different."));
+      continue;
+    }
+    return first;
+  }
 }
 
 function confirmDialog(title, text) {

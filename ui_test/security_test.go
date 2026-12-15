@@ -236,6 +236,16 @@ func TestPrivacySettingsPage(t *testing.T) {
 	p.run(chromedp.SendKeys(`[data-testid=ua-value]`, "MyClient/1.0"))
 	p.click("ua-add")
 	p.waitJS(`document.querySelector('[data-testid=ua-row-0]')`)
+	p.waitJS(`document.querySelector('[data-testid=ck-empty]')`)
+	p.run(chromedp.SendKeys(`[data-testid=ck-host]`, ".example.org"))
+	p.run(chromedp.SendKeys(`[data-testid=ck-value]`, "clearance=abc"))
+	p.click("ck-add")
+	p.waitJS(`document.querySelector('[data-testid=ck-row-0]')`)
+	if got := p.svc.Settings().CookieRules; len(got) != 1 || got[0].Cookie != "clearance=abc" {
+		t.Fatalf("%+v", got)
+	}
+	p.click("ck-del-0")
+	p.waitJS(`document.querySelector('[data-testid=ck-empty]')`)
 }
 
 func TestFeedsSettingsPage(t *testing.T) {

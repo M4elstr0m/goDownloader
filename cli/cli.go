@@ -14,7 +14,9 @@ import (
 	"godownloader/plugins/all"
 )
 
-func IsCommand(arg string) bool { return arg == "get" || arg == "version" }
+func IsCommand(arg string) bool {
+	return arg == "get" || arg == "version" || arg == "encrypt" || arg == "decrypt"
+}
 
 func Run(args []string, version string) int {
 	if len(args) == 0 {
@@ -24,6 +26,10 @@ func Run(args []string, version string) int {
 	switch args[0] {
 	case "get":
 		return get(args[1:])
+	case "encrypt":
+		return encryptCmd(args[1:])
+	case "decrypt":
+		return decryptCmd(args[1:])
 	case "version":
 		fmt.Println("godownloader", version)
 		return 0
@@ -33,7 +39,7 @@ func Run(args []string, version string) int {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: godownloader get [-d dir] [-n chunks] [-j parallel] [-sha256 hex] <url>...\n       godownloader version\n       godownloader [-web addr]   (no command: open the window)")
+	fmt.Fprintln(os.Stderr, "usage: godownloader get [-d dir] [-n chunks] [-j parallel] [-sha256 hex] <url>...\n       godownloader encrypt [-o out] [-password-file f] <file|folder>\n       godownloader decrypt [-o out] [-password-file f] <file.age>\n       godownloader version\n       godownloader [-web addr]   (no command: open the window)")
 }
 
 func get(args []string) int {

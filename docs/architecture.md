@@ -63,3 +63,10 @@ Everything else stays sequential on purpose: captcha service fallback (to avoid 
 
 ## Removing a download
 `Engine.Remove` and `RemoveWithFiles` share one path. The link leaves the list, its per-link state (retries, back-off, pause flag) is dropped, log lines that name its URL or file are removed, any running transfer is cancelled and waited for, then the `.part` file and its `.json` resume data are deleted when the download was not finished (or always, with files), and empty folders are removed up to but never including the download folder. A finished file stays on disk for `Remove` and goes with `RemoveWithFiles`. Aggregate byte counters in the history are kept because they hold no file names.
+
+## Performance notes
+Measured with `go test ./engine -bench 5000` (5,000 queued links) and the headless browser tests:
+- The queue file is written at most every 250 ms, encoded outside the engine lock, in compact JSON. A state change used to cost 7 ms and 5.7 MB of allocations with the lock held; it now costs about 1.5 microseconds. `Engine.Flush` (called on exit) writes anything pending. The daily history file is coalesced the same way (2 s).
+- `find` by id is a map lookup, rebuilt only when links are added or removed (a bulk edit of 5,000 links went from 12 ms to 0.1 ms).
+- Progress events skip the notification, automation and keep-awake checks (they only matter when a state changes), and the window repaints progress at most four times a second.
+- Tables patch only the rows whose markup changed and are rebuilt only when rows are added, removed, reordered or the header changes.
