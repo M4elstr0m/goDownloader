@@ -8,6 +8,7 @@ import (
 	"godownloader/plugins/dailymotion"
 	"godownloader/plugins/debrid"
 	"godownloader/plugins/dropbox"
+	"godownloader/plugins/flashvars"
 	"godownloader/plugins/ftp"
 	"godownloader/plugins/gofile"
 	"godownloader/plugins/googledrive"
@@ -66,6 +67,7 @@ func RegistryWith(usenet func() nzb.Server, hasAccount func(host string) bool) *
 	r.Register(&imgur.Hoster{})
 	r.Register(paste.New())
 	r.Register(kvs.New())
+	r.Register(flashvars.New())
 	r.Register(xfs.New())
 	r.Register(xfs.NewYeti())
 	r.Register(metalink.Hoster{})
