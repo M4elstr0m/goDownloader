@@ -17,7 +17,7 @@ type creds map[string]string
 
 func (c creds) Credentials(h string) (string, string, bool) { v, ok := c[h]; return v, "", ok }
 
-const mpd = `<MPD><Period><AdaptationSet contentType="video"><Representation><BaseURL>DASH_720.mp4</BaseURL></Representation></AdaptationSet><AdaptationSet contentType="audio"><Representation><BaseURL>DASH_AUDIO_128.mp4</BaseURL></Representation></AdaptationSet></Period></MPD>`
+const mpd = `<MPD><Period><AdaptationSet contentType="video"><Representation height="480" bandwidth="1"><BaseURL>DASH_480.mp4</BaseURL></Representation><Representation height="720" bandwidth="2"><BaseURL>DASH_720.mp4</BaseURL></Representation></AdaptationSet><AdaptationSet contentType="audio"><Representation><BaseURL>DASH_AUDIO_128.mp4</BaseURL></Representation></AdaptationSet></Period></MPD>`
 
 func server(t *testing.T, posts map[string]map[string]any, tokens *int32) (*Hoster, context.Context) {
 	mux := http.NewServeMux()
@@ -85,11 +85,14 @@ func TestVideoPostGivesVideoAndAudioInOneGroup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(exp.Items) != 2 || exp.Items[0].Kind != plugin.KindVideo || exp.Items[1].Kind != plugin.KindAudio || exp.Items[0].Group != "vid123" || exp.Items[1].Group != "vid123" {
-		t.Fatalf("%+v %+v", exp.Items[0], exp.Items[1])
+	if len(exp.Items) != 3 || exp.Items[0].Kind != plugin.KindVideo || exp.Items[2].Kind != plugin.KindAudio || exp.Items[0].Group != "vid123" || exp.Items[2].Group != "vid123" {
+		t.Fatalf("%d items: %+v", len(exp.Items), exp.Items[0])
 	}
-	if !strings.HasSuffix(exp.Items[1].URL, "/v/DASH_AUDIO_128.mp4") || strings.Contains(exp.Items[0].URL, "?") {
-		t.Fatalf("%s %s", exp.Items[0].URL, exp.Items[1].URL)
+	if exp.Items[0].Height != 720 || exp.Items[1].Height != 480 || exp.Items[0].Disabled || !exp.Items[1].Disabled {
+		t.Fatalf("the sizes are offered best first and only the best starts on: %+v %+v", exp.Items[0], exp.Items[1])
+	}
+	if !strings.HasSuffix(exp.Items[2].URL, "/v/DASH_AUDIO_128.mp4") || strings.Contains(exp.Items[0].URL, "?") {
+		t.Fatalf("%s %s", exp.Items[0].URL, exp.Items[2].URL)
 	}
 	if !strings.HasPrefix(exp.Package, "r") {
 		t.Fatalf("package %q", exp.Package)

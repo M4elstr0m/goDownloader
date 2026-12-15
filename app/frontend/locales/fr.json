@@ -375,7 +375,6 @@
  "Nothing downloaded yet.": "Rien n'a encore été téléchargé.",
  "Recheck offline and failed links": "Revérifier les liens hors ligne et échoués",
  "Total:": "Total :",
- "Media pages: offer every format (video, audio, thumbnails, subtitles) and let me switch on the ones I want": "Pages de médias : proposer tous les formats (vidéo, audio, miniatures, sous-titres) et me laisser activer ceux que je veux",
  "1 hour": "1 heure",
  "Active downloads": "Téléchargements actifs",
  "Average speed": "Vitesse moyenne",
@@ -447,5 +446,9 @@
  "The password needs at least 8 characters.": "Le mot de passe doit contenir au moins 8 caractères.",
  "The two passwords are different.": "Les deux mots de passe sont différents.",
  "Type the password again": "Saisissez à nouveau le mot de passe",
- "Written next to the encrypted files": "Écrit à côté des fichiers chiffrés"
+ "Written next to the encrypted files": "Écrit à côté des fichiers chiffrés",
+ "Best available": "Meilleure disponible",
+ "Lowest": "La plus basse",
+ "Media pages: only one link with the best quality (otherwise every format is offered and the Media format and Quality menus choose)": "Pages média : un seul lien avec la meilleure qualité (sinon tous les formats sont proposés et les menus Format du média et Qualité permettent de choisir)",
+ "Quality": "Qualité"
 }

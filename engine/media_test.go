@@ -55,7 +55,7 @@ func TestOfferingEveryFormatCreatesSwitchedOffLinksForTheRest(t *testing.T) {
 		reg := &plugin.Registry{}
 		reg.Register(fakeMedia{base: srv.URL})
 		reg.SetFallback(directhttp.Hoster{})
-		e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: dir, MediaAll: all}, Registry: reg, RetryDelays: []time.Duration{time.Millisecond}})
+		e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: dir, MediaOneLink: !all}, Registry: reg, RetryDelays: []time.Duration{time.Millisecond}})
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 		e.Start(ctx)

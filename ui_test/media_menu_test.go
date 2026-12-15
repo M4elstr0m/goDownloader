@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strconv"
 	"testing"
 
 	"godownloader/plugin"
@@ -55,4 +56,63 @@ func TestPlaylistFolderMenuChoosesWhatEveryTrackKeeps(t *testing.T) {
 	p.click("ctx-media")
 	p.click("ctx-media-video")
 	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled).every((l) => l.kind === 'video') && [...window.__godl.store.links.values()].filter((l) => !l.disabled).length === 2`)
+}
+
+type fakeLadderSite struct{}
+
+func (fakeLadderSite) Name() string            { return "fakeladder" }
+func (fakeLadderSite) Matches(u *url.URL) bool { return u.Hostname() == "ladder.invalid" }
+func (fakeLadderSite) Resolve(context.Context, *http.Client, *url.URL) (*plugin.Resolved, error) {
+	return nil, plugin.ErrNoHoster
+}
+
+func (fakeLadderSite) Expand(context.Context, *http.Client, *url.URL) (*plugin.Expansion, error) {
+	var streams []plugin.Stream
+	for _, h := range []int{1080, 720, 360} {
+		streams = append(streams, plugin.Stream{Kind: plugin.KindVideo, Height: h, Container: "mp4", URL: "http://media.invalid/v" + strconv.Itoa(h) + ".mp4"})
+	}
+	streams = append(streams, plugin.Stream{Kind: plugin.KindAudio, Bitrate: 128000, Container: "m4a", URL: "http://media.invalid/a.m4a"})
+	exp := plugin.BuildExpansion("Clip", streams)
+	for _, it := range exp.Items {
+		it.Group = "clip"
+	}
+	return exp, nil
+}
+
+func TestQualityMenuPicksTheSizeAndKeepsTheLinksTab(t *testing.T) {
+	reg := &plugin.Registry{}
+	reg.Register(fakeLadderSite{})
+	reg.SetFallback(directhttp.Hoster{})
+	p := newPageWith(t, reg)
+	p.addLinks("https://ladder.invalid/watch")
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 4`)
+	p.eval(`(() => { const r = document.querySelector('#panel-grabber tr.package'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 120, clientY: 120})); return true })()`, nil)
+	p.click("ctx-quality")
+	p.waitJS(`document.querySelectorAll('[data-testid=ctx-quality-menu] .menu-item').length === 6`)
+	p.click("ctx-quality-720")
+	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled && l.kind === 'video').map((l) => l.height).join() === '720'`)
+	if p.count(`#panel-grabber.active`) != 1 {
+		t.Fatal("choosing a quality must stay in the Links tab")
+	}
+	p.eval(`(() => { const r = document.querySelector('#panel-grabber tr.package'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 120, clientY: 120})); return true })()`, nil)
+	p.click("ctx-quality")
+	p.click("ctx-quality-worst")
+	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled && l.kind === 'video').map((l) => l.height).join() === '360'`)
+}
+
+func TestOnlineIsGreenFailuresShowTheirFullTextOnHover(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(p.fileURL("/files/fine.bin") + "\n" + p.fileURL("/nothing/here.bin"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 2`)
+	p.waitJS(`document.querySelector('#panel-grabber .st-online') && document.querySelector('#panel-grabber .st-offline')`)
+	var same bool
+	p.eval(`getComputedStyle(document.querySelector('#panel-grabber .st-online')).color === getComputedStyle(document.querySelector('#panel-grabber .st-offline')).color`, &same)
+	if same {
+		t.Fatal("online and offline must not share a colour")
+	}
+	var tip string
+	p.eval(`document.querySelector('#panel-grabber tr.link:has(.st-offline) td[data-col=avail]').title`, &tip)
+	if len(tip) < 4 || tip == "Offline" {
+		t.Fatalf("the offline cell must carry the reason as a tooltip: %q", tip)
+	}
 }

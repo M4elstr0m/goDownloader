@@ -27,6 +27,7 @@ type Resolved struct {
 	Hash   string
 	Kind   string
 	Group  string
+	Height int
 
 	Disabled bool
 }

@@ -382,7 +382,7 @@ func TestMediaFormatsAreOfferedAndShownWithKindIcons(t *testing.T) {
 	reg := all.Registry()
 	reg.Register(uiMedia{})
 	p := newPageWith(t, reg)
-	if _, err := p.svc.UpdateSettings(map[string]any{"mediaAll": true}); err != nil {
+	if _, err := p.svc.UpdateSettings(map[string]any{"mediaOneLink": false}); err != nil {
 		t.Fatal(err)
 	}
 	p.addLinks("https://media.invalid/watch?v=1")

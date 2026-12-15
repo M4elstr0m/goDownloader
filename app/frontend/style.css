@@ -87,6 +87,7 @@ svg.sort { width: 14px; height: 14px; flex: none; stroke: currentColor; }
 .st-finished { color: var(--color-success); }
 .st-paused { color: var(--color-warning); }
 .st-offline { color: var(--color-danger); }
+.st-online { color: var(--color-success); }
 .bar { position: relative; height: 12px; background: var(--color-progress-track); border: 1px solid var(--color-border); border-radius: var(--radius-1); overflow: hidden; }
 .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--color-progress-fill); }
 .bar.done i { background: var(--color-progress-done); }

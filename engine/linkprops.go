@@ -190,6 +190,16 @@ func (e *Engine) Recheck(ctx context.Context, ids []int) int {
 				l.Plugin = found.h.Name()
 				l.Direct = found.res.URL
 				l.Header = found.res.Header
+				l.Kind = found.res.Kind
+				l.Hash = found.res.Hash
+				if name := plugin.Sanitize(found.res.Name); name != "" && l.State == Grabbed {
+					dir := filepath.Dir(l.Dest)
+					if l.Dest == "" {
+						_, dir = e.packagizeLocked(l, e.settings.DownloadDir, true)
+					}
+					l.Name = name
+					l.Dest = filepath.Join(dir, name)
+				}
 				if found.res.Size > 0 {
 					l.Size = found.res.Size
 				}

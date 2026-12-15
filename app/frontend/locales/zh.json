@@ -181,7 +181,6 @@
  "Maximum download speed per second": "每秒最大下载速度",
  "Maximum of simultaneous downloads per host": "每个主机的最大同时下载数",
  "Maximum reached": "已达上限",
- "Media pages: offer every format (video, audio, thumbnails, subtitles) and let me switch on the ones I want": "媒体页面：提供所有格式（视频、音频、缩略图、字幕），由我开启需要的项",
  "Messages never contain more than the file name, package, host and size. The address of the target is kept secret and not shown again.": "消息只包含文件名、包、主机和大小。目标地址保密，不会再次显示。",
  "Method": "方法",
  "Minimise": "最小化",
@@ -447,5 +446,9 @@
  "The password needs at least 8 characters.": "密码至少需要 8 个字符。",
  "The two passwords are different.": "两次输入的密码不一致。",
  "Type the password again": "请再次输入密码",
- "Written next to the encrypted files": "已写入加密文件所在位置"
+ "Written next to the encrypted files": "已写入加密文件所在位置",
+ "Best available": "最佳可用",
+ "Lowest": "最低",
+ "Media pages: only one link with the best quality (otherwise every format is offered and the Media format and Quality menus choose)": "媒体页面：只生成一个最佳画质的链接（否则提供所有格式，并用“媒体格式”和“画质”菜单选择）",
+ "Quality": "画质"
 }

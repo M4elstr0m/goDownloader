@@ -359,6 +359,10 @@ func (s *Service) Decrypt(ids []int, password string) ([]string, error) {
 	return s.eng.Decrypt(ids, password)
 }
 
+func (s *Service) SetMediaQuality(ids []int, quality string) (int, error) {
+	return s.eng.SetMediaQuality(ids, quality)
+}
+
 func (s *Service) RemoveWithFiles(ids []int) int { return s.eng.RemoveWithFiles(ids) }
 
 func (s *Service) ClearFinished() int { return s.eng.ClearFinished() }

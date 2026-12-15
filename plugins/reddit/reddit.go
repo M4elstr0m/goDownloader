@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -104,6 +106,10 @@ type post map[string]any
 func (p post) str(k string) string { s, _ := p[k].(string); return s }
 func (p post) obj(k string) post   { m, _ := p[k].(map[string]any); return post(m) }
 func (p post) list(k string) []any { l, _ := p[k].([]any); return l }
+func (p post) Int(k string) (int, bool) {
+	f, ok := p[k].(float64)
+	return int(f), ok
+}
 
 func (h *Hoster) fetchPost(ctx context.Context, c *http.Client, id string) (post, error) {
 	clientID, _, ok := plugin.CredentialsFor(ctx, "reddit.com")
@@ -167,38 +173,59 @@ func extOf(raw, mime string) string {
 	return ".jpg"
 }
 
-func (h *Hoster) audioFor(ctx context.Context, c *http.Client, dash, fallback string) string {
+type dashVideo struct {
+	Height int
+	URL    string
+}
+
+var repRe = regexp.MustCompile(`(?is)<Representation\b[^>]*?\bheight="(\d+)"[^>]*>.*?<BaseURL>([^<]+)</BaseURL>`)
+
+// manifest reads the public DASH manifest of a Reddit video: every picture size and the sound file.
+func (h *Hoster) manifest(ctx context.Context, c *http.Client, dash, fallback string) (videos []dashVideo, audio string) {
 	if dash == "" {
-		return ""
+		return nil, ""
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, dash, nil)
 	if err != nil {
-		return ""
+		return nil, ""
 	}
 	req.Header.Set("User-Agent", userAgent)
 	resp, err := c.Do(req)
 	if err != nil {
-		return ""
+		return nil, ""
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return ""
+		return nil, ""
 	}
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	m := audioRe.FindSubmatch(b)
-	if m == nil {
-		return ""
-	}
 	base, err := url.Parse(fallback)
 	if err != nil {
-		return ""
+		return nil, ""
 	}
-	ref, err := base.Parse(string(m[1]))
-	if err != nil {
-		return ""
+	resolve := func(rel string) string {
+		ref, err := base.Parse(strings.TrimSpace(rel))
+		if err != nil {
+			return ""
+		}
+		ref.RawQuery = ""
+		return ref.String()
 	}
-	ref.RawQuery = ""
-	return ref.String()
+	if m := audioRe.FindSubmatch(b); m != nil {
+		audio = resolve(string(m[1]))
+	}
+	seen := map[string]bool{}
+	for _, m := range repRe.FindAllSubmatch(b, -1) {
+		hgt, _ := strconv.Atoi(string(m[1]))
+		u := resolve(string(m[2]))
+		if u == "" || seen[u] || strings.Contains(strings.ToLower(u), "audio") {
+			continue
+		}
+		seen[u] = true
+		videos = append(videos, dashVideo{hgt, u})
+	}
+	sort.SliceStable(videos, func(i, j int) bool { return videos[i].Height > videos[j].Height })
+	return videos, audio
 }
 
 func (h *Hoster) items(ctx context.Context, c *http.Client, p post, source string) (*plugin.Expansion, error) {
@@ -237,16 +264,29 @@ func (h *Hoster) items(ctx context.Context, c *http.Client, p post, source strin
 	}
 
 	if rv := p.obj("media").obj("reddit_video"); rv != nil && rv.str("fallback_url") != "" {
-		video := strings.SplitN(rv.str("fallback_url"), "?", 2)[0]
-		audio := h.audioFor(ctx, c, rv.str("dash_url"), video)
-		if audio == "" {
-			exp.Items = append(exp.Items, &plugin.Resolved{Source: video, Name: plugin.Sanitize(fmt.Sprintf("%s [%s].mp4", title, id)), URL: video, Kind: plugin.KindMuxed, Group: id})
-			return exp, nil
+		fallback := strings.SplitN(rv.str("fallback_url"), "?", 2)[0]
+		videos, audio := h.manifest(ctx, c, rv.str("dash_url"), fallback)
+		if len(videos) == 0 {
+			hgt, _ := rv.Int("height")
+			videos = []dashVideo{{hgt, fallback}}
 		}
-		exp.Items = append(exp.Items,
-			&plugin.Resolved{Source: video, Name: plugin.Sanitize(fmt.Sprintf("%s [%s video only].mp4", title, id)), URL: video, Kind: plugin.KindVideo, Group: id},
-			&plugin.Resolved{Source: audio, Name: plugin.Sanitize(fmt.Sprintf("%s [%s audio only].m4a", title, id)), URL: audio, Kind: plugin.KindAudio, Group: id},
-		)
+		kind := plugin.KindMuxed
+		if audio != "" {
+			kind = plugin.KindVideo
+		}
+		for i, v := range videos {
+			label := fmt.Sprintf("%s [%s", title, id)
+			if v.Height > 0 {
+				label += fmt.Sprintf(" %dp", v.Height)
+			}
+			if audio != "" {
+				label += " video only"
+			}
+			exp.Items = append(exp.Items, &plugin.Resolved{Source: v.URL, Name: plugin.Sanitize(label + "].mp4"), URL: v.URL, Kind: kind, Group: id, Height: v.Height, Disabled: i > 0})
+		}
+		if audio != "" {
+			exp.Items = append(exp.Items, &plugin.Resolved{Source: audio, Name: plugin.Sanitize(fmt.Sprintf("%s [%s audio only].m4a", title, id)), URL: audio, Kind: plugin.KindAudio, Group: id})
+		}
 		return exp, nil
 	}
 

@@ -243,7 +243,7 @@ function afterItems() {
   ];
 }
 
-const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-par2": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-after-shutdown": "stop", "ctx-after-suspend": "pause", "ctx-after-quit": "remove", "ctx-stopall": "stop", "ctx-media": "play", "ctx-encrypt": "password", "ctx-decrypt": "password" };
+const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-par2": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-after-shutdown": "stop", "ctx-after-suspend": "pause", "ctx-after-quit": "remove", "ctx-stopall": "stop", "ctx-media": "play", "ctx-quality": "play", "ctx-encrypt": "password", "ctx-decrypt": "password" };
 
 function showContext(tab, x, y) {
   const ids = getSelected();
@@ -257,7 +257,12 @@ function showContext(tab, x, y) {
   const mediaMode = (mode) => () => call("SetMediaMode", ids, mode);
   const hasMedia = picked.some((l) => ["muxed", "video", "audio"].includes(l.kind)) && picked.some((l) => l.state !== "finished");
   const mediaItems = hasMedia
-    ? [[t("Media format"), null, "ctx-media", [
+    ? [[t("Quality"), null, "ctx-quality", [
+        [t("Best available"), () => call("SetMediaQuality", ids, "best"), "ctx-quality-best"],
+        ...[1080, 720, 480, 360].map((h) => [`${h}p`, () => call("SetMediaQuality", ids, String(h)), `ctx-quality-${h}`]),
+        [t("Lowest"), () => call("SetMediaQuality", ids, "worst"), "ctx-quality-worst"],
+      ]],
+      [t("Media format"), null, "ctx-media", [
         [t("Video with sound, one file"), mediaMode("muxed"), "ctx-media-muxed"],
         [t("Audio only"), mediaMode("audio"), "ctx-media-audio"],
         [t("Video only"), mediaMode("video"), "ctx-media-video"],
@@ -391,7 +396,7 @@ function showContext(tab, x, y) {
     const it = flat.find((i) => i[2] === row.dataset.act);
     try {
       await it[1]();
-      if (tab === "grabber" && !/^ctx-(remove|media|encrypt)/.test(row.dataset.act)) selectTab("downloads");
+      if (tab === "grabber" && !/^ctx-(remove|media|quality|encrypt|recheck)/.test(row.dataset.act)) selectTab("downloads");
       clearSelection();
       changed();
     } catch (e2) {

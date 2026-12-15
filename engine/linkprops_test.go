@@ -1,11 +1,13 @@
 package engine_test
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -186,5 +188,32 @@ func TestRecheckUpdatesOnlineStatus(t *testing.T) {
 	}
 	if l := e.Links()[0]; !l.Online || l.Error != "" {
 		t.Fatalf("%+v", l)
+	}
+}
+
+func TestLinkThatWasOfflineKeepsItsFolderWhenItComesOnline(t *testing.T) {
+	var up atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !up.Load() {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeContent(w, r, "x", time.Time{}, bytes.NewReader(randomBytes(500)))
+	}))
+	defer srv.Close()
+	dir, other := t.TempDir(), t.TempDir()
+	e := newEngine(t, dir)
+	ctx := context.Background()
+	got := e.Grab(ctx, []string{srv.URL + "/late.bin"}, engine.Options{Dir: other})
+	if got[0].Online || !strings.HasPrefix(got[0].Dest, other) {
+		t.Fatalf("an offline link must already know its folder: %+v", got[0])
+	}
+	up.Store(true)
+	if e.Recheck(ctx, []int{got[0].ID}) != 1 {
+		t.Fatal("the link must come online")
+	}
+	l := e.Links()[0]
+	if !l.Online || filepath.Dir(l.Dest) != filepath.Dir(got[0].Dest) || !strings.HasPrefix(l.Dest, other) || !filepath.IsAbs(l.Dest) {
+		t.Fatalf("the folder chosen when adding must survive: %+v", l)
 	}
 }

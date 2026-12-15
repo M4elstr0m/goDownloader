@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -253,4 +254,95 @@ func (e *Engine) markDefaultMergesLocked(added []Link) {
 			v.Merge, a.Merge = true, true
 		}
 	}
+}
+
+// SetMediaQuality picks, for every video among the links, the picture stream that fits the wish:
+// "best", "worst", or a height such as "720" (the tallest stream that is not taller, else the smallest).
+// Only kinds that are currently switched on change, so it works together with SetMediaMode.
+func (e *Engine) SetMediaQuality(ids []int, quality string) (int, error) {
+	limit := -1
+	switch quality {
+	case "best", "worst":
+	default:
+		n, err := strconv.Atoi(quality)
+		if err != nil || n <= 0 {
+			return 0, fmt.Errorf("unknown quality %q", quality)
+		}
+		limit = n
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	chosen := map[int]bool{}
+	for _, id := range ids {
+		chosen[id] = true
+	}
+	type key struct{ pkg, group, kind string }
+	groups := map[key][]*Link{}
+	var order []key
+	merging := map[[2]string]bool{}
+	for _, l := range e.links {
+		if !chosen[l.ID] || (l.Kind != plugin.KindMuxed && l.Kind != plugin.KindVideo) {
+			continue
+		}
+		k := key{l.Package, l.Group, l.Kind}
+		if _, ok := groups[k]; !ok {
+			order = append(order, k)
+		}
+		groups[k] = append(groups[k], l)
+		if l.Merge {
+			merging[[2]string{l.Package, l.Group}] = true
+		}
+	}
+	changed := 0
+	for _, k := range order {
+		list := groups[k]
+		on := false
+		for _, l := range list {
+			if !l.Disabled && l.State != Finished {
+				on = true
+			}
+		}
+		if !on {
+			continue
+		}
+		var pick *Link
+		for _, l := range list {
+			if l.State == Finished || l.State == Downloading {
+				continue
+			}
+			switch {
+			case pick == nil:
+				pick = l
+			case quality == "worst":
+				if l.Height < pick.Height {
+					pick = l
+				}
+			case quality == "best":
+				if l.Height > pick.Height {
+					pick = l
+				}
+			default:
+				fits, pickFits := l.Height <= limit, pick.Height <= limit
+				if (fits && !pickFits) || (fits && pickFits && l.Height > pick.Height) || (!fits && !pickFits && l.Height < pick.Height) {
+					pick = l
+				}
+			}
+		}
+		if pick == nil {
+			continue
+		}
+		merge := merging[[2]string{k.pkg, k.group}] && k.kind == plugin.KindVideo
+		for _, l := range list {
+			if l.State == Finished || l.State == Downloading {
+				continue
+			}
+			l.Disabled = l != pick
+			l.Merge = merge && l == pick
+			changed++
+			e.emitLocked(EventState, l)
+		}
+	}
+	e.saveLocked()
+	e.cond.Broadcast()
+	return changed, nil
 }

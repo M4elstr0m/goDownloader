@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -184,5 +185,56 @@ func TestSeparateVideoAndAudioAreMergedByDefaultWhenFFmpegIsThere(t *testing.T) 
 		if l.Merge {
 			t.Fatal("without ffmpeg nothing may be marked for merging")
 		}
+	}
+}
+
+type fakeLadder struct{ fakeMedia }
+
+func (fakeLadder) Matches(u *url.URL) bool { return u.Hostname() == "ladder.invalid" }
+
+func (f fakeLadder) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
+	var streams []plugin.Stream
+	for _, h := range []int{1080, 720, 480, 360} {
+		streams = append(streams, plugin.Stream{Kind: plugin.KindVideo, Height: h, Container: "mp4", URL: fmt.Sprintf("%s/v%d.mp4", f.base, h)})
+	}
+	streams = append(streams, plugin.Stream{Kind: plugin.KindAudio, Bitrate: 128000, Container: "m4a", URL: f.base + "/a.m4a"})
+	exp := plugin.BuildExpansion("Clip", streams)
+	for _, it := range exp.Items {
+		it.Group = "clip"
+	}
+	return exp, nil
+}
+
+func TestQualityPicksTheWantedPictureStreamAndKeepsTheAudio(t *testing.T) {
+	srv := rangeServer(randomBytes(100))
+	defer srv.Close()
+	reg := &plugin.Registry{}
+	reg.Register(fakeLadder{fakeMedia{base: srv.URL}})
+	reg.SetFallback(directhttp.Hoster{})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir()}, Registry: reg})
+	got := e.Grab(context.Background(), []string{"https://ladder.invalid/watch"}, engine.Options{})
+	ids := idsOf(got)
+	heightOn := func() (int, int) {
+		h, n := 0, 0
+		for _, l := range e.Links() {
+			if !l.Disabled && l.Kind == "video" {
+				h = l.Height
+			}
+			if !l.Disabled {
+				n++
+			}
+		}
+		return h, n
+	}
+	for quality, want := range map[string]int{"best": 1080, "worst": 360, "720": 720, "600": 480, "240": 360, "2160": 1080} {
+		if _, err := e.SetMediaQuality(ids, quality); err != nil {
+			t.Fatal(err)
+		}
+		if h, n := heightOn(); h != want || n != 2 {
+			t.Errorf("quality %s: picture %d with %d streams on, want %d and 2 (picture and sound)", quality, h, n, want)
+		}
+	}
+	if _, err := e.SetMediaQuality(ids, "sharp"); err == nil {
+		t.Fatal("unknown quality must be refused")
 	}
 }

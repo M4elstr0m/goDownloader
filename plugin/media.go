@@ -159,7 +159,7 @@ func BuildExpansion(title string, streams []Stream) *Expansion {
 			name = fmt.Sprintf("%s [%s %d].%s", title, s.Label(), n, s.ext())
 		}
 		used[name] = true
-		exp.Items = append(exp.Items, &Resolved{Source: s.URL, Name: Sanitize(name), Size: s.Size, URL: s.URL, Header: s.Header, Kind: s.Kind, Disabled: !on[i]})
+		exp.Items = append(exp.Items, &Resolved{Source: s.URL, Name: Sanitize(name), Size: s.Size, URL: s.URL, Header: s.Header, Kind: s.Kind, Height: s.Height, Disabled: !on[i]})
 	}
 	return exp
 }
