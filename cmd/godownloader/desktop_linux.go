@@ -14,7 +14,7 @@ import (
 const appID = "io.github.m4elstr0m.godownloader"
 
 func desktopEntry(exe string) string {
-	return fmt.Sprintf("[Desktop Entry]\nType=Application\nName=goDownloader\nComment=Download manager\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Network;FileTransfer;\nStartupWMClass=%s\nX-GoDownloader=1\n", quoteExec(exe), appID, appID)
+	return fmt.Sprintf("[Desktop Entry]\nType=Application\nName=goDownloader\nComment=Downloads at Go's speed!\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Network;FileTransfer;\nStartupWMClass=%s\nX-GoDownloader=1\n", quoteExec(exe), appID, appID)
 }
 
 func quoteExec(p string) string {
