@@ -26,7 +26,7 @@ func TestDefaultThemeIsDark(t *testing.T) {
 	p := newPage(t)
 	var got string
 	p.eval(bg, &got)
-	if got != "rgb(11, 17, 32)" {
+	if got != "rgb(30, 31, 35)" {
 		t.Fatalf("default background %s", got)
 	}
 	var scheme, attr string
@@ -58,7 +58,7 @@ func TestBuiltInLightThemeAndUserThemeFromFolder(t *testing.T) {
 
 	p.openThemes()
 	p.setValue("set-theme", "")
-	p.waitJS(bg + ` === 'rgb(11, 17, 32)'`)
+	p.waitJS(bg + ` === 'rgb(30, 31, 35)'`)
 }
 
 func TestThemeEditorImportEditDelete(t *testing.T) {
@@ -106,7 +106,7 @@ func TestThemeEditorImportEditDelete(t *testing.T) {
 
 	p.click("theme-delete-ocean")
 	p.waitJS(`!document.querySelector('[data-testid=theme-row-ocean]')`)
-	p.waitJS(bg + ` === 'rgb(11, 17, 32)'`)
+	p.waitJS(bg + ` === 'rgb(30, 31, 35)'`)
 	if p.svc.Settings().Theme != "" {
 		t.Fatal("deleting the active theme restores the default")
 	}
