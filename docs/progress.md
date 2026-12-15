@@ -6,6 +6,7 @@ State: v0.1.0 is published; everything below is merged to `main` but no release 
 - Column headers can be resized (double click a divider to reset), YouTube playlists with a Media format menu (audio only, video only, merged with ffmpeg).
 - Password encryption with the age format (`vault`, menu, `godownloader encrypt` and `decrypt`), cookies per host and a clear message for browser checks.
 - Performance work measured with `go test ./engine -bench 5000` (see `docs/architecture.md`): background queue saving, id index, row patching in the tables, throttled progress repaints.
+- **Browser impersonation** (ADR 0019): `browser` package with utls Chrome TLS fingerprint spoofing (active for all HTTPS) and a chromedp headless-render fallback for 403/503 blocked pages; web plugin now sends Chrome navigation headers (`Sec-Fetch-*`, etc.). Unlocks sites that block by JA3 fingerprint or missing headers; falls back to real Chrome for JS-rendered pages when Chromium is installed.
 - Next: see `docs/roadmap.md` (requested ideas) and `docs/gap-analysis.md`.
 
 ## Before v0.1.0 (2026-12-14)

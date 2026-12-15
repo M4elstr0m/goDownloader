@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -10,7 +11,9 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
+	"godownloader/browser"
 	"godownloader/plugin"
 	"godownloader/plugins/directhttp"
 )
@@ -51,28 +54,83 @@ func (h Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin
 	if _, perr := directhttp.Probe(ctx, c, u, nil); perr != directhttp.ErrNotAFile {
 		return nil, nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	pageURL, pageBody, err := fetchPage(ctx, c, u)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "godownloader/0.1")
-	req.Header.Set("Accept", "text/html,application/xhtml+xml")
-	resp, err := c.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxPageBytes))
-	if err != nil {
-		return nil, err
-	}
-	title, links := Extract(resp.Request.URL, string(body))
-	embeds := Embeds(resp.Request.URL, string(body))
-	hosted := Anchors(resp.Request.URL, string(body))
+	title, links := Extract(pageURL, pageBody)
+	embeds := Embeds(pageURL, pageBody)
+	hosted := Anchors(pageURL, pageBody)
 	if len(links) == 0 && len(embeds) == 0 && len(hosted) == 0 {
 		return nil, fmt.Errorf("%w: no media found on this page", directhttp.ErrNotAFile)
 	}
 	return &plugin.Expansion{Package: plugin.Sanitize(title), Links: links, Optional: embeds, Hosted: hosted}, nil
+}
+
+// fetchPage fetches a web page, sending Chrome navigation headers.
+// If the standard fetch is blocked (403, Cf-Mitigated, or ErrBrowserCheck),
+// it retries with a headless Chromium via the browser package. Returns
+// (resolved URL, body, error).
+func fetchPage(ctx context.Context, c *http.Client, u *url.URL) (*url.URL, string, error) {
+	body, finalURL, err := fetchPageHTTP(ctx, c, u)
+	if err == nil {
+		return finalURL, body, nil
+	}
+	// If Chrome is not installed or the error is not a bot-block, give up.
+	if errors.Is(err, browser.ErrNoBrowser) {
+		return nil, "", err
+	}
+	needsRender := isBlockedResponse(err)
+	if !needsRender {
+		return nil, "", err
+	}
+	// Fall back to headless Chromium.
+	res, rerr := browser.RenderPage(ctx, u.String(), 20*time.Second)
+	if rerr != nil {
+		return nil, "", err // return original error; ErrNoBrowser was already excluded
+	}
+	fu, _ := url.Parse(res.FinalURL)
+	if fu == nil {
+		fu = u
+	}
+	return fu, res.HTML, nil
+}
+
+func fetchPageHTTP(ctx context.Context, c *http.Client, u *url.URL) (string, *url.URL, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return "", nil, err
+	}
+	for k, vs := range browser.NavigationHeaders() {
+		for _, v := range vs {
+			req.Header.Set(k, v)
+		}
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return "", nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusServiceUnavailable {
+		resp.Body.Close()
+		return "", nil, fmt.Errorf("server returned %d", resp.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxPageBytes))
+	if err != nil {
+		return "", nil, err
+	}
+	return string(raw), resp.Request.URL, nil
+}
+
+func isBlockedResponse(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "403") ||
+		strings.Contains(msg, "503") ||
+		strings.Contains(msg, "browser check") ||
+		strings.Contains(msg, "Cf-Mitigated")
 }
 
 var anchorTag = regexp.MustCompile(`(?is)<a\b[^>]*>`)

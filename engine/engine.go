@@ -18,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"godownloader/browser"
 	"godownloader/captcha"
 	"godownloader/captcha/services"
 	"godownloader/extract"
@@ -500,6 +501,7 @@ func New(cfg Config) *Engine {
 		tr.ResponseHeaderTimeout = 45 * time.Second
 		tr.TLSHandshakeTimeout = 15 * time.Second
 		tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) { return e.dial(ctx, network, addr) }
+		browser.WrapTransport(tr)
 		ua = &uaTransport{base: tr}
 		cfg.Client = &http.Client{Jar: jar, Transport: ua}
 	}
