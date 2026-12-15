@@ -48,15 +48,29 @@ func (h Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugi
 
 func (h Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
 	exp, err := h.Direct.Expand(ctx, c, u)
-	if exp != nil || err != nil {
-		return exp, err
+	if exp != nil {
+		return exp, nil
 	}
-	if _, perr := directhttp.Probe(ctx, c, u, nil); perr != directhttp.ErrNotAFile {
-		return nil, nil
-	}
-	pageURL, pageBody, err := fetchPage(ctx, c, u)
-	if err != nil {
+	// A bot-block from directhttp.Expand (which uses a bare UA) is not a real error;
+	// proceed to fetchPage which sends Chrome headers and falls back to chromedp.
+	if err != nil && !isBlockedResponse(err) {
 		return nil, err
+	}
+	// When directhttp.Expand was not blocked, probe to tell a direct file from a web page.
+	// A blocked Probe (or ErrNotAFile) falls through to fetchPage. Any other error means
+	// the URL is a direct file or unreachable; leave it to Resolve.
+	if err == nil {
+		_, perr := directhttp.Probe(ctx, c, u, nil)
+		if perr == nil {
+			return nil, nil // direct downloadable file; Resolve handles it
+		}
+		if perr != directhttp.ErrNotAFile && !isBlockedResponse(perr) {
+			return nil, nil // non-block error; Resolve will surface it
+		}
+	}
+	pageURL, pageBody, ferr := fetchPage(ctx, c, u)
+	if ferr != nil {
+		return nil, ferr
 	}
 	title, links := Extract(pageURL, pageBody)
 	embeds := Embeds(pageURL, pageBody)

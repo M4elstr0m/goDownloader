@@ -86,6 +86,31 @@ func TestExpandOnlyActsOnHTMLPages(t *testing.T) {
 	}
 }
 
+func TestExpandRecoversForbiddenWithChromeHeaders(t *testing.T) {
+	mux := http.NewServeMux()
+	// Simulate a site that blocks requests without browser headers.
+	mux.HandleFunc("/video/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Sec-Fetch-Dest") == "" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		w.Write([]byte(`<html><title>Clip</title><video src="/cdn/clip.mp4"></video></html>`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL + "/video/")
+	h := Hoster{}
+
+	exp, err := h.Expand(context.Background(), http.DefaultClient, u)
+	if err != nil || exp == nil || exp.Package != "Clip" || len(exp.Links) == 0 {
+		t.Fatalf("expected media links after 403 recovery: %+v %v", exp, err)
+	}
+	if !strings.HasSuffix(exp.Links[0], "/cdn/clip.mp4") {
+		t.Fatalf("unexpected link: %q", exp.Links[0])
+	}
+}
+
 func FuzzExtractNeverPanics(f *testing.F) {
 	for _, s := range []string{page, "", "<video src=", "<meta property=og:video content=>", `<script type="application/ld+json">{</script>`, "<source src='http://[::1'>", strings.Repeat("<video src=a.mp4>", 300)} {
 		f.Add(s)
