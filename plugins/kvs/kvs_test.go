@@ -10,6 +10,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"godownloader/plugin"
 )
 
 func TestDecryptionMatchesTheUpstreamJavaImplementation(t *testing.T) {
@@ -102,5 +104,35 @@ func TestMatchesAndResolve(t *testing.T) {
 	gone, _ := url.Parse(srv.URL + "/videos/gone")
 	if _, err := h.Resolve(context.Background(), http.DefaultClient, gone); err == nil {
 		t.Fatal("404")
+	}
+}
+
+func TestEveryQualityIsOfferedAndLinkFollowsTheChosenOne(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(page)) }))
+	defer srv.Close()
+	h := New()
+	u, _ := url.Parse(srv.URL + "/videos/hot-clip/")
+	ctx := plugin.WithOption(context.Background(), "media", "all")
+	exp, err := h.Expand(ctx, http.DefaultClient, u)
+	if err != nil || exp == nil || len(exp.Items) != 2 {
+		t.Fatalf("%v %+v", err, exp)
+	}
+	if exp.Items[0].Height != 1080 || exp.Items[0].Disabled || exp.Items[1].Height != 480 || !exp.Items[1].Disabled {
+		t.Fatalf("best first and only the best on: %+v %+v", exp.Items[0], exp.Items[1])
+	}
+	if exp.Items[0].Source == exp.Items[1].Source || !strings.Contains(exp.Items[1].Name, "[480p]") {
+		t.Fatalf("each quality is a link of its own: %q %q", exp.Items[0].Source, exp.Items[1].Name)
+	}
+	src, _ := url.Parse(exp.Items[1].Source)
+	got, err := h.Link(context.Background(), http.DefaultClient, src, exp.Items[1])
+	if err != nil || !strings.Contains(got.URL, "/6c5d96705482549c0d63ba0546650e653387/") {
+		t.Fatalf("the 480p link must resolve to the 480p file: %v %+v", err, got)
+	}
+	if strings.Contains(got.Header.Get("Referer"), "#") {
+		t.Fatal("the referer must not carry the fragment")
+	}
+	plain, err := h.Expand(context.Background(), http.DefaultClient, u)
+	if err != nil || plain != nil {
+		t.Fatalf("without the all-formats option nothing is expanded: %v %v", err, plain)
 	}
 }

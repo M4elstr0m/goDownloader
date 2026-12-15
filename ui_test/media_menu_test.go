@@ -2,9 +2,11 @@ package uitest
 
 import (
 	"context"
+	"github.com/chromedp/chromedp"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"testing"
 
 	"godownloader/plugin"
@@ -114,5 +116,53 @@ func TestOnlineIsGreenFailuresShowTheirFullTextOnHover(t *testing.T) {
 	p.eval(`document.querySelector('#panel-grabber tr.link:has(.st-offline) td[data-col=avail]').title`, &tip)
 	if len(tip) < 4 || tip == "Offline" {
 		t.Fatalf("the offline cell must carry the reason as a tooltip: %q", tip)
+	}
+}
+
+func TestAddingAMediaLinkAsksForTheQualityRightAway(t *testing.T) {
+	reg := &plugin.Registry{}
+	reg.Register(fakeLadderSite{})
+	reg.SetFallback(directhttp.Hoster{})
+	p := newPageWith(t, reg)
+	if _, err := p.svc.UpdateSettings(map[string]any{"skipQualityPrompt": false}); err != nil {
+		t.Fatal(err)
+	}
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('[data-testid=downloads-table] th') !== null`)
+	p.addLinks("https://ladder.invalid/watch")
+	p.waitJS(`document.querySelector('[data-testid=quality-dialog]').open`)
+	p.waitJS(`document.querySelectorAll('[data-testid=quality-select] option').length === 5`)
+	p.eval(`[...document.querySelectorAll('[data-testid=quality-select] option')].map((o) => o.value).join()`, nil)
+	p.run(chromedp.SetValue(`[data-testid=quality-select]`, "720"))
+	p.run(chromedp.SetValue(`[data-testid=quality-format]`, "audio"))
+	p.click("quality-ok")
+	p.waitJS(`!document.querySelector('[data-testid=quality-dialog]').open`)
+	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled).map((l) => l.kind).join() === 'audio'`)
+	p.eval(`(() => { const r = document.querySelector('#panel-grabber tr.package'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 120, clientY: 120})); return true })()`, nil)
+	p.click("ctx-media")
+	p.click("ctx-media-video")
+	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled).map((l) => l.kind).join() === 'video'`)
+	p.eval(`(() => { const r = document.querySelector('#panel-grabber tr.package'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 120, clientY: 120})); return true })()`, nil)
+	p.click("ctx-quality")
+	p.click("ctx-quality-360")
+	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled).map((l) => l.height).join() === '360'`)
+}
+
+func TestLinksGetAnIconThatFollowsTheirExtension(t *testing.T) {
+	p := newPage(t)
+	p.addLinks(strings.Join([]string{p.fileURL("/files/a.mp4"), p.fileURL("/files/b.zip"), p.fileURL("/files/c.mp3"), p.fileURL("/files/d.png"), p.fileURL("/files/e.iso"), p.fileURL("/files/f.pdf"), p.fileURL("/files/g.exe"), p.fileURL("/files/h.unknown")}, "\n"))
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 8`)
+	var got []string
+	p.eval(`[...document.querySelectorAll('#panel-grabber tr.link')].map((r) => r.querySelector('.cell-icon').dataset.icon).sort()`, &got)
+	want := "file,k-audio,k-image,x-app,x-archive,x-disc,x-doc,x-video"
+	if strings.Join(got, ",") != want {
+		t.Fatalf("%v", got)
+	}
+	var sizes []string
+	p.eval(`[...document.querySelectorAll('#panel-grabber tr.link td[data-col=size]')].map((c) => c.innerText)`, &sizes)
+	for _, s := range sizes {
+		if s == "?" || s == "0 B" {
+			t.Fatalf("the size of every file must be measured before downloading: %v", sizes)
+		}
 	}
 }

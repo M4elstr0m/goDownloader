@@ -114,6 +114,9 @@ func newPageWith(t *testing.T, reg *plugin.Registry) *page {
 		t.Fatal(err)
 	}
 	p.svc = svc
+	if _, err := svc.UpdateSettings(map[string]any{"skipQualityPrompt": true}); err != nil {
+		t.Fatal(err)
+	}
 	sctx, scancel := context.WithCancel(context.Background())
 	t.Cleanup(scancel)
 	svc.Run(sctx, nil)

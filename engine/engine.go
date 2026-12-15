@@ -153,6 +153,7 @@ type Settings struct {
 	RemoteLAN         bool             `json:"remoteLan"`
 	RecheckHours      int              `json:"recheckHours"`
 	MediaOneLink      bool             `json:"mediaOneLink"`
+	SkipQualityPrompt bool             `json:"skipQualityPrompt"`
 	Language          string           `json:"language"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
@@ -753,6 +754,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 	urls = fresh
 	results := make([]grabOutcome, len(urls))
 	forEachLimited(len(urls), resolveWorkers, func(i int) { results[i] = e.resolveOne(ctx, urls[i], 0) })
+	e.fillSizes(ctx, results)
 
 	e.mu.Lock()
 	defer e.mu.Unlock()

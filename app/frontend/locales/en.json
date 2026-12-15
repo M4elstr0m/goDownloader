@@ -53,6 +53,7 @@
   "Archive Extraction": "Archive Extraction",
   "Archives (zip, tar, rar, 7z) are extracted into a folder named after the archive. Multi-part archives are extracted when all parts are done.": "Archives (zip, tar, rar, 7z) are extracted into a folder named after the archive. Multi-part archives are extracted when all parts are done.",
   "Arguments (one per line)": "Arguments (one per line)",
+  "As offered": "As offered",
   "Audio only": "Audio only",
   "Author": "Author",
   "Automatic": "Automatic",
@@ -87,6 +88,7 @@
   "Choose a password (at least 8 characters). It is not stored on disk and cannot be recovered.": "Choose a password (at least 8 characters). It is not stored on disk and cannot be recovered.",
   "Choose how downloads reach the internet. For a proxy that needs a login, add an account for the proxy host in Account Manager (the password is kept in the system keychain).": "Choose how downloads reach the internet. For a proxy that needs a login, add an account for the proxy host in Account Manager (the password is kept in the system keychain).",
   "Choose if, and when the application should start pending downloads without user interaction.": "Choose if, and when the application should start pending downloads without user interaction.",
+  "Choose the quality": "Choose the quality",
   "Clear results": "Clear results",
   "Click'n'Load port": "Click'n'Load port",
   "Clipboard observer: add links copied to the clipboard": "Clipboard observer: add links copied to the clipboard",
@@ -103,6 +105,7 @@
   "Connection speed (Mbit/s)": "Connection speed (Mbit/s)",
   "Connections": "Connections",
   "Connections per file": "Connections per file",
+  "Content": "Content",
   "Continue": "Continue",
   "Control goDownloader from a browser (also on a phone) or from scripts. Every request needs the access token. Without it nothing is served.": "Control goDownloader from a browser (also on a phone) or from scripts. Every request needs the access token. Without it nothing is served.",
   "Cookie": "Cookie",
@@ -128,6 +131,7 @@
   "Disable": "Disable",
   "Disabled": "Disabled",
   "Discord webhook": "Discord webhook",
+  "Do not ask again (the Quality and Media format entries of the right click menu stay available)": "Do not ask again (the Quality and Media format entries of the right click menu stay available)",
   "Do not encrypt": "Do not encrypt",
   "Do not use the proxy for": "Do not use the proxy for",
   "Done": "Done",
@@ -197,6 +201,7 @@
   "Jitter": "Jitter",
   "Keep the application open": "Keep the application open",
   "Keep the computer awake while downloads are running (Linux, macOS and Windows)": "Keep the computer awake while downloads are running (Linux, macOS and Windows)",
+  "Keep the defaults": "Keep the defaults",
   "Language": "Language",
   "Later": "Later",
   "Leave empty or 0 for no limit.": "Leave empty or 0 for no limit.",
@@ -450,5 +455,6 @@
   "socks5://127.0.0.1:1080 or direct": "socks5://127.0.0.1:1080 or direct",
   "{n} captchas waiting": "{n} captchas waiting",
   "{n} days": "{n} days",
-  "{n} running, {speed}": "{n} running, {speed}"
+  "{n} running, {speed}": "{n} running, {speed}",
+  "{n} sizes found. You can change this later from the right click menu.": "{n} sizes found. You can change this later from the right click menu."
 }

@@ -18,3 +18,9 @@ A YouTube playlist address (`youtube.com/playlist?list=...`) becomes one package
 - Best video and audio, merged: both streams are downloaded and joined without re-encoding by ffmpeg (`.mp4` for H.264 with AAC, `.mkv` otherwise), then the two parts are deleted. Needs `ffmpeg` on the PATH; the menu entry says so when it is missing and the choice is refused with a message.
 
 Streams already finished or running are left alone. When ffmpeg is installed, a video that comes as separate picture and sound streams is marked for merging by default, and the merge starts as soon as both parts are done.
+
+## Asking for the quality when a link is added
+When the links just added contain a media page with several sizes (or separate picture and sound streams), a "Choose the quality" window opens straight away: pick the size (best, each height found, lowest) and what to keep (as offered, video with sound, audio only, video only, merged), or keep the defaults. "Do not ask again" sets `skipQualityPrompt`; the Quality and Media format entries of the right click menu do the same later. Sites that list several qualities on one page (the KVS family) offer each as its own link (`Title [720p].mp4`), best first and only the best switched on.
+
+## Sizes and icons
+A link whose plugin did not report a size is measured before the download starts (a HEAD request, or a one byte range request when HEAD is refused, six at a time, eight seconds each), so the Links tab shows real sizes; sizes that cannot be measured show a question mark. The icon of a link follows its extension (video, audio, image, archive, document, code, disc image, program, font, subtitle); streams of a media page keep the icon of their kind.

@@ -450,5 +450,11 @@
  "Best available": "最佳可用",
  "Lowest": "最低",
  "Media pages: only one link with the best quality (otherwise every format is offered and the Media format and Quality menus choose)": "媒体页面：只生成一个最佳画质的链接（否则提供所有格式，并用“媒体格式”和“画质”菜单选择）",
- "Quality": "画质"
+ "Quality": "画质",
+ "As offered": "按提供的",
+ "Choose the quality": "选择画质",
+ "Content": "内容",
+ "Do not ask again (the Quality and Media format entries of the right click menu stay available)": "不再询问（右键菜单中的“画质”和“媒体格式”仍可使用）",
+ "Keep the defaults": "保持默认",
+ "{n} sizes found. You can change this later from the right click menu.": "找到 {n} 种尺寸。之后可通过右键菜单更改。"
 }

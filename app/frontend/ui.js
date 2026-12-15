@@ -3,7 +3,7 @@ import { t } from "./i18n.js";
 import { renderGraph } from "./graph.js";
 import { icon } from "./icons.js";
 import { hostIcon } from "./hosts.js";
-import { bytes, speed, eta, esc, statusText, fileType } from "./format.js";
+import { bytes, speed, eta, esc, statusText, fileType, iconForName } from "./format.js";
 import { captchaCount, reopenCaptchas } from "./captcha.js";
 import { persistUi, store, subscribe, changed, linksIn, groups, matches, packageKey } from "./store.js";
 
@@ -95,8 +95,8 @@ function cells(tab, l) {
   const bar = `<div class="bar ${l.state === "finished" ? "done" : ""}"><i style="width:${pct}%"></i><span>${pct.toFixed(2)} %</span></div>`;
   const avail = l.online ? "Online" : "Offline";
   return {
-    name: `<span class="cell-icon" ${l.kind ? `data-kind="${esc(l.kind)}" title="${esc(l.kind)}"` : ""}>${icon(l.kind ? `k-${l.kind}` : "file") || icon("file")}</span>${esc(l.name)}`,
-    size: bytes(l.size),
+    name: `<span class="cell-icon" data-icon="${iconForName(l.name, l.kind)}" ${l.kind ? `data-kind="${esc(l.kind)}" title="${esc(l.kind)}"` : ""}>${icon(iconForName(l.name, l.kind)) || icon("file")}</span>${esc(l.name)}`,
+    size: l.size > 0 || l.state === "finished" ? bytes(l.size) : "?",
     host: hostIcon(l.host) + esc(l.host),
     conn: l.connections ? String(l.connections) : "",
     status: esc(statusText(l)),

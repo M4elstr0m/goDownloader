@@ -57,6 +57,18 @@
 
   <input type="file" id="loadFile" data-testid="load-file" accept=".txt,.html,.htm,.csv,.json,.crawljob,.nzb,.dlc,.ccf,.rsdf" hidden>
 
+  <dialog id="qualityDialog" data-testid="quality-dialog">
+    <h2>Choose the quality</h2>
+    <p id="qualityInfo" class="hint"></p>
+    <label class="field"><span>Quality</span><select id="qualitySelect" data-testid="quality-select"></select></label>
+    <label class="field"><span>Content</span><select id="qualityFormat" data-testid="quality-format"></select></label>
+    <label class="with-check"><input type="checkbox" id="qualitySkip" data-testid="quality-skip">Do not ask again (the Quality and Media format entries of the right click menu stay available)</label>
+    <div class="dialog-actions">
+      <button id="qualityCancel" data-testid="quality-cancel">Keep the defaults</button>
+      <button id="qualityOk" data-testid="quality-ok">OK</button>
+    </div>
+  </dialog>
+
   <dialog id="promptDialog" data-testid="prompt-dialog">
     <h2 id="promptTitle"></h2>
     <label id="promptLabel"></label>

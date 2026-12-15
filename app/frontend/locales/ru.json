@@ -450,5 +450,11 @@
  "Best available": "Лучшее доступное",
  "Lowest": "Самое низкое",
  "Media pages: only one link with the best quality (otherwise every format is offered and the Media format and Quality menus choose)": "Страницы с медиа: одна ссылка с лучшим качеством (иначе предлагаются все форматы, а выбор делают меню «Формат медиа» и «Качество»)",
- "Quality": "Качество"
+ "Quality": "Качество",
+ "As offered": "Как предложено",
+ "Choose the quality": "Выберите качество",
+ "Content": "Содержимое",
+ "Do not ask again (the Quality and Media format entries of the right click menu stay available)": "Больше не спрашивать (пункты «Качество» и «Формат медиа» контекстного меню остаются доступными)",
+ "Keep the defaults": "Оставить по умолчанию",
+ "{n} sizes found. You can change this later from the right click menu.": "Найдено размеров: {n}. Позже можно изменить через контекстное меню."
 }
