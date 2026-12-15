@@ -456,5 +456,8 @@
  "Content": "内容",
  "Do not ask again (the Quality and Media format entries of the right click menu stay available)": "不再询问（右键菜单中的“画质”和“媒体格式”仍可使用）",
  "Keep the defaults": "保持默认",
- "{n} sizes found. You can change this later from the right click menu.": "找到 {n} 种尺寸。之后可通过右键菜单更改。"
+ "{n} sizes found. You can change this later from the right click menu.": "找到 {n} 种尺寸。之后可通过右键菜单更改。",
+ "Audio": "音频",
+ "Choose the version to download": "选择要下载的版本",
+ "video only": "仅视频"
 }

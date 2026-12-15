@@ -346,3 +346,57 @@ func (e *Engine) SetMediaQuality(ids []int, quality string) (int, error) {
 	e.cond.Broadcast()
 	return changed, nil
 }
+
+// ChooseVariant switches on one stream of a video and switches off the other streams of the same kind of the same video:
+// the picture variants (with sound or video only) are one family, the sound variants another.
+func (e *Engine) ChooseVariant(id int) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	l := e.find(id)
+	if l == nil {
+		return fmt.Errorf("no link %d", id)
+	}
+	if !isMedia(l) || l.State == Finished || l.State == Downloading {
+		return fmt.Errorf("this entry has no other versions to choose from")
+	}
+	picture := l.Kind != plugin.KindAudio
+	sameFamily := func(o *Link) bool {
+		return o.Package == l.Package && o.Group == l.Group && isMedia(o) && (o.Kind != plugin.KindAudio) == picture
+	}
+	merging, soundOn := false, false
+	for _, o := range e.links {
+		if o.Package == l.Package && o.Group == l.Group && o.Merge {
+			merging = true
+		}
+		if o.Package == l.Package && o.Group == l.Group && o.Kind == plugin.KindAudio && !o.Disabled {
+			soundOn = true
+		}
+	}
+	for _, o := range e.links {
+		if !sameFamily(o) || o.State == Finished || o.State == Downloading {
+			continue
+		}
+		o.Disabled = o != l
+		o.Merge = false
+		e.emitLocked(EventState, o)
+	}
+	if picture && l.Kind == plugin.KindVideo && soundOn && (merging || e.ffmpegLocked()) {
+		for _, o := range e.links {
+			if o.Package == l.Package && o.Group == l.Group && (o == l || (o.Kind == plugin.KindAudio && !o.Disabled)) {
+				o.Merge = e.ffmpegLocked()
+				e.emitLocked(EventState, o)
+			}
+		}
+	}
+	if picture && l.Kind == plugin.KindMuxed {
+		for _, o := range e.links {
+			if o.Package == l.Package && o.Group == l.Group && o.Kind == plugin.KindAudio && o.State != Finished && o.State != Downloading {
+				o.Disabled, o.Merge = true, false
+				e.emitLocked(EventState, o)
+			}
+		}
+	}
+	e.saveLocked()
+	e.cond.Broadcast()
+	return nil
+}

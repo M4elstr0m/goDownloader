@@ -456,5 +456,8 @@
  "Content": "Содержимое",
  "Do not ask again (the Quality and Media format entries of the right click menu stay available)": "Больше не спрашивать (пункты «Качество» и «Формат медиа» контекстного меню остаются доступными)",
  "Keep the defaults": "Оставить по умолчанию",
- "{n} sizes found. You can change this later from the right click menu.": "Найдено размеров: {n}. Позже можно изменить через контекстное меню."
+ "{n} sizes found. You can change this later from the right click menu.": "Найдено размеров: {n}. Позже можно изменить через контекстное меню.",
+ "Audio": "Аудио",
+ "Choose the version to download": "Выберите версию для загрузки",
+ "video only": "только видео"
 }

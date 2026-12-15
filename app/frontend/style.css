@@ -305,3 +305,5 @@ dialog { border-radius: calc(var(--radius-2) + 4px); }
 
 .settings-nav .cat:not(.unavailable):hover { background: var(--color-row-hover); }
 .settings-nav .cat.active, .settings-nav .cat.active:hover { --color-icon: var(--color-header-text); --color-icon-accent: var(--color-header-text); --color-icon-danger: var(--color-header-text); --color-icon-ok: var(--color-header-text); --color-icon-paper: transparent; --color-icon-folder: var(--color-header-text); --color-icon-folder-stroke: var(--color-header-text); }
+
+select.variant { max-width: 9em; margin-right: var(--space-3); height: calc(var(--row-height) - 8px); padding: 0 var(--space-2); }

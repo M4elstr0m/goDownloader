@@ -95,7 +95,7 @@ function cells(tab, l) {
   const bar = `<div class="bar ${l.state === "finished" ? "done" : ""}"><i style="width:${pct}%"></i><span>${pct.toFixed(2)} %</span></div>`;
   const avail = l.online ? "Online" : "Offline";
   return {
-    name: `<span class="cell-icon" data-icon="${iconForName(l.name, l.kind)}" ${l.kind ? `data-kind="${esc(l.kind)}" title="${esc(l.kind)}"` : ""}>${icon(iconForName(l.name, l.kind)) || icon("file")}</span>${esc(l.name)}`,
+    name: `${l.variants ? `<select class="variant" data-variant data-testid="variant-${l.id}" title="${esc(t("Choose the version to download"))}">${l.variants.map((v) => `<option value="${v.id}" ${v.id === l.id ? "selected" : ""}>${esc(variantLabel(v))}</option>`).join("")}</select>` : ""}<span class="cell-icon" data-icon="${iconForName(l.name, l.kind)}" ${l.kind ? `data-kind="${esc(l.kind)}" title="${esc(l.kind)}"` : ""}>${icon(iconForName(l.name, l.kind)) || icon("file")}</span>${esc(l.name)}`,
     size: l.size > 0 || l.state === "finished" ? bytes(l.size) : "?",
     host: hostIcon(l.host) + esc(l.host),
     conn: l.connections ? String(l.connections) : "",
@@ -161,7 +161,8 @@ function renderTable(tab, cols, list) {
   const rows = [];
   const head = html;
   for (const g of gs) {
-    const visible = g.links.filter((l) => matches(l, f) && (tab !== "grabber" || (passesViews(l, f))));
+    const matching = g.links.filter((l) => matches(l, f) && (tab !== "grabber" || (passesViews(l, f))));
+    const visible = collapseVariants(matching);
     if (!visible.length) continue;
     const key = packageKey(tab, g.name);
     const collapsed = store.collapsed.has(key);
@@ -187,6 +188,32 @@ function renderTable(tab, cols, list) {
     }
   }
   return { head, rows };
+}
+
+// Several versions of one video (sizes, with or without sound) are one entry with a drop down, like the original.
+function collapseVariants(links) {
+  const families = new Map();
+  for (const l of links) {
+    if (!l.group || !["muxed", "video", "audio"].includes(l.kind) || l.state === "finished" || l.state === "downloading") continue;
+    const key = `${l.group}|${l.kind === "audio" ? "audio" : "picture"}`;
+    if (!families.has(key)) families.set(key, []);
+    families.get(key).push(l);
+  }
+  const hidden = new Set();
+  const shown = new Map();
+  for (const list of families.values()) {
+    if (list.length < 2) continue;
+    const pick = list.find((l) => !l.disabled) || list[0];
+    for (const l of list) if (l !== pick) hidden.add(l.id);
+    shown.set(pick.id, list);
+  }
+  return links.filter((l) => !hidden.has(l.id)).map((l) => (shown.has(l.id) ? { ...l, variants: shown.get(l.id) } : l));
+}
+
+function variantLabel(l) {
+  const q = l.kind === "audio" ? t("Audio") : l.height > 0 ? `${l.height}p` : l.name;
+  const extra = l.kind === "video" ? ` ${t("video only")}` : "";
+  return `${q}${extra}${l.size > 0 ? ` · ${bytes(l.size)}` : ""}`;
 }
 
 function passesViews(l, f) {
@@ -352,6 +379,15 @@ export function initTables(handlers) {
       const btn = e.target.closest("button");
       if (btn?.dataset.testid === `${tab}-add`) handlers.openAdd();
       if (btn?.dataset.testid === "grabber-start-all") handlers.startAllGrabbed();
+    });
+    panel.addEventListener("change", async (e) => {
+      const sel = e.target.closest("select[data-variant]");
+      if (!sel) return;
+      try {
+        await call("ChooseVariant", Number(sel.value));
+      } catch (err) {
+        alert(err?.message || String(err));
+      }
     });
     panel.addEventListener("pointerdown", (e) => {
       const grip = e.target.closest(".th-resize");
