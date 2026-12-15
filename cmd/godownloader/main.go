@@ -93,7 +93,13 @@ func main() {
 		Mac:              application.MacWindow{Backdrop: application.MacBackdropTranslucent},
 	})
 	a.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		application.InvokeSync(makeWindowTransparent)
+		application.InvokeSync(func() {
+			makeWindowTransparent()
+			setWindowTitles("goDownloader")
+		})
+	})
+	win.RegisterHook(events.Common.WindowShow, func(*application.WindowEvent) {
+		application.InvokeAsync(func() { setWindowTitles("goDownloader") })
 	})
 	svc.SetFrameless(true)
 	svc.SetDesktop(true)

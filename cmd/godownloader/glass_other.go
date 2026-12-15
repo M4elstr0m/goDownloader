@@ -3,3 +3,5 @@
 package main
 
 func makeWindowTransparent() {}
+
+func setWindowTitles(string) {}

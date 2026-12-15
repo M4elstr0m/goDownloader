@@ -22,8 +22,10 @@ func TestDesktopEntryIsWrittenOnceAndNeverOverwritesSomeoneElses(t *testing.T) {
 			t.Fatalf("missing %q in %s", want, b)
 		}
 	}
-	if fi, err := os.Stat(filepath.Join(data, "icons", "hicolor", "256x256", "apps", appID+".png")); err != nil || fi.Size() == 0 {
-		t.Fatalf("icon missing: %v", err)
+	for _, px := range []string{"16", "32", "48", "64", "128", "256"} {
+		if fi, err := os.Stat(filepath.Join(data, "icons", "hicolor", px+"x"+px, "apps", appID+".png")); err != nil || fi.Size() == 0 {
+			t.Fatalf("the %s pixel icon is missing: %v", px, err)
+		}
 	}
 	if changed, err := registerDesktopEntry(data); err != nil || changed {
 		t.Fatal("a second start must change nothing", changed, err)
