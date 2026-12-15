@@ -422,5 +422,11 @@
  "Higher": "Выше",
  "High": "Высокий",
  "Default": "По умолчанию",
- "Low": "Низкий"
+ "Low": "Низкий",
+ "Audio only": "Только аудио",
+ "Best video and audio, merged": "Лучшее видео и аудио, объединённые",
+ "Best video and audio, merged (needs ffmpeg)": "Лучшее видео и аудио, объединённые (нужен ffmpeg)",
+ "Media format": "Формат медиа",
+ "Video only": "Только видео",
+ "Video with sound, one file": "Видео со звуком, один файл"
 }

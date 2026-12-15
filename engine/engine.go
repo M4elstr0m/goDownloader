@@ -82,6 +82,8 @@ type Link struct {
 	Priority    int         `json:"priority,omitempty"`
 	Disabled    bool        `json:"disabled,omitempty"`
 	Password    string      `json:"password,omitempty"`
+	Group       string      `json:"group,omitempty"`
+	Merge       bool        `json:"merge,omitempty"`
 }
 
 type EventKind string
@@ -463,6 +465,7 @@ type Engine struct {
 	running       bool
 	wasRunning    bool
 	logLines      []string
+	ffmpeg        string
 	reconnecting  bool
 	lastReconnect time.Time
 	links         []*Link
@@ -788,6 +791,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 				l.Plugin = r.h.Name()
 				l.Hash = r.res.Hash
 				l.Kind = r.res.Kind
+				l.Group = r.res.Group
 				l.Disabled = r.res.Disabled
 				l.Direct = r.res.URL
 				l.Header = r.res.Header
@@ -803,6 +807,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 			out = append(out, *l)
 		}
 	}
+	e.markDefaultMergesLocked(out)
 	e.saveLocked()
 	return out
 }
@@ -1189,7 +1194,10 @@ func (e *Engine) finish(ctx context.Context, l *Link, err error) {
 			go e.extractOne(context.Background(), id, "")
 		}
 	}
-	if l.State == Finished && e.settings.RemoveFinished == RemoveImmediately {
+	if l.State == Finished && l.Merge {
+		go e.mergeGroup(l.ID)
+	}
+	if l.State == Finished && e.settings.RemoveFinished == RemoveImmediately && !l.Merge {
 		e.removeLocked(l.ID)
 	}
 	e.saveLocked()

@@ -422,5 +422,11 @@
  "Higher": "较高",
  "High": "高",
  "Default": "默认",
- "Low": "低"
+ "Low": "低",
+ "Audio only": "仅音频",
+ "Best video and audio, merged": "最佳视频和音频，合并",
+ "Best video and audio, merged (needs ffmpeg)": "最佳视频和音频，合并（需要 ffmpeg）",
+ "Media format": "媒体格式",
+ "Video only": "仅视频",
+ "Video with sound, one file": "带声音的视频，单个文件"
 }

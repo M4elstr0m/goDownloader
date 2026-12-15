@@ -85,6 +85,9 @@ func main() {
 		Windows:          application.WindowsWindow{BackdropType: application.Acrylic},
 		Mac:              application.MacWindow{Backdrop: application.MacBackdropTranslucent},
 	})
+	a.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		application.InvokeSync(makeWindowTransparent)
+	})
 	svc.SetFrameless(true)
 	svc.SetDesktop(true)
 	svc.SetNotifier(func(title, body string) {

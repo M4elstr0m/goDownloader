@@ -422,5 +422,11 @@
  "Higher": "Höhere",
  "High": "Hoch",
  "Default": "Standard",
- "Low": "Niedrig"
+ "Low": "Niedrig",
+ "Audio only": "Nur Audio",
+ "Best video and audio, merged": "Bestes Video und Audio, zusammengeführt",
+ "Best video and audio, merged (needs ffmpeg)": "Bestes Video und Audio, zusammengeführt (benötigt ffmpeg)",
+ "Media format": "Medienformat",
+ "Video only": "Nur Video",
+ "Video with sound, one file": "Video mit Ton, eine Datei"
 }
