@@ -150,3 +150,32 @@ func TestEveryThemeKeepsTextReadableInEveryState(t *testing.T) {
 		})
 	}
 }
+
+func TestNoDropDownCutsItsText(t *testing.T) {
+	for _, id := range []string{"", "light", "netwatch", "arasaka", "ctos", "cyberpunk", "obsidian", "glass"} {
+		p := newPage(t)
+		p.run(chromedp.EmulateViewport(1280, 900))
+		if _, err := p.svc.UpdateSettings(map[string]any{"theme": id}); err != nil {
+			t.Fatal(err)
+		}
+		p.run(chromedp.Navigate(p.base + "/"))
+		p.waitJS(`document.querySelector('[data-testid=downloads-table] th') !== null`)
+		p.addLinks(p.fileURL("/files/a.bin"))
+		p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 1`)
+		var bad []string
+		check := `[...document.querySelectorAll('select')].filter((s) => s.offsetParent !== null).map((s) => { const c = getComputedStyle(s); const need = parseFloat(c.fontSize) * 1.25 + parseFloat(c.paddingTop) + parseFloat(c.paddingBottom) + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth); return s.offsetHeight + 0.5 < need ? (s.dataset.testid || s.id || 'select') + ' ' + s.offsetHeight + '<' + need.toFixed(1) : '' }).filter(Boolean)`
+		p.eval(check, &bad)
+		p.click("tb-settings")
+		p.waitJS(`document.querySelector('.settings-nav .cat.active')`)
+		var more []string
+		p.eval(check, &more)
+		bad = append(bad, more...)
+		p.click("tb-graph")
+		p.waitJS(`document.querySelector('[data-testid=graph-window]')`)
+		p.eval(check, &more)
+		bad = append(bad, more...)
+		if len(bad) > 0 {
+			t.Errorf("theme %q: drop downs too short for their text: %v", id, bad)
+		}
+	}
+}

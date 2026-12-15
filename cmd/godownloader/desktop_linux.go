@@ -98,5 +98,10 @@ func refreshIconCaches(dataHome string) {
 				exec.Command(bin, args...).Run()
 			}
 		}
+		// Running KDE programs (the panel, the start menu) reload their icons when told the icon theme changed.
+		if bin, err := exec.LookPath("dbus-send"); err == nil {
+			exec.Command(bin, "--session", "--type=signal", "/KIconLoader", "org.kde.KIconLoader.iconChanged", "int32:0").Run()
+			exec.Command(bin, "--session", "--type=signal", "/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:4", "int32:0").Run()
+		}
 	}()
 }
