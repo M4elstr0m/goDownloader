@@ -1,7 +1,12 @@
 # Progress
 
-## After v0.1.0 (2026-12-15)
-Glass is really transparent and rounded now, column headers can be resized (double click a divider to reset), YouTube playlists with a Media format menu (audio only, video only, merged with ffmpeg).
+## After v0.1.0 (2026-12-15), prepared for v0.1.1, not released
+State: v0.1.0 is published; everything below is merged to `main` but no release was made (`docs/release-notes/v0.1.1.md` is the draft, `just release v0.1.1` needs the maintainer's go-ahead).
+- Glass is a light, see-through theme (the GTK window is made transparent, verified in the real WebKit window under a compositor), every theme was modernised, Inter and the themed fonts are bundled (`app/frontend/fonts`).
+- Column headers can be resized (double click a divider to reset), YouTube playlists with a Media format menu (audio only, video only, merged with ffmpeg).
+- Password encryption with the age format (`vault`, menu, `godownloader encrypt` and `decrypt`), cookies per host and a clear message for browser checks.
+- Performance work measured with `go test ./engine -bench 5000` (see `docs/architecture.md`): background queue saving, id index, row patching in the tables, throttled progress repaints.
+- Next: see `docs/roadmap.md` (requested ideas) and `docs/gap-analysis.md`.
 
 ## Before v0.1.0 (2026-12-14)
 First hands-on feedback fixed: Pinterest media size from a HEAD request, header text colours in themes (found with the new all-theme contrast test and real WebKitGTK screenshots), opaque Glass base, Priority submenu and state-aware context menus, removal cleans every trace, stderr noise filter, desktop entry and application id for the Wayland icon.

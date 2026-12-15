@@ -1,13 +1,13 @@
 /* name: Classic Light
    author: goDownloader
-   description: The light look of the original JDownloader 2 window. */
+   description: A clean light look in slate and blue, like a modern web app. */
 :root {
   color-scheme: light;
-  --font-ui: Tahoma, "DejaVu Sans", Verdana, sans-serif;
-  --font-mono: "DejaVu Sans Mono", Menlo, Consolas, monospace;
-  --font-size: 12px;
-  --font-size-small: 11px;
-  --font-size-title: 13px;
+  --font-ui: "Inter", system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  --font-mono: "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --font-size: 13px;
+  --font-size-small: 12px;
+  --font-size-title: 14px;
 
   --space-1: 2px;
   --space-2: 4px;
@@ -15,55 +15,55 @@
   --space-4: 12px;
   --space-5: 20px;
 
-  --radius-1: 2px;
-  --radius-2: 4px;
+  --radius-1: 6px;
+  --radius-2: 8px;
 
-  --color-window: #efefef;
-  --color-surface: #f5fcff;
-  --color-surface-alt: #ffffff;
-  --color-header: #d7e7f0;
-  --color-header-text: #202020;
-  --color-text: #202020;
-  --color-text-muted: #55646c;
-  --color-text-disabled: #a0a0a0;
-  --color-border: #c0c0c0;
-  --color-border-strong: #6f7d85;
-  --color-button: #e6e6e6;
-  --color-button-hover: #dbeaf3;
-  --color-button-active: #c4dcec;
-  --color-tab: #e6e6e6;
+  --color-window: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f1f5f9;
+  --color-header: #f1f5f9;
+  --color-header-text: #334155;
+  --color-text: #0f172a;
+  --color-text-muted: #64748b;
+  --color-text-disabled: #8391a7;
+  --color-border: #e2e8f0;
+  --color-border-strong: #78879b;
+  --color-button: #ffffff;
+  --color-button-hover: #f1f5f9;
+  --color-button-active: #e2e8f0;
+  --color-tab: #f1f5f9;
   --color-tab-active: #ffffff;
-  --color-row-hover: #e6f3fb;
-  --color-row-selected: #b8d8ee;
-  --color-package-row: #e8f1f6;
-  --color-accent: #1f6fb5;
+  --color-row-hover: #f1f5f9;
+  --color-row-selected: #dbeafe;
+  --color-package-row: #f1f5f9;
+  --color-accent: #2563eb;
   --color-accent-text: #ffffff;
-  --color-success: #1f6b1f;
-  --color-warning: #8a5a00;
-  --color-danger: #c0392b;
-  --color-progress-track: #eef3f6;
-  --color-progress-fill: #8cbfe6;
-  --color-progress-done: #9bd49b;
-  --color-menu-bg: #f6f6f6;
-  --color-menu-hover: #cfe3f1;
-  --shadow-menu: 2px 3px 6px rgba(0, 0, 0, 0.35);
-  --shadow-dialog: 3px 4px 10px rgba(0, 0, 0, 0.45);
-  --color-progress-text: #0b1f2e;
-  --color-focus: #0b57a4;
+  --color-success: #15803d;
+  --color-warning: #92400e;
+  --color-danger: #b91c1c;
+  --color-progress-track: #cbd5e1;
+  --color-progress-fill: #60a5fa;
+  --color-progress-done: #22c55e;
+  --color-menu-bg: #ffffff;
+  --color-menu-hover: #eff6ff;
+  --shadow-menu: 0 10px 25px rgba(15, 23, 42, 0.18);
+  --shadow-dialog: 0 25px 50px rgba(15, 23, 42, 0.28);
+  --color-progress-text: #0f172a;
+  --color-focus: #2563eb;
   --color-overlay: rgba(0, 0, 0, 0.25);
-  --color-icon: #3f6f93;
-  --color-icon-accent: #5aa0d2;
-  --color-icon-danger: #c0392b;
-  --color-icon-ok: #4a9a3a;
+  --color-icon: #64748b;
+  --color-icon-accent: #2563eb;
+  --color-icon-danger: #dc2626;
+  --color-icon-ok: #16a34a;
   --color-icon-paper: #ffffff;
-  --color-icon-folder: #f1d9a0;
-  --color-icon-folder-stroke: #8a6a20;
+  --color-icon-folder: #fcd34d;
+  --color-icon-folder-stroke: #b45309;
 
-  --menubar-height: 22px;
-  --toolbar-height: 42px;
-  --tab-height: 28px;
-  --row-height: 20px;
-  --header-height: 22px;
-  --bottombar-height: 30px;
-  --statusbar-height: 22px;
+  --menubar-height: 28px;
+  --toolbar-height: 46px;
+  --tab-height: 32px;
+  --row-height: 28px;
+  --header-height: 30px;
+  --bottombar-height: 40px;
+  --statusbar-height: 26px;
 }

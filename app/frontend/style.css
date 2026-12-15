@@ -280,3 +280,24 @@ button:focus-visible, .tb:focus-visible { outline-offset: -3px; }
 @media (max-width: 720px) { .g-grid2 { grid-template-columns: 1fr; } }
 
 #promptInput.secret { -webkit-text-security: disc; text-security: disc; }
+
+/* Shared modern touches (Tailwind style): focus rings, soft radii, tabular numbers, quiet table headers. */
+html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-feature-settings: "cv11", "ss03"; }
+td.num, .overview-grid b, .bar span { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+input[type="text"]:focus-visible, input[type="number"]:focus-visible, input[type="password"]:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 35%, transparent); border-color: var(--color-focus); }
+button, input[type="text"], input[type="number"], input[type="password"], select, textarea { border-radius: var(--radius-1); }
+button { font-weight: 500; }
+button:active:not(:disabled) { transform: translateY(1px); }
+th { font-size: var(--font-size-small); font-weight: 600; letter-spacing: .02em; color: var(--color-text-muted); }
+td { border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent); }
+.tab { border-radius: var(--radius-2) var(--radius-2) 0 0; }
+.menu { border-radius: var(--radius-2); }
+.menu-item { margin: 0 var(--space-2); border-radius: var(--radius-1); }
+dialog { border-radius: calc(var(--radius-2) + 4px); }
+.bar { border-radius: 999px; overflow: hidden; }
+.bar i { border-radius: 999px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-text-muted) 40%, transparent); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--color-text-muted) 65%, transparent); background-clip: padding-box; }

@@ -31,7 +31,7 @@ Source of data: the compiled install found at `~/.jd` (build revision 50639, bui
 
 ## Libraries shipped upstream (`libs/`)
 
-BouncyCastle, brotli, jna, Rhino JS, zip4j, 7zip bindings, sqljet, svnkit, UPnP (cling), JxBrowser (proprietary), Synthetica look and feel (commercial), Icons8 icons (paid license). See `licenses.md` and `excluded.md`.
+BouncyCastle, brotli, jna, Rhino JS, zip4j, 7zip bindings, sqljet, svnkit, UPnP (cling). See `licenses.md` and `excluded.md`.
 
 ## Proposed port order
 

@@ -1,7 +1,10 @@
 # Roadmap
 
-## Before 0.1.0
-Real runs of the Windows and macOS packages (`scripts/smoke-windows.ps1`, `scripts/smoke-unix.sh`), release notes check, decision on translation review. See `docs/release.md`.
+## Released
+0.1.0 is published. 0.1.1 is prepared (`docs/release-notes/v0.1.1.md`) and not yet released.
+
+## Still open from 0.1.0
+Real runs of the Windows and macOS packages (`scripts/smoke-windows.ps1`, `scripts/smoke-unix.sh`), decision on translation review. See `docs/release.md`.
 
 ## Ideas for 0.2.0 (not started)
 Theme: be easy to find, install and extend.
@@ -16,6 +19,12 @@ Theme: be easy to find, install and extend.
 
 **Community extensions**: user-installed recipe packs (JSON, no Go needed) loaded from the config folder, with a validator and a docs page, so new sites can arrive as pull requests or as files.
 
-**Downloads**: optional ffmpeg muxing of video plus audio, YouTube playlists and channels, Pinterest boards, more popular hosters from `docs/hoster-status.md`.
+**Downloads**: YouTube channels and playlists longer than 100 videos, Pinterest boards, more popular hosters from `docs/hoster-status.md` (ffmpeg merging and playlists are done, see `docs/media.md`).
 
 **Quality**: verified Windows and macOS builds, signing decision (SmartScreen, Gatekeeper), native review of the translations, plural forms for Russian, accessibility pass with a screen reader.
+
+## Requested ideas (not started, for a new session to pick up)
+These were asked for by the maintainer. Each needs a design decision before work starts.
+- **Reaching sites behind a browser check.** Goal: open pages of sites that answer with a bot check page, so downloads work like for a normal visitor, with something much lighter than a full browser project (for example a small TLS client). Today the engine only reports the check (`ErrBrowserCheck`) and offers cookies and user agents per host (`docs/privacy.md`).
+- **Instagram**: download a whole public profile (pictures and videos) without signing in. Today Instagram links go through the user's own yt-dlp (`docs/media.md`).
+- **More encryption options**: VeraCrypt or other container formats next to the age based `vault` package, and encrypting several packages with one password prompt (`docs/security.md`).
