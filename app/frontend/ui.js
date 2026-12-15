@@ -152,7 +152,7 @@ function renderTable(tab, cols, list) {
     else if (sort.col === "size") gs.sort((a, b) => (a.links.reduce((n, l) => n + l.size, 0) - b.links.reduce((n, l) => n + l.size, 0)) * sort.dir);
   }
   const arrow = (k) => (sort.col === k ? icon(sort.dir > 0 ? "up" : "down").replace("<svg", '<svg class="sort"') : "");
-  let html = `<colgroup>${cols.map(([, , w]) => `<col style="width:${w}%">`).join("")}</colgroup><thead><tr>${cols.map(([k, t]) => `<th data-col="${k}" data-testid="${tab}-th-${k}" ${sort.col === k ? `data-sort="${sort.dir > 0 ? "asc" : "desc"}" aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><span class="th-in"><span class="th-text">${t}</span>${arrow(k)}</span></th>`).join("")}</tr></thead><tbody>`;
+  let html = `<colgroup>${cols.map(([k, , w]) => `<col data-col="${k}" style="width:${store.widths[tab][k] ?? w}%">`).join("")}</colgroup><thead><tr>${cols.map(([k, t]) => `<th data-col="${k}" data-testid="${tab}-th-${k}" ${sort.col === k ? `data-sort="${sort.dir > 0 ? "asc" : "desc"}" aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><span class="th-in"><span class="th-text">${t}</span>${arrow(k)}</span>${k === cols[cols.length - 1][0] ? "" : `<span class="th-resize" data-resize="${k}" data-testid="${tab}-resize-${k}"></span>`}</th>`).join("")}</tr></thead><tbody>`;
   let rows = 0;
   for (const g of gs) {
     const visible = g.links.filter((l) => matches(l, f) && (tab !== "grabber" || (passesViews(l, f))));
@@ -307,7 +307,7 @@ export function initTables(handlers) {
     const panel = $(`panel-${tab}`);
     panel.addEventListener("click", (e) => {
       const th = e.target.closest("th[data-col]");
-      if (th) {
+      if (th && !e.target.closest(".th-resize")) {
         const sort = store.sort[tab];
         if (sort.col !== th.dataset.col) store.sort[tab] = { col: th.dataset.col, dir: 1 };
         else if (sort.dir === 1) sort.dir = -1;
@@ -327,6 +327,42 @@ export function initTables(handlers) {
       const btn = e.target.closest("button");
       if (btn?.dataset.testid === `${tab}-add`) handlers.openAdd();
       if (btn?.dataset.testid === "grabber-start-all") handlers.startAllGrabbed();
+    });
+    panel.addEventListener("pointerdown", (e) => {
+      const grip = e.target.closest(".th-resize");
+      if (!grip || e.button !== 0) return;
+      e.preventDefault();
+      const table = grip.closest("table");
+      const cols = [...table.querySelectorAll("col")];
+      const i = cols.findIndex((c) => c.dataset.col === grip.dataset.resize);
+      const a = cols[i], b = cols[i + 1];
+      const total = table.getBoundingClientRect().width;
+      const startX = e.clientX, wa = parseFloat(a.style.width), wb = parseFloat(b.style.width);
+      const min = 3;
+      grip.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        const delta = ((ev.clientX - startX) / total) * 100;
+        const na = Math.min(Math.max(wa + delta, min), wa + wb - min);
+        a.style.width = `${na}%`;
+        b.style.width = `${wa + wb - na}%`;
+      };
+      const up = () => {
+        grip.removeEventListener("pointermove", move);
+        grip.removeEventListener("pointerup", up);
+        store.widths[tab][a.dataset.col] = parseFloat(a.style.width);
+        store.widths[tab][b.dataset.col] = parseFloat(b.style.width);
+        persistUi();
+      };
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("pointerup", up);
+    });
+    panel.addEventListener("dblclick", (e) => {
+      const grip = e.target.closest(".th-resize");
+      if (!grip) return;
+      delete store.widths[tab];
+      store.widths[tab] = {};
+      persistUi();
+      changed();
     });
     panel.addEventListener("contextmenu", (e) => {
       const row = e.target.closest("tr.row");

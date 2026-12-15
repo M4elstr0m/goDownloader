@@ -51,6 +51,7 @@ type Capabilities struct {
 	PickFolder bool `json:"pickFolder"`
 	Frameless  bool `json:"frameless"`
 	Hooks      bool `json:"hooks"`
+	FFmpeg     bool `json:"ffmpeg"`
 }
 
 type Service struct {
@@ -337,6 +338,10 @@ func (s *Service) Reset(id int) error { return s.eng.Reset(id) }
 
 func (s *Service) Remove(ids []int) int { return s.eng.Remove(ids) }
 
+func (s *Service) SetMediaMode(ids []int, mode string) (int, error) {
+	return s.eng.SetMediaMode(ids, mode)
+}
+
 func (s *Service) RemoveWithFiles(ids []int) int { return s.eng.RemoveWithFiles(ids) }
 
 func (s *Service) ClearFinished() int { return s.eng.ClearFinished() }
@@ -432,7 +437,7 @@ func (s *Service) SetFrameless(v bool) {
 func (s *Service) Capabilities() Capabilities {
 	s.cfgMu.Lock()
 	defer s.cfgMu.Unlock()
-	return Capabilities{PickFolder: s.picker != nil, Frameless: s.frameless, Hooks: s.isDesktop()}
+	return Capabilities{PickFolder: s.picker != nil, Frameless: s.frameless, Hooks: s.isDesktop(), FFmpeg: s.eng.HasFFmpeg()}
 }
 
 func (s *Service) PickFolder(current string) (string, error) {

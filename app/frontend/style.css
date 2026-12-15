@@ -1,5 +1,6 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+html { background: var(--color-window); }
 body {
   display: flex; flex-direction: column; overflow: hidden;
   font: var(--font-size) var(--font-ui); color: var(--color-text); background: var(--color-window);
@@ -65,8 +66,10 @@ table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 th {
   position: sticky; top: 0; z-index: 2; height: var(--header-height); text-align: left; font-weight: normal; padding: 0 var(--space-3);
   background: var(--color-header); color: var(--color-header-text); border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; text-overflow: ellipsis;
 }
+.th-resize { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 3; touch-action: none; }
+.th-resize:hover { background: var(--color-accent); opacity: .5; }
 td { height: var(--row-height); padding: 0 var(--space-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid transparent; }
 tr.row:hover { background: var(--color-row-hover); }
 tr.row.selected { background: var(--color-row-selected); }

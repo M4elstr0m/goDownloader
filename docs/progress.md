@@ -1,5 +1,8 @@
 # Progress
 
+## After v0.1.0 (2026-12-15)
+Glass is really transparent and rounded now, column headers can be resized (double click a divider to reset), YouTube playlists with a Media format menu (audio only, video only, merged with ffmpeg).
+
 ## Before v0.1.0 (2026-12-14)
 First hands-on feedback fixed: Pinterest media size from a HEAD request, header text colours in themes (found with the new all-theme contrast test and real WebKitGTK screenshots), opaque Glass base, Priority submenu and state-aware context menus, removal cleans every trace, stderr noise filter, desktop entry and application id for the Wayland icon.
 

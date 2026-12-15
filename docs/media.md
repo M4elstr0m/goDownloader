@@ -9,3 +9,12 @@ Settings, General: "Media pages: offer every format". When it is off (default) a
 - Plugins can offer streams with `plugin.BuildExpansion(title, streams)` and `plugin.WantsAllStreams(ctx)`, see `plugin/media.go` and `plugins/vimeo`.
 
 Respect the terms of the sites you use, and only download what you are allowed to keep.
+
+## Playlists and choosing what to keep
+A YouTube playlist address (`youtube.com/playlist?list=...`) becomes one package named after the playlist with every video in it, numbered in playlist order, each with its own streams (the first 100 videos are read, videos that are private or removed are skipped). Right click the package, or any selection of media links, and use Media format:
+- Video with sound, one file: the best stream that already has picture and sound.
+- Audio only: the best audio stream of every video.
+- Video only: the best picture stream of every video.
+- Best video and audio, merged: both streams are downloaded and joined without re-encoding by ffmpeg (`.mp4` for H.264 with AAC, `.mkv` otherwise), then the two parts are deleted. Needs `ffmpeg` on the PATH; the menu entry says so when it is missing and the choice is refused with a message.
+
+Streams already finished or running are left alone. When ffmpeg is installed, a video that comes as separate picture and sound streams is marked for merging by default, and the merge starts as soon as both parts are done.

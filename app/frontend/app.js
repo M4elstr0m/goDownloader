@@ -243,7 +243,7 @@ function afterItems() {
   ];
 }
 
-const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-par2": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-after-shutdown": "stop", "ctx-after-suspend": "pause", "ctx-after-quit": "remove", "ctx-stopall": "stop" };
+const CTX_ICONS = { "ctx-start": "play", "ctx-stop": "stop", "ctx-reset": "reset", "ctx-extract": "extract", "ctx-remove": "remove", "ctx-delete-disk": "trash", "ctx-open-folder": "folder-open", "ctx-open-file": "file-open", "ctx-enable": "enable", "ctx-disable": "disable", "ctx-rename": "rename", "ctx-password": "password", "ctx-copy-urls": "copy", "ctx-properties": "info", "ctx-package": "package-move", "ctx-folder": "folder-set", "ctx-recheck": "recheck", "ctx-par2": "recheck", "ctx-add": "add-list", "ctx-start-grabbed": "play", "ctx-addlinks": "add-list", "ctx-startall": "play", "ctx-after-shutdown": "stop", "ctx-after-suspend": "pause", "ctx-after-quit": "remove", "ctx-stopall": "stop", "ctx-media": "play" };
 
 function showContext(tab, x, y) {
   const ids = getSelected();
@@ -254,6 +254,16 @@ function showContext(tab, x, y) {
   const par2 = picked.some((l) => /\.par2$/i.test(l.name || ""));
   const curPrio = new Set(picked.map((l) => l.priority || 0));
   const prio = (label, v) => [(curPrio.size === 1 && curPrio.has(v) ? "\u2713 " : "") + label, () => call("SetPriority", ids, v), `ctx-prio-${v}`];
+  const mediaMode = (mode) => () => call("SetMediaMode", ids, mode);
+  const hasMedia = picked.some((l) => ["muxed", "video", "audio"].includes(l.kind)) && picked.some((l) => l.state !== "finished");
+  const mediaItems = hasMedia
+    ? [[t("Media format"), null, "ctx-media", [
+        [t("Video with sound, one file"), mediaMode("muxed"), "ctx-media-muxed"],
+        [t("Audio only"), mediaMode("audio"), "ctx-media-audio"],
+        [t("Video only"), mediaMode("video"), "ctx-media-video"],
+        [store.caps.ffmpeg ? t("Best video and audio, merged") : t("Best video and audio, merged (needs ffmpeg)"), mediaMode("merge"), "ctx-media-merge"],
+      ]]]
+    : [];
   const items =
     ids.length === 0
       ? [
@@ -310,6 +320,7 @@ function showContext(tab, x, y) {
             const dir = await promptDialog("Download folder", "Folder (relative to the download folder, or absolute)", store.settings.downloadDir);
             if (dir !== null) await call("SetFolder", ids, dir);
           }, "ctx-folder"]]),
+          ...mediaItems,
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
           ["Delete from list and disk", async () => {
             const n = ids.length;
@@ -332,12 +343,13 @@ function showContext(tab, x, y) {
             const dir = await promptDialog("Download folder", "Folder (relative to the download folder, or absolute)", store.settings.downloadDir);
             if (dir !== null) await call("SetFolder", ids, dir);
           }, "ctx-folder"],
+          ...mediaItems,
           ["Remove from list", () => call("Remove", ids), "ctx-remove"],
         ];
   const m = $("contextmenu");
   const entry = ([t, , id, kids]) =>
     kids
-      ? `<div class="menu-item has-sub" data-testid="${id}" data-parent="1"><span class="mi">${icon("m-priority")}</span><span>${t}</span><span class="chev">\u25B8</span><div class="menu submenu" data-testid="${id}-menu">${kids.map(entry).join("")}</div></div>`
+      ? `<div class="menu-item has-sub" data-testid="${id}" data-parent="1"><span class="mi">${icon("m-" + (CTX_ICONS[id] || "priority"))}</span><span>${t}</span><span class="chev">\u25B8</span><div class="menu submenu" data-testid="${id}-menu">${kids.map(entry).join("")}</div></div>`
       : `<div class="menu-item" data-testid="${id}" data-act="${id}"><span class="mi">${icon("m-" + (CTX_ICONS[id] || "info"))}</span><span>${t}</span></div>`;
   m.innerHTML = items.map(entry).join("");
   m.hidden = false;
@@ -357,7 +369,7 @@ function showContext(tab, x, y) {
     const it = flat.find((i) => i[2] === row.dataset.act);
     try {
       await it[1]();
-      if (tab === "grabber" && row.dataset.act !== "ctx-remove") selectTab("downloads");
+      if (tab === "grabber" && !/^ctx-(remove|media)/.test(row.dataset.act)) selectTab("downloads");
       clearSelection();
       changed();
     } catch (e2) {

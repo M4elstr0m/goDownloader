@@ -65,7 +65,7 @@ func videoID(u *url.URL) string {
 }
 
 func (*Hoster) Matches(u *url.URL) bool {
-	return (u.Scheme == "http" || u.Scheme == "https") && videoID(u) != ""
+	return (u.Scheme == "http" || u.Scheme == "https") && (videoID(u) != "" || playlistID(u) != "")
 }
 
 func get(ctx context.Context, c *http.Client, raw string, limit int64) ([]byte, error) {
@@ -453,7 +453,11 @@ func (h *Hoster) expand(ctx context.Context, c *http.Client, u *url.URL) (*plugi
 	if err != nil {
 		return nil, err
 	}
-	return plugin.BuildExpansion(title, streams), nil
+	exp := plugin.BuildExpansion(title, streams)
+	for _, it := range exp.Items {
+		it.Group = videoID(u)
+	}
+	return exp, nil
 }
 
 func (h *Hoster) fallback(u *url.URL) plugin.Hoster {
@@ -464,6 +468,9 @@ func (h *Hoster) fallback(u *url.URL) plugin.Hoster {
 }
 
 func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Resolved, error) {
+	if playlistID(u) != "" {
+		return nil, errors.New("this is a playlist, add it as a list of videos")
+	}
 	exp, err := h.expand(ctx, c, u)
 	if err != nil {
 		if fb := h.fallback(u); fb != nil {
@@ -483,6 +490,9 @@ func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plug
 }
 
 func (h *Hoster) Expand(ctx context.Context, c *http.Client, u *url.URL) (*plugin.Expansion, error) {
+	if id := playlistID(u); id != "" {
+		return h.expandPlaylist(ctx, c, id)
+	}
 	if !plugin.WantsAllStreams(ctx) {
 		return nil, nil
 	}

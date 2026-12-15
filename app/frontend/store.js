@@ -10,6 +10,7 @@ export const store = {
   selection: new Set(),
   anchor: null,
   collapsed: new Set(),
+  widths: { downloads: {}, grabber: {} },
   sort: { downloads: { col: null, dir: 1 }, grabber: { col: null, dir: 1 } },
   filters: {
     downloads: { field: "name", text: "", mode: "all" },
@@ -22,13 +23,14 @@ const UI_KEY = "godl.ui";
 
 export function persistUi() {
   try {
-    localStorage.setItem(UI_KEY, JSON.stringify({ sort: store.sort, collapsed: [...store.collapsed] }));
+    localStorage.setItem(UI_KEY, JSON.stringify({ sort: store.sort, widths: store.widths, collapsed: [...store.collapsed] }));
   } catch {}
 }
 
 try {
   const saved = JSON.parse(localStorage.getItem(UI_KEY) || "null");
   if (saved?.sort) store.sort = { ...store.sort, ...saved.sort };
+  if (saved?.widths) store.widths = { ...store.widths, ...saved.widths };
   if (saved?.collapsed) store.collapsed = new Set(saved.collapsed);
 } catch {}
 

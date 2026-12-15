@@ -26,6 +26,7 @@ type Resolved struct {
 	Header http.Header
 	Hash   string
 	Kind   string
+	Group  string
 
 	Disabled bool
 }

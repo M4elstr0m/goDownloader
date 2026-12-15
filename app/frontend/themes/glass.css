@@ -28,8 +28,8 @@
 }
 @keyframes gl-in { from { opacity: 0; transform: translateY(6px) scale(.99); } }
 @keyframes gl-drift { from { transform: translate(0, 0); } to { transform: translate(30px, 20px); } }
-html[data-theme="glass"] { background: radial-gradient(80% 70% at 15% 0, #1d2a52 0, #0d1426 70%) fixed; }
-html[data-theme="glass"] body { background: transparent; }
+html[data-theme="glass"] { background: none; background-image: linear-gradient(transparent, transparent); }
+html[data-theme="glass"] body { background: radial-gradient(80% 70% at 15% 0, rgba(40, 60, 120, .5) 0, rgba(10, 16, 32, .58) 70%); border-radius: 18px; border: 1px solid var(--glass-edge); overflow: hidden; }
 html[data-theme="glass"] body::before, html[data-theme="glass"] body::after { content: ""; position: fixed; z-index: -1; border-radius: 50%; pointer-events: none; }
 html[data-theme="glass"] body::before { width: 46vw; height: 46vw; left: -12vw; top: -14vw; background: radial-gradient(circle, rgba(122, 167, 255, .28), transparent 70%); }
 html[data-theme="glass"] body::after { width: 40vw; height: 40vw; right: -10vw; bottom: -14vw; background: radial-gradient(circle, rgba(170, 140, 255, .22), transparent 70%); }
