@@ -72,7 +72,7 @@ func main() {
 	notes := notifications.New()
 	a := application.New(application.Options{
 		Name:        "goDownloader",
-		Description: "Download manager (unofficial, not affiliated with AppWork)",
+		Description: "Downloads at Go's speed! (unofficial, not affiliated with AppWork)",
 		Services:    []application.Service{application.NewService(svc), application.NewService(notes)},
 		Assets:      application.AssetOptions{Handler: svc.AssetHandler(application.AssetFileServerFS(sub))},
 		Icon:        godownloader.Icon,

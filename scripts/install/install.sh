@@ -32,7 +32,7 @@ if [ "$os" = Linux ]; then
 [Desktop Entry]
 Type=Application
 Name=goDownloader
-Comment=Download manager
+Comment=Downloads at Go's speed!
 Exec=$bindir/godownloader
 Icon=$appid
 Terminal=false
