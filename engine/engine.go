@@ -18,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"godownloader/browser"
 	"godownloader/captcha"
 	"godownloader/captcha/services"
 	"godownloader/extract"
@@ -83,6 +84,7 @@ type Link struct {
 	Disabled    bool        `json:"disabled,omitempty"`
 	Password    string      `json:"password,omitempty"`
 	Group       string      `json:"group,omitempty"`
+	Height      int         `json:"height,omitempty"`
 	Merge       bool        `json:"merge,omitempty"`
 	Encrypt     string      `json:"encrypt,omitempty"`
 	Encrypted   string      `json:"encrypted,omitempty"`
@@ -150,7 +152,7 @@ type Settings struct {
 	RemotePort        int              `json:"remotePort"`
 	RemoteLAN         bool             `json:"remoteLan"`
 	RecheckHours      int              `json:"recheckHours"`
-	MediaAll          bool             `json:"mediaAll"`
+	MediaOneLink      bool             `json:"mediaOneLink"`
 	Language          string           `json:"language"`
 	UsenetHost        string           `json:"usenetHost"`
 	UsenetPort        int              `json:"usenetPort"`
@@ -500,6 +502,7 @@ func New(cfg Config) *Engine {
 		tr.ResponseHeaderTimeout = 45 * time.Second
 		tr.TLSHandshakeTimeout = 15 * time.Second
 		tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) { return e.dial(ctx, network, addr) }
+		browser.WrapTransport(tr)
 		ua = &uaTransport{base: tr}
 		cfg.Client = &http.Client{Jar: jar, Transport: ua}
 	}
@@ -723,7 +726,7 @@ func (e *Engine) resolveOne(ctx context.Context, raw string, depth int) grabOutc
 
 func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Link {
 	ctx = plugin.WithCredentials(ctx, e.cfg.Accounts)
-	if e.Settings().MediaAll {
+	if !e.Settings().MediaOneLink {
 		ctx = plugin.WithOption(ctx, "media", "all")
 	}
 	ctx = e.withBind(ctx)
@@ -789,6 +792,9 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 			}
 			if r.err != nil {
 				l.Name = plugin.FileName(http.Header{}, mustParse(r.raw))
+				var ldir string
+				l.Package, ldir = e.packagizeLocked(l, dir, opts.Package != "")
+				l.Dest = filepath.Join(ldir, plugin.Sanitize(l.Name))
 				l.Error = r.err.Error()
 				e.logLocked("offline: %s (%s)", r.raw, l.Error)
 			} else {
@@ -800,6 +806,7 @@ func (e *Engine) Grab(ctx context.Context, rawURLs []string, opts Options) []Lin
 				l.Hash = r.res.Hash
 				l.Kind = r.res.Kind
 				l.Group = r.res.Group
+				l.Height = r.res.Height
 				l.Disabled = r.res.Disabled
 				l.Direct = r.res.URL
 				l.Header = r.res.Header

@@ -181,7 +181,6 @@
  "Maximum download speed per second": "Velocidad máxima de descarga por segundo",
  "Maximum of simultaneous downloads per host": "Máximo de descargas simultáneas por host",
  "Maximum reached": "Máximo alcanzado",
- "Media pages: offer every format (video, audio, thumbnails, subtitles) and let me switch on the ones I want": "Páginas de medios: ofrecer todos los formatos (vídeo, audio, miniaturas, subtítulos) y dejarme activar los que quiero",
  "Messages never contain more than the file name, package, host and size. The address of the target is kept secret and not shown again.": "Los mensajes nunca contienen más que el nombre del archivo, el paquete, el host y el tamaño. La dirección del destino se mantiene en secreto y no se vuelve a mostrar.",
  "Method": "Método",
  "Minimise": "Minimizar",
@@ -447,5 +446,9 @@
  "The password needs at least 8 characters.": "La contraseña necesita al menos 8 caracteres.",
  "The two passwords are different.": "Las dos contraseñas son distintas.",
  "Type the password again": "Escribe la contraseña otra vez",
- "Written next to the encrypted files": "Escrito junto a los archivos cifrados"
+ "Written next to the encrypted files": "Escrito junto a los archivos cifrados",
+ "Best available": "La mejor disponible",
+ "Lowest": "La más baja",
+ "Media pages: only one link with the best quality (otherwise every format is offered and the Media format and Quality menus choose)": "Páginas de medios: un solo enlace con la mejor calidad (si no, se ofrecen todos los formatos y los menús Formato del medio y Calidad permiten elegir)",
+ "Quality": "Calidad"
 }

@@ -83,6 +83,11 @@ function isSelected(l) {
   return store.selection.has(l.id);
 }
 
+function tooltips(l) {
+  const dir = l.dest ? l.dest.replace(/[\\/][^\\/]*$/, "") : "";
+  return { name: l.name, status: statusText(l), dest: dir, comment: l.comment || "", host: l.host, avail: l.online ? "Online" : l.error || "Offline" };
+}
+
 function cells(tab, l) {
   const remaining = l.size > 0 ? l.size - l.done : -1;
   const pct = l.size > 0 ? Math.min(100, (l.done / l.size) * 100) : 0;
@@ -101,7 +106,7 @@ function cells(tab, l) {
     progress: bar,
     dest: esc(dir),
     comment: esc(l.comment || ""),
-    avail: `<span class="${l.online ? "" : "st-offline"}">${avail}</span>`,
+    avail: `<span class="${l.online ? "st-online" : "st-offline"}">${avail}</span>`,
   };
 }
 
@@ -172,9 +177,10 @@ function renderTable(tab, cols, list) {
     for (const l of visible) {
       const c = cells(tab, l);
       let row = `<tr class="row link ${isSelected(l) ? "selected" : ""}" data-id="${l.id}" data-testid="row-${l.id}" data-state="${l.state}" data-priority="${l.priority || 0}" ${l.disabled ? 'data-disabled="1"' : ""}>`;
+      const tips = tooltips(l);
       cols.forEach(([k]) => {
         const cls = (k === "status" ? statusClass(l) : "") + (["size", "speed", "loaded"].includes(k) ? " num" : "") + (k === "name" ? " name" : "");
-        row += `<td class="${cls}" data-col="${k}">${c[k]}</td>`;
+        row += `<td class="${cls}" data-col="${k}"${tips[k] ? ` title="${esc(tips[k])}"` : ""}>${c[k]}</td>`;
       });
       row += "</tr>";
       rows.push(row);

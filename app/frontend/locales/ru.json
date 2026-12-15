@@ -181,7 +181,6 @@
  "Maximum download speed per second": "Максимальная скорость загрузки в секунду",
  "Maximum of simultaneous downloads per host": "Максимум одновременных загрузок на хост",
  "Maximum reached": "Достигнут максимум",
- "Media pages: offer every format (video, audio, thumbnails, subtitles) and let me switch on the ones I want": "Страницы с медиа: предлагать все форматы (видео, аудио, миниатюры, субтитры) и дать мне включить нужные",
  "Messages never contain more than the file name, package, host and size. The address of the target is kept secret and not shown again.": "Сообщения содержат только имя файла, пакет, хост и размер. Адрес получателя хранится в секрете и больше не показывается.",
  "Method": "Метод",
  "Minimise": "Свернуть",
@@ -447,5 +446,9 @@
  "The password needs at least 8 characters.": "Пароль должен содержать не менее 8 символов.",
  "The two passwords are different.": "Пароли не совпадают.",
  "Type the password again": "Введите пароль ещё раз",
- "Written next to the encrypted files": "Записано рядом с зашифрованными файлами"
+ "Written next to the encrypted files": "Записано рядом с зашифрованными файлами",
+ "Best available": "Лучшее доступное",
+ "Lowest": "Самое низкое",
+ "Media pages: only one link with the best quality (otherwise every format is offered and the Media format and Quality menus choose)": "Страницы с медиа: одна ссылка с лучшим качеством (иначе предлагаются все форматы, а выбор делают меню «Формат медиа» и «Качество»)",
+ "Quality": "Качество"
 }
