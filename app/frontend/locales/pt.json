@@ -456,5 +456,8 @@
  "Content": "Conteúdo",
  "Do not ask again (the Quality and Media format entries of the right click menu stay available)": "Não perguntar novamente (as entradas Qualidade e Formato da mídia do menu de contexto continuam disponíveis)",
  "Keep the defaults": "Manter os padrões",
- "{n} sizes found. You can change this later from the right click menu.": "{n} tamanhos encontrados. Você pode mudar depois pelo menu de contexto."
+ "{n} sizes found. You can change this later from the right click menu.": "{n} tamanhos encontrados. Você pode mudar depois pelo menu de contexto.",
+ "Audio": "Áudio",
+ "Choose the version to download": "Escolher a versão a baixar",
+ "video only": "somente vídeo"
 }

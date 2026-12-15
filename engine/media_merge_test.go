@@ -238,3 +238,34 @@ func TestQualityPicksTheWantedPictureStreamAndKeepsTheAudio(t *testing.T) {
 		t.Fatal("unknown quality must be refused")
 	}
 }
+
+func TestChoosingAVariantKeepsOnePictureAndTheSound(t *testing.T) {
+	srv := rangeServer(randomBytes(100))
+	defer srv.Close()
+	reg := &plugin.Registry{}
+	reg.Register(fakeLadder{fakeMedia{base: srv.URL}})
+	reg.SetFallback(directhttp.Hoster{})
+	e := engine.New(engine.Config{Settings: engine.Settings{DownloadDir: t.TempDir()}, Registry: reg})
+	got := e.Grab(context.Background(), []string{"https://ladder.invalid/watch"}, engine.Options{})
+	var want int
+	for _, l := range got {
+		if l.Height == 480 {
+			want = l.ID
+		}
+	}
+	if err := e.ChooseVariant(want); err != nil {
+		t.Fatal(err)
+	}
+	var on []string
+	for _, l := range e.Links() {
+		if !l.Disabled {
+			on = append(on, l.Name)
+		}
+	}
+	if len(on) != 2 || !strings.Contains(on[0]+on[1], "480p") || !strings.Contains(on[0]+on[1], ".m4a") {
+		t.Fatalf("one picture of the chosen size and the sound: %v", on)
+	}
+	if err := e.ChooseVariant(9999); err == nil {
+		t.Fatal("unknown link")
+	}
+}

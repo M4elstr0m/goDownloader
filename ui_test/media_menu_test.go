@@ -43,14 +43,14 @@ func TestPlaylistFolderMenuChoosesWhatEveryTrackKeeps(t *testing.T) {
 	reg.SetFallback(directhttp.Hoster{})
 	p := newPageWith(t, reg)
 	p.addLinks("https://list.invalid/playlist")
-	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 6`)
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 4`)
 	p.eval(`(() => { const r = document.querySelector('#panel-grabber tr.package'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 120, clientY: 120})); return true })()`, nil)
 	p.waitJS(`!!document.querySelector('[data-testid=ctx-media]')`)
 	p.waitJS(`document.querySelectorAll('[data-testid=ctx-media-menu] .menu-item').length === 4`)
 	p.click("ctx-media")
 	p.click("ctx-media-audio")
 	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled && l.kind !== 'image').every((l) => l.kind === 'audio') && [...window.__godl.store.links.values()].filter((l) => !l.disabled).length === 2`)
-	if !p.exists(`#panel-grabber`) || p.count(`#panel-grabber tr.link`) != 6 {
+	if !p.exists(`#panel-grabber`) || p.count(`#panel-grabber tr.link`) != 4 {
 		t.Fatal("choosing a format must keep the links in the Links tab")
 	}
 
@@ -87,7 +87,7 @@ func TestQualityMenuPicksTheSizeAndKeepsTheLinksTab(t *testing.T) {
 	reg.SetFallback(directhttp.Hoster{})
 	p := newPageWith(t, reg)
 	p.addLinks("https://ladder.invalid/watch")
-	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 4`)
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 2`)
 	p.eval(`(() => { const r = document.querySelector('#panel-grabber tr.package'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 120, clientY: 120})); return true })()`, nil)
 	p.click("ctx-quality")
 	p.waitJS(`document.querySelectorAll('[data-testid=ctx-quality-menu] .menu-item').length === 6`)
@@ -165,4 +165,24 @@ func TestLinksGetAnIconThatFollowsTheirExtension(t *testing.T) {
 			t.Fatalf("the size of every file must be measured before downloading: %v", sizes)
 		}
 	}
+}
+
+func TestOneEntryPerVideoWithADropDownForTheVersion(t *testing.T) {
+	reg := &plugin.Registry{}
+	reg.Register(fakeLadderSite{})
+	reg.SetFallback(directhttp.Hoster{})
+	p := newPageWith(t, reg)
+	p.addLinks("https://ladder.invalid/watch")
+	p.waitJS(`document.querySelectorAll('#panel-grabber tr.link').length === 2`)
+	var options []string
+	p.eval(`[...document.querySelector('#panel-grabber select.variant').options].map((o) => o.text)`, &options)
+	if len(options) != 3 || !strings.HasPrefix(options[0], "1080p") || !strings.HasPrefix(options[2], "360p") {
+		t.Fatalf("every size is in the drop down: %v", options)
+	}
+	var id string
+	p.eval(`[...document.querySelector('#panel-grabber select.variant').options].find((o) => o.text.startsWith('360p')).value`, &id)
+	p.run(chromedp.SetValue(`#panel-grabber select.variant`, id))
+	p.eval(`document.querySelector('#panel-grabber select.variant').dispatchEvent(new Event('change', {bubbles: true})); true`, nil)
+	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled && l.kind === 'video').map((l) => l.height).join() === '360'`)
+	p.waitJS(`document.querySelector('#panel-grabber select.variant').selectedOptions[0].text.startsWith('360p') && document.querySelectorAll('#panel-grabber tr.link').length === 2`)
 }

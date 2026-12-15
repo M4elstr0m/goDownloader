@@ -24,3 +24,6 @@ When the links just added contain a media page with several sizes (or separate p
 
 ## Sizes and icons
 A link whose plugin did not report a size is measured before the download starts (a HEAD request, or a one byte range request when HEAD is refused, six at a time, eight seconds each), so the Links tab shows real sizes; sizes that cannot be measured show a question mark. The icon of a link follows its extension (video, audio, image, archive, document, code, disc image, program, font, subtitle); streams of a media page keep the icon of their kind.
+
+## One entry per video
+Versions of the same video (sizes, with or without sound) are shown as one entry with a drop down in front of the name, like the original: the entry is the version that is switched on, the drop down lists every size with its file size, and changing it switches that version on and the others off (`ChooseVariant`). The versions stay in the list data, so Quality and Media format still work on the whole package, but only the chosen one is downloaded and only one row is shown. Sound streams are a family of their own.
