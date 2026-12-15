@@ -75,6 +75,7 @@ th {
 td { height: var(--row-height); padding: 0 var(--space-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid transparent; }
 tr.row:hover { background: var(--color-row-hover); }
 tr.row.selected { background: var(--color-row-selected); }
+tr.row.package.drop { outline: 2px dashed var(--color-accent, currentColor); outline-offset: -2px; }
 tr.package { background: var(--color-package-row); font-weight: bold; }
 tr.package.selected { background: var(--color-row-selected); }
 tr.link td.name { padding-left: 28px; }

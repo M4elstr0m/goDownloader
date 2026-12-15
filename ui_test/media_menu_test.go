@@ -130,13 +130,13 @@ func TestAddingAMediaLinkAsksForTheQualityRightAway(t *testing.T) {
 	p.run(chromedp.Navigate(p.base + "/"))
 	p.waitJS(`document.querySelector('[data-testid=downloads-table] th') !== null`)
 	p.addLinks("https://ladder.invalid/watch")
-	p.waitJS(`document.querySelector('[data-testid=quality-dialog]').open`)
-	p.waitJS(`document.querySelectorAll('[data-testid=quality-select] option').length === 5`)
-	p.eval(`[...document.querySelectorAll('[data-testid=quality-select] option')].map((o) => o.value).join()`, nil)
-	p.run(chromedp.SetValue(`[data-testid=quality-select]`, "720"))
-	p.run(chromedp.SetValue(`[data-testid=quality-format]`, "audio"))
-	p.click("quality-ok")
-	p.waitJS(`!document.querySelector('[data-testid=quality-dialog]').open`)
+	p.waitJS(`document.querySelector('[data-testid=keep-dialog]').open`)
+	p.run(chromedp.Click(`[data-testid=keep-audio]`))
+	p.click("keep-ok")
+	p.waitJS(`!document.querySelector('[data-testid=keep-dialog]').open`)
+	if p.exists(`[data-testid=quality-dialog][open]`) {
+		t.Fatal("audio only has no size to choose")
+	}
 	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled).map((l) => l.kind).join() === 'audio'`)
 	p.eval(`(() => { const r = document.querySelector('#panel-grabber tr.package'); r.click(); r.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 120, clientY: 120})); return true })()`, nil)
 	p.click("ctx-media")
@@ -185,4 +185,28 @@ func TestOneEntryPerVideoWithADropDownForTheVersion(t *testing.T) {
 	p.eval(`document.querySelector('#panel-grabber select.variant').dispatchEvent(new Event('change', {bubbles: true})); true`, nil)
 	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled && l.kind === 'video').map((l) => l.height).join() === '360'`)
 	p.waitJS(`document.querySelector('#panel-grabber select.variant').selectedOptions[0].text.startsWith('360p') && document.querySelectorAll('#panel-grabber tr.link').length === 2`)
+}
+
+func TestKeepPromptComesFirstThenTheSizeForVideoOnly(t *testing.T) {
+	reg := &plugin.Registry{}
+	reg.Register(fakeLadderSite{})
+	reg.SetFallback(directhttp.Hoster{})
+	p := newPageWith(t, reg)
+	if _, err := p.svc.UpdateSettings(map[string]any{"skipQualityPrompt": false}); err != nil {
+		t.Fatal(err)
+	}
+	p.run(chromedp.Navigate(p.base + "/"))
+	p.waitJS(`document.querySelector('[data-testid=downloads-table] th') !== null`)
+	p.addLinks("https://ladder.invalid/watch")
+	p.waitJS(`document.querySelector('[data-testid=keep-dialog]').open`)
+	if p.exists(`[data-testid=quality-dialog][open]`) {
+		t.Fatal("the keep question comes before the size")
+	}
+	p.run(chromedp.Click(`[data-testid=keep-video]`))
+	p.click("keep-ok")
+	p.waitJS(`document.querySelector('[data-testid=quality-dialog]').open`)
+	p.waitJS(`document.getElementById('qualityFormatRow').hidden`)
+	p.run(chromedp.SetValue(`[data-testid=quality-select]`, "720"))
+	p.click("quality-ok")
+	p.waitJS(`[...window.__godl.store.links.values()].filter((l) => !l.disabled).map((l) => l.kind + l.height).join() === 'video720'`)
 }

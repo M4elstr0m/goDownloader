@@ -483,5 +483,13 @@
  "Extraction finished.": "Extracción terminada.",
  "File decrypted.": "Archivo descifrado.",
  "File encrypted.": "Archivo cifrado.",
- "{n} of {total} online.": "{n} de {total} en línea."
+ "{n} of {total} online.": "{n} de {total} en línea.",
+ "Do not ask again (the Media format entry of the right click menu stays available)": "No volver a preguntar (la entrada Formato de medio del menú contextual sigue disponible)",
+ "New package": "Nuevo paquete",
+ "Package name for the selected links": "Nombre del paquete para los enlaces seleccionados",
+ "Put the selected links into one package (Ctrl+G), or drag them onto a package": "Poner los enlaces seleccionados en un solo paquete (Ctrl+G), o arrastrarlos sobre un paquete",
+ "This page offers {n} streams.": "Esta página ofrece {n} flujos.",
+ "Video and audio": "Vídeo y audio",
+ "Video only (no sound)": "Solo vídeo (sin sonido)",
+ "What do you want to keep?": "¿Qué quieres conservar?"
 }
