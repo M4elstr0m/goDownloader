@@ -11,6 +11,27 @@ import (
 	utls "github.com/refraction-networking/utls"
 )
 
+// chromeSpecHTTP1 returns a fresh Chrome TLS spec with h2 removed from ALPN.
+// A fresh copy is built each call because utls.ApplyPreset mutates the spec's
+// extension objects in place, so sharing one spec across connections corrupts it.
+// Go's http.Transport cannot handle h2 from a *utls.UConn (it only reads ALPN
+// from *tls.Conn), so we limit negotiation to http/1.1. JA3 is unaffected: JA3
+// hashes extension type numbers, not the values inside each extension.
+func chromeSpecHTTP1() (*utls.ClientHelloSpec, error) {
+	spec, err := utls.UTLSIdToSpec(utls.HelloChrome_Auto)
+	if err != nil {
+		return nil, err
+	}
+	for i, ext := range spec.Extensions {
+		if alpn, ok := ext.(*utls.ALPNExtension); ok {
+			alpn.AlpnProtocols = []string{"http/1.1"}
+			spec.Extensions[i] = alpn
+			break
+		}
+	}
+	return &spec, nil
+}
+
 // WrapTransport replaces the TLS dialer of tr with Chrome's TLS ClientHello
 // fingerprint (utls HelloChrome_Auto). tr.DialContext must already be set
 // to the desired TCP dialer; tr.DialTLSContext must be nil.
@@ -37,7 +58,16 @@ func WrapTransport(tr *http.Transport) {
 		if rootCAs != nil {
 			cfg.RootCAs = rootCAs
 		}
-		c := utls.UClient(raw, cfg, utls.HelloChrome_Auto)
+		var c *utls.UConn
+		if spec, serr := chromeSpecHTTP1(); serr == nil {
+			c = utls.UClient(raw, cfg, utls.HelloCustom)
+			if err := c.ApplyPreset(spec); err != nil {
+				raw.Close()
+				return nil, err
+			}
+		} else {
+			c = utls.UClient(raw, cfg, utls.HelloChrome_Auto)
+		}
 		if err := c.HandshakeContext(ctx); err != nil {
 			raw.Close()
 			return nil, err

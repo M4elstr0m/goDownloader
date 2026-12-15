@@ -35,6 +35,10 @@ var (
 	sourcesRe   = regexp.MustCompile(`sources\s*?:\s*?(\[.*?\])`)
 	fileURLRe   = regexp.MustCompile(`'file'\s*:\s*'((?:http)[^<>"']*?(?:mp4|flv|m3u8)[^<>"']*?)'`)
 	plainURLRe  = regexp.MustCompile(`\b(?:file|video_url|url)\b:\s*("|')(http[^<>"']*?\.(?:m3u8|mp4|flv)[^<>"']*?)("|')`)
+	// RSC/Astro format: HTML-entity-encoded JSON where each quality is
+	// {"name":[0,"720p"],...,"src":[0,"https://...720p.mp4?..."]}.
+	// Match after HTML-unescaping the page; [^}] ensures we stay inside one object.
+	rscVideoRe = regexp.MustCompile(`"name":\[0,"([^"]+)"\][^}]{0,300}"src":\[0,"(https?://[^"]+(?:mp4|m3u8|flv)[^"]*)"\]`)
 	ogTitle     = regexp.MustCompile(`(?i)<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']`)
 	titleTag    = regexp.MustCompile(`(?is)<title>\s*([^<]+?)\s*</title>`)
 	digitsOnly  = regexp.MustCompile(`^\d+$`)
@@ -224,6 +228,13 @@ func FindVideoURL(page string) (string, error) {
 			consider(m[2], 0)
 		}
 	}
+	// RSC/Astro layout: video URLs are HTML-entity-encoded JSON objects.
+	// HTML-unescape and pick the highest quality "src" entry.
+	if best == "" {
+		for _, m := range rscVideoRe.FindAllStringSubmatch(html.UnescapeString(page), -1) {
+			consider(m[2], qualityOf(m[1]))
+		}
+	}
 	if best == "" {
 		return "", errors.New("no video URL found on the page (layout not supported or login required)")
 	}
@@ -289,7 +300,15 @@ func (h *Hoster) Resolve(ctx context.Context, c *http.Client, u *url.URL) (*plug
 	if strings.Contains(strings.ToLower(video), ".m3u8") {
 		ext = ".ts"
 	}
-	return &plugin.Resolved{Name: title + ext, Size: -1, URL: video, Header: http.Header{"Referer": {u.String()}}}, nil
+	return &plugin.Resolved{Name: title + ext, Size: -1, URL: video, Header: http.Header{
+		"Referer":         {u.String()},
+		"User-Agent":      {browser.ChromeUA},
+		"Accept":          {"*/*"},
+		"Accept-Language": {"en-US,en;q=0.9"},
+		"Sec-Fetch-Mode":  {"no-cors"},
+		"Sec-Fetch-Dest":  {"video"},
+		"Sec-Fetch-Site":  {"same-origin"},
+	}}, nil
 }
 
 func (h *Hoster) Link(ctx context.Context, c *http.Client, source *url.URL, r *plugin.Resolved) (*plugin.Resolved, error) {
@@ -303,6 +322,15 @@ func (h *Hoster) Link(ctx context.Context, c *http.Client, source *url.URL, r *p
 	}
 	out := *r
 	out.URL = video
+	out.Header = http.Header{
+		"Referer":         {source.String()},
+		"User-Agent":      {browser.ChromeUA},
+		"Accept":          {"*/*"},
+		"Accept-Language": {"en-US,en;q=0.9"},
+		"Sec-Fetch-Mode":  {"no-cors"},
+		"Sec-Fetch-Dest":  {"video"},
+		"Sec-Fetch-Site":  {"same-origin"},
+	}
 	return &out, nil
 }
 
