@@ -85,55 +85,11 @@ Eight built-in themes, each with its own animation and a WCAG AA contrast test. 
 
 ## 🧩 Features
 
-- Resumable downloads with several connections per file, speed limit, per-host limits, queue priorities and schedules
-- Packages, filters and a packagizer to sort links into folders
-- Pinterest pins (image or video) with a text file of the author, board, counts and more
-- Many hosters through plugins and data-driven recipes, media pages with a choice of video, audio, thumbnail and subtitle files (YouTube natively, other video sites through your own yt-dlp, [docs/media.md](docs/media.md)), direct links, directory listings, NZB (Usenet), FTP, magnet links and torrents
-- Accounts kept in your system keychain, never in a file
-- In-app captcha window, plus optional solving services (2Captcha, RuCaptcha, Anti-Captcha, CapMonster, Tesseract)
-- Click'n'Load, clipboard monitor, watch folder, RSS and Atom feed watcher, Metalink files, md5, sha1, sha256 and sha512 verification
-- Archive extraction (zip, tar, 7z, rar) with a password list, PAR2 verification
-- Router reconnect (UPnP or your own command), proxy support with per-host rules
-- Privacy: bind all downloads to your VPN interface with a kill switch, DNS over HTTPS, user agent per host ([docs/privacy.md](docs/privacy.md))
-- Password encryption of single files or a whole package (age format, opens with the standard `age` tool), before or after the download, plus `godownloader encrypt` and `decrypt` on the command line ([docs/security.md](docs/security.md))
-- Close to tray, keep the machine awake while downloading, auto shutdown or sleep when the queue is done
-- Self-update from this repository's releases, with a popup that offers the upgrade whenever a newer version exists
-- Eight themes (Dark, Classic Light, Netwatch, Arasaka, ctOS, Cyberpunk, Obsidian and a frosted-glass Glass), all animated and WCAG AA contrast checked by a test, plus your own CSS themes ([docs/themes.md](docs/themes.md)). The window uses its own title bar on every theme
-- Network dashboard: live tiles with sparklines, speed per download and per host, open connections, queue breakdown, running downloads with ETA, bandwidth left on your line, 7 to 90 day history per host, hover tooltips and a speed test with the official Speedtest CLI by Ookla when you have it installed ([docs/network.md](docs/network.md))
-- Translations in simple JSON files, English, French, Spanish, Portuguese, Chinese, Russian and German included ([docs/i18n.md](docs/i18n.md)), sizes shown in bytes or octets
-- Automation: run a program or send a Discord, Telegram, ntfy or webhook message when downloads finish ([docs/automation.md](docs/automation.md), desktop only, no shell, pinned binary), remote access with a token and a phone-friendly UI plus a small REST API ([docs/remote.md](docs/remote.md))
-- Tray: click to show or hide the window, right-click for a speed limit field
-- Every UI feature is covered by an automated test, including a headless browser that drives the real interface
-
-## 🛠️ Settings
-
-<details>
-<summary><h3>Downloads</h3></summary>
-
-Download folder, parallel downloads, connections per file, speed limit, what to do when a file exists, and when finished links are removed.
-
-</details>
-
-<details>
-<summary><h3>Accounts</h3></summary>
-
-Add a premium account or an API token per host in the Account Manager. Secrets go to the system keychain.
-
-</details>
-
-<details>
-<summary><h3>Updates and tray</h3></summary>
-
-Check for updates on start, install them automatically (off by default), and choose if closing the window hides the app in the tray.
-
-</details>
-
-<details>
-<summary><h3>Reconnect and proxy</h3></summary>
-
-Reconnect through UPnP or a command of your own, and use the system proxy, none, or a custom one with a bypass list.
-
-</details>
+- Fast, resumable downloads with a queue, packages, filters, schedules, speed and per-host limits, archive extraction and checksum checks.
+- Hundreds of sites through plugins and recipes, with YouTube playlists, Reddit and Pinterest, a quality picker and ffmpeg merging ([docs/media.md](docs/media.md)).
+- Privacy and security tools: VPN binding with a kill switch, DNS over HTTPS, proxies, cookies per host, and password encryption in the age format ([docs/privacy.md](docs/privacy.md), [docs/security.md](docs/security.md)).
+- Automation and integrations: captcha window and solving services, Click'n'Load, feeds, watch folder, notifications, remote access and a command line ([docs/automation.md](docs/automation.md)).
+- A polished desktop app with eight themes, seven languages, a live network dashboard, tray, self-update and a UI covered by automated tests ([docs/themes.md](docs/themes.md)).
 
 ## 🖥️ Platforms
 
