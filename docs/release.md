@@ -39,3 +39,6 @@ Help, Find Updates (or the popup) downloads and verifies the release and replace
 The scalable `.svg` that an older `install.sh` put in `hicolor/scalable/apps` is preferred by Plasma over the PNG the program writes, so the program also replaces that file when it differs from the logo it carries (`godownloader.IconSVG`).
 
 Besides the cache tools, the program sends the two D-Bus signals KDE programs listen to for icon changes (`KIconLoader.iconChanged` and `KGlobalSettings.notifyChange` with the icon type), so the panel and the start menu reload an icon that changed.
+
+## Icon sizes and the window title
+The logo is stored pre-scaled (`assets/icons/16.png` to `256.png`, embedded as `godownloader.IconSizes`); the program writes every size to `hicolor/<size>x<size>/apps` so a desktop picks the nearest one instead of scaling a 256 pixel picture down. The picture is a square crop of the full logo around the face (`docs` keep no full body copy; the original is the maintainer's artwork). Wails does not set a window title on frameless GTK windows, so on Wayland shells the taskbar showed the application id; `setWindowTitles` sets "goDownloader" on every GTK toplevel when the window is shown.

@@ -38,15 +38,23 @@ func registerDesktopEntry(dataHome string) (changed bool, err error) {
 	if old, err := os.ReadFile(entry); err == nil && !strings.Contains(string(old), "X-GoDownloader=1") {
 		return false, nil
 	}
-	icon := filepath.Join(dataHome, "icons", "hicolor", "256x256", "apps", appID+".png")
-	if err := os.MkdirAll(filepath.Dir(icon), 0o755); err != nil {
-		return false, err
-	}
-	if cur, err := os.ReadFile(icon); err != nil || len(cur) != len(godownloader.Icon) {
-		if err := os.WriteFile(icon, godownloader.Icon, 0o644); err != nil {
+	sizes, _ := godownloader.IconSizes.ReadDir("assets/icons")
+	for _, e := range sizes {
+		px := strings.TrimSuffix(e.Name(), ".png")
+		data, err := godownloader.IconSizes.ReadFile("assets/icons/" + e.Name())
+		if err != nil {
+			continue
+		}
+		icon := filepath.Join(dataHome, "icons", "hicolor", px+"x"+px, "apps", appID+".png")
+		if err := os.MkdirAll(filepath.Dir(icon), 0o755); err != nil {
 			return false, err
 		}
-		changed = true
+		if cur, err := os.ReadFile(icon); err != nil || string(cur) != string(data) {
+			if err := os.WriteFile(icon, data, 0o644); err != nil {
+				return false, err
+			}
+			changed = true
+		}
 	}
 	svg := filepath.Join(dataHome, "icons", "hicolor", "scalable", "apps", appID+".svg")
 	if cur, err := os.ReadFile(svg); err == nil && string(cur) != string(godownloader.IconSVG) {

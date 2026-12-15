@@ -37,3 +37,39 @@ func makeWindowTransparent() {
 	}
 	addProvider(display, provider, 800)
 }
+
+// Wails does not set a title on frameless GTK windows, so Wayland shells show the application id in the taskbar.
+func setWindowTitles(title string) {
+	gtk, err := purego.Dlopen("libgtk-4.so.1", purego.RTLD_NOW|purego.RTLD_GLOBAL)
+	if err != nil {
+		return
+	}
+	gio, err := purego.Dlopen("libgio-2.0.so.0", purego.RTLD_NOW|purego.RTLD_GLOBAL)
+	if err != nil {
+		return
+	}
+	var toplevels func() uintptr
+	var count func(model uintptr) uint32
+	var item func(model uintptr, i uint32) uintptr
+	var setTitle func(window uintptr, title string)
+	var unref func(obj uintptr)
+	purego.RegisterLibFunc(&toplevels, gtk, "gtk_window_get_toplevels")
+	purego.RegisterLibFunc(&setTitle, gtk, "gtk_window_set_title")
+	purego.RegisterLibFunc(&count, gio, "g_list_model_get_n_items")
+	purego.RegisterLibFunc(&item, gio, "g_list_model_get_item")
+	if gobj, err := purego.Dlopen("libgobject-2.0.so.0", purego.RTLD_NOW|purego.RTLD_GLOBAL); err == nil {
+		purego.RegisterLibFunc(&unref, gobj, "g_object_unref")
+	}
+	model := toplevels()
+	if model == 0 {
+		return
+	}
+	for i := uint32(0); i < count(model); i++ {
+		if w := item(model, i); w != 0 {
+			setTitle(w, title)
+			if unref != nil {
+				unref(w)
+			}
+		}
+	}
+}

@@ -174,6 +174,13 @@ func TestNoDropDownCutsItsText(t *testing.T) {
 		p.waitJS(`document.querySelector('[data-testid=graph-window]')`)
 		p.eval(check, &more)
 		bad = append(bad, more...)
+		var heights []float64
+		p.eval(`document.querySelectorAll('.tab')[0].click(); true`, nil)
+		p.waitJS(`document.querySelector('#panel-downloads.active')`)
+		p.eval(`['#panel-downloads .bottombar button', '#panel-downloads .bottombar select', '#panel-downloads .bottombar input[type=text]'].map((s) => document.querySelector(s).offsetHeight)`, &heights)
+		if len(heights) == 3 && (heights[0] < heights[1]-1 || heights[0] > heights[1]+1 || heights[2] < heights[1]-1 || heights[2] > heights[1]+1) {
+			bad = append(bad, fmt.Sprintf("button, drop down and field heights differ: %v", heights))
+		}
 		if len(bad) > 0 {
 			t.Errorf("theme %q: drop downs too short for their text: %v", id, bad)
 		}
