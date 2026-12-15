@@ -3,8 +3,10 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"godownloader"
 )
@@ -23,36 +25,37 @@ func quoteExec(p string) string {
 }
 
 // Wayland has no per-window icon: the shell finds it through a desktop file named after the app id.
-func registerDesktopEntry(dataHome string) error {
+func registerDesktopEntry(dataHome string) (changed bool, err error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return err
+		return false, err
 	}
 	if exe, err = filepath.EvalSymlinks(exe); err != nil {
-		return err
+		return false, err
 	}
 	apps := filepath.Join(dataHome, "applications")
 	entry := filepath.Join(apps, appID+".desktop")
 	if old, err := os.ReadFile(entry); err == nil && !strings.Contains(string(old), "X-GoDownloader=1") {
-		return nil
+		return false, nil
 	}
 	icon := filepath.Join(dataHome, "icons", "hicolor", "256x256", "apps", appID+".png")
 	if err := os.MkdirAll(filepath.Dir(icon), 0o755); err != nil {
-		return err
+		return false, err
 	}
 	if cur, err := os.ReadFile(icon); err != nil || len(cur) != len(godownloader.Icon) {
 		if err := os.WriteFile(icon, godownloader.Icon, 0o644); err != nil {
-			return err
+			return false, err
 		}
+		changed = true
 	}
 	want := desktopEntry(exe)
 	if cur, err := os.ReadFile(entry); err == nil && string(cur) == want {
-		return nil
+		return changed, nil
 	}
 	if err := os.MkdirAll(apps, 0o755); err != nil {
-		return err
+		return false, err
 	}
-	return os.WriteFile(entry, []byte(want), 0o644)
+	return true, os.WriteFile(entry, []byte(want), 0o644)
 }
 
 func ensureDesktopEntry() {
@@ -67,5 +70,26 @@ func ensureDesktopEntry() {
 		}
 		home = filepath.Join(h, ".local", "share")
 	}
-	registerDesktopEntry(home)
+	if changed, _ := registerDesktopEntry(home); changed {
+		refreshIconCaches(home)
+	}
+}
+
+// Plasma and GTK keep their own copies of icons and desktop files; without a nudge a new icon only shows after the next login.
+func refreshIconCaches(dataHome string) {
+	now := time.Now()
+	for _, d := range []string{filepath.Join(dataHome, "icons", "hicolor"), filepath.Join(dataHome, "icons", "hicolor", "256x256", "apps"), filepath.Join(dataHome, "applications")} {
+		os.Chtimes(d, now, now)
+	}
+	go func() {
+		for _, tool := range []string{"kbuildsycoca6", "kbuildsycoca5", "update-desktop-database"} {
+			if bin, err := exec.LookPath(tool); err == nil {
+				args := []string{}
+				if tool == "update-desktop-database" {
+					args = []string{filepath.Join(dataHome, "applications")}
+				}
+				exec.Command(bin, args...).Run()
+			}
+		}
+	}()
 }

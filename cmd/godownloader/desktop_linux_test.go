@@ -9,7 +9,7 @@ import (
 
 func TestDesktopEntryIsWrittenOnceAndNeverOverwritesSomeoneElses(t *testing.T) {
 	data := t.TempDir()
-	if err := registerDesktopEntry(data); err != nil {
+	if _, err := registerDesktopEntry(data); err != nil {
 		t.Fatal(err)
 	}
 	entry := filepath.Join(data, "applications", appID+".desktop")
@@ -25,8 +25,8 @@ func TestDesktopEntryIsWrittenOnceAndNeverOverwritesSomeoneElses(t *testing.T) {
 	if fi, err := os.Stat(filepath.Join(data, "icons", "hicolor", "256x256", "apps", appID+".png")); err != nil || fi.Size() == 0 {
 		t.Fatalf("icon missing: %v", err)
 	}
-	if err := registerDesktopEntry(data); err != nil {
-		t.Fatal(err)
+	if changed, err := registerDesktopEntry(data); err != nil || changed {
+		t.Fatal("a second start must change nothing", changed, err)
 	}
 
 	mine := "[Desktop Entry]\nName=custom\n"
