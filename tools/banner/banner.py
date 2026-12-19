@@ -2,7 +2,8 @@
 """Draws assets/banner.gif and assets/banner.png from assets/icons/256.png.
 
 Needs Pillow and the Noto Sans Black and Bold fonts (override with FONT_BLACK and FONT_BOLD).
-usage: python3 tools/banner/banner.py [outdir]
+usage: python3 tools/banner/banner.py [outdir] [social]
+"social" writes only banner-social.png, the last frame at 1280x640 (the size of a repository social preview).
 """
 import math
 import os
@@ -12,7 +13,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "assets")
-W, H, S = 1280, 420, 2
+SOCIAL = "social" in sys.argv[2:]
+W, H, S = 1280, 640 if SOCIAL else 420, 2
+DY = (H - 420) // 2
 FPS_MS = 40
 FRAMES = 110
 
@@ -25,7 +28,7 @@ FONT_BLACK = os.environ.get("FONT_BLACK", "/usr/share/fonts/noto/NotoSans-Black.
 FONT_BOLD = os.environ.get("FONT_BOLD", "/usr/share/fonts/noto/NotoSans-Bold.ttf")
 
 gopher = Image.open(os.path.join(ROOT, "assets", "icons", "256.png")).convert("RGBA")
-GS = 330
+GS = 420 if SOCIAL else 330
 gopher = gopher.resize((GS, GS), Image.LANCZOS)
 
 title_font = ImageFont.truetype(FONT_BLACK, 86 * S)
@@ -35,7 +38,7 @@ pct_font = ImageFont.truetype(FONT_BOLD, 26 * S)
 TITLE = "goDownloader"
 SUB_A, SUB_B, SUB_C = "Downloads at go", "D", "'s speed!"
 TX = 520
-BAR = (TX, 318, TX + 560, 340)
+BAR = (TX, 318 + DY, TX + 560, 340 + DY)
 
 
 def ease_out(t):
@@ -112,12 +115,12 @@ def frame(i):
     if show_title and reveal > 0:
         tw = int(title_font.getlength(TITLE))
         mask = Image.new("L", over.size, 0)
-        ImageDraw.Draw(mask).rectangle((TX * S, 80 * S, (TX + int((tw / S + 20) * reveal)) * S, 230 * S), fill=255)
+        ImageDraw.Draw(mask).rectangle((TX * S, (80 + DY) * S, (TX + int((tw / S + 20) * reveal)) * S, (230 + DY) * S), fill=255)
         text = Image.new("RGBA", over.size, (0, 0, 0, 0))
         td = ImageDraw.Draw(text)
-        td.text((TX * S, 100 * S), "go", font=title_font, fill=GOLD_DARK + (255,))
+        td.text((TX * S, (100 + DY) * S), "go", font=title_font, fill=GOLD_DARK + (255,))
         gw = int(title_font.getlength("go"))
-        td.text((TX * S + gw, 100 * S), TITLE[2:], font=title_font, fill=NAVY + (255,))
+        td.text((TX * S + gw, (100 + DY) * S), TITLE[2:], font=title_font, fill=NAVY + (255,))
         over.paste(Image.composite(text, Image.new("RGBA", over.size, (0, 0, 0, 0)), mask), (0, 0), mask)
 
     sub_t = ease_out((i - 72) / 16)
@@ -125,7 +128,7 @@ def frame(i):
         sub = Image.new("RGBA", over.size, (0, 0, 0, 0))
         sd = ImageDraw.Draw(sub)
         x = TX * S
-        y = (236 + (1 - sub_t) * 14) * S
+        y = (236 + DY + (1 - sub_t) * 14) * S
         for txt, col in ((SUB_A, NAVY), (SUB_B, GOLD_DARK), (SUB_C, NAVY)):
             sd.text((x, y), txt, font=sub_font, fill=col + (int(255 * sub_t),))
             x += int(sub_font.getlength(txt))
@@ -140,6 +143,9 @@ def frame(i):
 
 
 def main():
+    if SOCIAL:
+        frame(FRAMES - 1).save(os.path.join(OUT, "banner-social.png"), optimize=True)
+        return
     frames = [frame(i) for i in range(FRAMES)]
     frames[-1].save(os.path.join(OUT, "banner.png"), optimize=True)
     pal = frames[-1].quantize(colors=96, method=Image.Quantize.MEDIANCUT)
