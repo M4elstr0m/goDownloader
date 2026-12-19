@@ -30,7 +30,6 @@ The interface is translated with one JSON file per language in `app/frontend/loc
 
 ## What we do not accept
 
-- Copy-protection or captcha bypasses, and code that probes a service while pretending to be another client.
 - Code or assets copied from JDownloader or other projects. This is a clean rewrite.
 - Telemetry, and anything that needs the user to hand over an API key just to run the app.
 
