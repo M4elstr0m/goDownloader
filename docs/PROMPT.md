@@ -13,7 +13,6 @@ If JDownloader2 source is not on my computer, download it in a gitignored subfol
  
 ## 2. LEGAL
 - Release under GPLv3. Keep upstream copyright notices, credit the original authors, and mark our changes with dates.
-- Use JDownloader binaries and source code as a good base. I have Ghidra if needed.
 - Check the license of every library, icon, font and asset before using it, and record it in `docs/licenses.md`.
 - Do not use the JDownloader name or logo as our branding. State in the README and About screen that the project is unofficial and not affiliated with AppWork.
 - Do not implement DRM or copy-protection circumvention. This is a free project.
