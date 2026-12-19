@@ -20,6 +20,8 @@
 
 ## <p align="center">Please [star](https://github.com/M4elstr0m/goDownloader/stargazers) this repository if you find it useful ⭐</p>
 
+<p align="center"><img width="100%" alt="goDownloader banner" src="assets/banner.gif" /></p>
+
 <h6>
 
 **goDownloader** is a Go and [Wails v3](https://wails.io/) download manager inspired by JDownloader2: same layout, same flow (paste links, check them in the LinkGrabber, start them from Downloads), with a small engine you can also drive from the command line.
